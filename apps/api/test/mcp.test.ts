@@ -74,6 +74,9 @@ describe('MCP endpoint', () => {
         'find_by_name',
         'update_vendor',
         'delete_vendor',
+        'list_maintenance',
+        'add_maintenance',
+        'mark_maintenance_done',
       ]),
     );
     await client.close();
@@ -251,6 +254,8 @@ describe('MCP endpoint', () => {
       projectsWithoutInvoice: [],
       projectsWithMismatchedTotals: [],
       projectsWithBalance: [],
+      maintenanceDue: [],
+      projectsToConfirm: [],
     });
     await client.close();
   });

@@ -5,6 +5,8 @@ import { CircleCheck } from 'lucide-react';
 import { EmptyState, PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
+import { MaintenanceList } from '@/features/maintenance/maintenance-list';
+import { useMarkMaintenanceDone } from '@/features/maintenance/queries';
 import { ComponentModelRow } from '@/features/todos/component-model-row';
 import { ProjectInvoiceRow } from '@/features/todos/project-invoice-row';
 import {
@@ -12,26 +14,29 @@ import {
   useSetComponentModel,
   useSetProjectInvoice,
 } from '@/features/todos/queries';
-import { formatDate, formatMoney, plural } from '@/lib/format';
+import { formatDate, formatMoney, formatWorkDate, plural, todayIso } from '@/lib/format';
 
 export function TodosPage() {
   const home = useCurrentHome();
   const { data: todos } = useSuspenseQuery(todosQueryOptions(home.id));
   const setModel = useSetComponentModel(home.id);
   const setInvoice = useSetProjectInvoice(home.id);
+  const markDone = useMarkMaintenanceDone(home.id);
   const editable = canEdit(home.role);
   const {
     componentsWithoutModel: components,
     projectsWithoutInvoice: projects,
     projectsWithMismatchedTotals: mismatched,
     projectsWithBalance: balances,
+    maintenanceDue,
+    projectsToConfirm,
   } = todos;
 
   return (
     <>
       <PageHeader
         title="To do"
-        description="Fill these in so every component can be looked up and every job has its invoice."
+        description="Upkeep that's due, and gaps to fill so every component can be looked up and every job has its invoice."
       />
       {countTodos(todos) === 0 ? (
         <EmptyState>
@@ -108,6 +113,25 @@ export function TodosPage() {
         </Panel>
       ) : null}
 
+      {maintenanceDue.length > 0 ? (
+        <Panel title={`Maintenance due (${maintenanceDue.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Overdue, never done, or due in the next 30 days. Mark each one done when it’s done.
+          </p>
+          <MaintenanceList
+            homeId={home.id}
+            tasks={maintenanceDue}
+            today={todayIso()}
+            showComponent
+            onDone={
+              editable
+                ? (task) => markDone.mutate({ id: task.id, input: { doneOn: null } })
+                : undefined
+            }
+          />
+        </Panel>
+      ) : null}
+
       {balances.length > 0 ? (
         <Panel title={`Balances owed (${balances.length})`}>
           <p className="text-muted-foreground -mt-2 text-sm">
@@ -140,6 +164,53 @@ export function TodosPage() {
                       aria-label={`Update payment for ${project.title}`}
                     >
                       Update
+                    </Link>
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {projectsToConfirm.length > 0 ? (
+        <Panel title={`To confirm (${projectsToConfirm.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Jobs logged with an estimated total or an approximate date. Check the invoice or your
+            records, then edit the job and untick the estimate.
+          </p>
+          <ul className="divide-y">
+            {projectsToConfirm.map((project) => (
+              <li key={project.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to="/homes/$homeId/projects/$projectId"
+                    params={{ homeId: home.id, projectId: project.id }}
+                    className="truncate font-semibold hover:underline"
+                  >
+                    {project.title}
+                  </Link>
+                  <span className="text-muted-foreground text-xs">
+                    {[
+                      project.dateApproximate
+                        ? `date ${formatWorkDate(project).toLowerCase()}`
+                        : null,
+                      project.costEstimated
+                        ? `total ${formatMoney(project.costCents)} estimated`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                {editable ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link
+                      to="/homes/$homeId/projects/$projectId/edit"
+                      params={{ homeId: home.id, projectId: project.id }}
+                      aria-label={`Confirm ${project.title}`}
+                    >
+                      Review
                     </Link>
                   </Button>
                 ) : null}

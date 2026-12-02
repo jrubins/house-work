@@ -16,6 +16,14 @@ import {
   useUpdateComponent,
 } from '@/features/home-components/queries';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
+import { MaintenanceForm } from '@/features/maintenance/maintenance-form';
+import { MaintenanceList } from '@/features/maintenance/maintenance-list';
+import {
+  maintenanceQueryOptions,
+  useCreateMaintenance,
+  useDeleteMaintenance,
+  useMarkMaintenanceDone,
+} from '@/features/maintenance/queries';
 import { roomsQueryOptions } from '@/features/rooms/queries';
 import { formatDate, formatMoney, todayIso } from '@/lib/format';
 
@@ -30,6 +38,12 @@ export function ComponentPage() {
   const deleteComponent = useDeleteComponent(home.id);
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [addingMaintenance, setAddingMaintenance] = useState(false);
+  const { data: maintenance } = useSuspenseQuery(maintenanceQueryOptions(home.id));
+  const ownMaintenance = maintenance.filter((task) => task.component?.id === component.id);
+  const createMaintenance = useCreateMaintenance(home.id);
+  const markDone = useMarkMaintenanceDone(home.id);
+  const deleteMaintenance = useDeleteMaintenance(home.id);
   const [error, setError] = useState<unknown>(null);
   const life = lifespan(component.installedOn, component.expectedLifeYears, todayIso());
   const editable = canEdit(home.role);
@@ -137,6 +151,52 @@ export function ComponentPage() {
           ) : null}
         </Panel>
       )}
+
+      <Panel
+        title="Maintenance"
+        action={
+          editable && !addingMaintenance ? (
+            <Button variant="outline" size="sm" onClick={() => setAddingMaintenance(true)}>
+              Add maintenance
+            </Button>
+          ) : null
+        }
+      >
+        {addingMaintenance ? (
+          <MaintenanceForm
+            componentId={component.id}
+            onSubmit={async (values) => {
+              await createMaintenance.mutateAsync(values);
+              setAddingMaintenance(false);
+            }}
+            onCancel={() => setAddingMaintenance(false)}
+          />
+        ) : null}
+        {ownMaintenance.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            Nothing scheduled. Add recurring upkeep like “flush the tank every 12 months”.
+          </p>
+        ) : (
+          <MaintenanceList
+            homeId={home.id}
+            tasks={ownMaintenance}
+            today={todayIso()}
+            onDone={
+              editable
+                ? (task) => markDone.mutate({ id: task.id, input: { doneOn: null } })
+                : undefined
+            }
+            onDelete={
+              editable
+                ? (task) => {
+                    if (window.confirm(`Delete “${task.title}”?`))
+                      deleteMaintenance.mutate(task.id);
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Panel>
 
       <Panel title="History">
         {component.history.length === 0 ? (

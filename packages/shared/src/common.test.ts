@@ -9,6 +9,7 @@ import {
   parseMoneyToCents,
   requiredMoney,
 } from './common.ts';
+import { addMonths } from './maintenance.ts';
 import { ProjectInputSchema } from './projects.ts';
 
 describe('parseMoneyToCents', () => {
@@ -98,5 +99,14 @@ describe('ProjectInputSchema', () => {
       ],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('addMonths', () => {
+  it('adds months, keeping the day where the month allows', () => {
+    expect(addMonths('2025-05-17', 6)).toBe('2025-11-17');
+    expect(addMonths('2025-11-30', 3)).toBe('2026-02-28');
+    expect(addMonths('2024-01-31', 1)).toBe('2024-02-29');
+    expect(addMonths('2025-06-01', 12)).toBe('2026-06-01');
   });
 });

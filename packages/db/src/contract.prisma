@@ -14,7 +14,8 @@ model Home {
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
-  members    HomeMember[]
+  members     HomeMember[]
+  maintenance MaintenanceTask[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -123,8 +124,9 @@ model Component {
   createdAt         DateTime           @default(now()) @onCreate(now())
   updatedAt         temporal.UpdatedAt
 
-  work       ProjectComponent[]
-  warranties Warranty[]
+  work        ProjectComponent[]
+  warranties  Warranty[]
+  maintenance MaintenanceTask[]
 
   @@index([homeId, name])
 }
@@ -213,5 +215,23 @@ model Warranty {
   note        String?
 
   @@index([projectId, position])
+  @@index([componentId])
+}
+
+// Recurring upkeep ("Clean the dryer vent every 12 months"), optionally for one component.
+model MaintenanceTask {
+  id             Int        @id @default(autoincrement())
+  homeId         Int
+  home           Home       @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId    Int?
+  component      Component? @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  title          String
+  intervalMonths Int
+  // Null until it's first done: then it's due now.
+  lastDoneOn     Date?
+  notes          String?
+  createdAt      DateTime   @default(now()) @onCreate(now())
+
+  @@index([homeId])
   @@index([componentId])
 }

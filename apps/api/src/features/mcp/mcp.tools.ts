@@ -10,6 +10,9 @@ import {
   HomeSchema,
   HomeSummarySchema,
   LogProjectInputSchema,
+  MaintenanceDoneSchema,
+  MaintenanceInputSchema,
+  MaintenanceTaskSchema,
   ProjectDetailSchema,
   ProjectInputSchema,
   ProjectInvoiceInputSchema,
@@ -29,6 +32,7 @@ import { z } from 'zod';
 import type { ComponentsService } from '../components/components.service.ts';
 import type { FindService } from '../find/find.service.ts';
 import type { HomesService } from '../homes/homes.service.ts';
+import type { MaintenanceService } from '../maintenance/maintenance.service.ts';
 import type { ProjectsService } from '../projects/projects.service.ts';
 import type { RoomsService } from '../rooms/rooms.service.ts';
 import type { SummaryService } from '../summary/summary.service.ts';
@@ -44,6 +48,7 @@ export interface McpServices {
   summary: SummaryService;
   todos: TodosService;
   find: FindService;
+  maintenance: MaintenanceService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -162,7 +167,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'List what is missing',
       description:
-        'Records that are not complete yet: components without a model number (needed to look up manuals and parts) and projects with no invoice link and no note that there is no invoice. Fix them with set_component_model and set_project_invoice.',
+        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, and projects with an estimated total or approximate date to confirm. Fix them with set_component_model, set_project_invoice, update_project and mark_maintenance_done.',
       inputSchema: homeParams,
       outputSchema: TodosSchema,
       annotations: { readOnlyHint: true },
@@ -381,6 +386,73 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     async ({ homeId, id }) => {
       await services.vendors.remove(userId, homeId, id);
       return { content: [{ type: 'text', text: `Deleted vendor ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'list_maintenance',
+    {
+      title: 'List maintenance',
+      description:
+        'Recurring upkeep for a home ("clean the dryer vent every 12 months"), with when each was last done and is next due. Never-done tasks come first, then the soonest due.',
+      inputSchema: homeParams,
+      outputSchema: z.object({ tasks: MaintenanceTaskSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ tasks: await services.maintenance.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'add_maintenance',
+    {
+      title: 'Add maintenance',
+      description:
+        'Add recurring upkeep, e.g. from an invoice that says "service the backup pump twice a year" (intervalMonths 6) or "replace the humidifier water panel yearly" (12). Link it to the component it is for, and set lastDoneOn if it was just done.',
+      inputSchema: homeParams.extend(MaintenanceInputSchema.shape),
+      outputSchema: MaintenanceTaskSchema,
+    },
+    async ({ homeId, ...input }) =>
+      result(await services.maintenance.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_maintenance',
+    {
+      title: 'Update maintenance',
+      description:
+        'Change a maintenance task. This replaces it: send every field from list_maintenance, changing only what is new.',
+      inputSchema: HomeItemParamsSchema.extend(MaintenanceInputSchema.shape),
+      outputSchema: MaintenanceTaskSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.maintenance.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'mark_maintenance_done',
+    {
+      title: 'Mark maintenance done',
+      description:
+        'Record that a maintenance task was done (doneOn, or today), so it is next due one interval later.',
+      inputSchema: HomeItemParamsSchema.extend(MaintenanceDoneSchema.shape),
+      outputSchema: MaintenanceTaskSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.maintenance.markDone(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_maintenance',
+    {
+      title: 'Delete maintenance',
+      description: 'Delete a maintenance task that no longer applies. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.maintenance.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted maintenance task ${id}` }] };
     },
   );
 

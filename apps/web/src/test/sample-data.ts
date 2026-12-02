@@ -66,6 +66,10 @@ const furnaceProject: ProjectSummary = {
   costEstimated: false,
   amountPaidCents: null,
   paymentMethod: null,
+  paymentCount: 0,
+  paidOffOn: null,
+  servicePlan: null,
+  planVisit: false,
   invoiceNumber: 'NH-20931',
   invoiceUrl: 'https://drive.google.com/file/d/1AbCdEfGh/view',
   noInvoice: false,
@@ -91,6 +95,10 @@ export const sampleProjects: ProjectSummary[] = [
     costEstimated: false,
     amountPaidCents: null,
     paymentMethod: null,
+    paymentCount: 0,
+    paidOffOn: null,
+    servicePlan: null,
+    planVisit: false,
     invoiceNumber: '4471',
     invoiceUrl: null,
     noInvoice: false,
@@ -110,6 +118,10 @@ export const sampleProjects: ProjectSummary[] = [
     costEstimated: false,
     amountPaidCents: null,
     paymentMethod: null,
+    paymentCount: 0,
+    paidOffOn: null,
+    servicePlan: null,
+    planVisit: false,
     invoiceNumber: null,
     invoiceUrl: null,
     noInvoice: true,
@@ -122,6 +134,7 @@ export const sampleProjects: ProjectSummary[] = [
 
 export const sampleProject: ProjectDetail = {
   ...furnaceProject,
+  payments: [],
   notes: 'Compared three quotes. Filter size is now 16×25×4.',
   lineItems: [
     {
@@ -237,6 +250,15 @@ export const sampleComponent: ComponentDetail = {
       costCents: 22000,
       invoiceNumber: null,
       unitId: 1,
+    },
+  ],
+  servicePlans: [
+    {
+      id: 1,
+      name: 'Comfort Club',
+      vendorName: 'Brightline Plumbing',
+      renewsOn: '2027-07-15',
+      autoRenew: true,
     },
   ],
   previousUnits: [

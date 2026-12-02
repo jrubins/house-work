@@ -13,6 +13,7 @@ import {
   requiredText,
 } from './common.ts';
 import { ComponentActionSchema } from './components.ts';
+import { PaymentMethodSchema, PaymentSchema, paymentFields } from './payments.ts';
 
 const Ref = z.object({ id: z.number().int(), name: z.string() });
 
@@ -26,19 +27,6 @@ export const WARRANTY_KIND_LABELS: Record<WarrantyKind, string> = {
   labor: 'Labor',
   workmanship: 'Workmanship',
   manufacturer: 'Manufacturer',
-  other: 'Other',
-};
-
-export const PAYMENT_METHODS = ['card', 'check', 'cash', 'transfer', 'financing', 'other'] as const;
-export const PaymentMethodSchema = z.enum(PAYMENT_METHODS, 'Choose how it was paid');
-export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
-
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  card: 'Card',
-  check: 'Check',
-  cash: 'Cash',
-  transfer: 'Bank transfer',
-  financing: 'Financing',
   other: 'Other',
 };
 
@@ -67,8 +55,14 @@ export const ProjectSummarySchema = z.object({
   costCents: z.number().int().nullable(),
   /** The total is a best recollection, not from an invoice. */
   costEstimated: z.boolean(),
+  /** What's been paid: the payments' total when any are recorded, else the amount given. */
   amountPaidCents: z.number().int().nullable(),
+  /** How it was paid: the payments' method when they share one, else the method given. */
   paymentMethod: PaymentMethodSchema.nullable(),
+  /** How many payments are recorded for it. */
+  paymentCount: z.number().int(),
+  /** When the recorded payments reached the total; null while there's a balance. */
+  paidOffOn: z.iso.date().nullable(),
   invoiceNumber: z.string().nullable(),
   /** Where the invoice is kept (a Google Drive link, for now). */
   invoiceUrl: z.string().nullable(),
@@ -78,6 +72,10 @@ export const ProjectSummarySchema = z.object({
   room: Ref.nullable(),
   vendor: Ref.nullable(),
   components: z.array(Ref.extend({ action: ComponentActionSchema })),
+  /** The service plan it was done under: the plan's vendor, while the plan was active. */
+  servicePlan: Ref.nullable(),
+  /** It used one of the plan's included visits. */
+  planVisit: z.boolean(),
 });
 export type ProjectSummary = z.infer<typeof ProjectSummarySchema>;
 
@@ -110,6 +108,8 @@ export const ProjectDetailSchema = ProjectSummarySchema.extend({
   notes: z.string().nullable(),
   lineItems: z.array(LineItemSchema),
   warranties: z.array(WarrantySchema),
+  /** Oldest first. */
+  payments: z.array(PaymentSchema),
   /** Things that look wrong but were saved anyway, e.g. line items that don't add up. */
   warnings: z.array(z.string()),
   createdAt: z.iso.datetime(),
@@ -209,6 +209,13 @@ export const ProjectInputSchema = z.object({
     ),
   lineItems: z.array(LineItemInputSchema).max(100).default([]),
   warranties: z.array(WarrantyInputSchema).max(20).default([]),
+  /**
+   * The service plan it was done under. Left empty, it's found from the vendor: an active
+   * plan of the project's vendor on the day of the work.
+   */
+  servicePlanId: optionalId,
+  /** It used one of the plan's included visits (a tune-up). */
+  planVisit: z.boolean().default(false),
 });
 export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 export type ProjectInputForm = z.input<typeof ProjectInputSchema>;
@@ -243,6 +250,8 @@ export const LogProjectInputSchema = ProjectInputSchema.extend({
     .array(warrantyRules(z.object({ ...warrantyFields, componentName: optionalText(120) })))
     .max(20)
     .default([]),
+  /** Payments made for the job (installments, deposits), each with its own date. */
+  payments: z.array(z.object(paymentFields)).max(50).default([]),
   /** Log it even if the same vendor's invoice number is already logged. */
   allowDuplicate: z.boolean().default(false),
 });

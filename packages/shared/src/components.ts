@@ -83,6 +83,16 @@ export const ComponentDetailSchema = ComponentSchema.extend({
   history: z.array(ComponentWorkSchema),
   /** Units it replaced, most recently removed first. */
   previousUnits: z.array(ComponentUnitSchema),
+  /** Active service plans covering it, with when each renews or ends. */
+  servicePlans: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      vendorName: z.string().nullable(),
+      renewsOn: z.iso.date().nullable(),
+      autoRenew: z.boolean(),
+    }),
+  ),
 });
 export type ComponentDetail = z.infer<typeof ComponentDetailSchema>;
 

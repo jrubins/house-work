@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  ShieldCheck,
   UserPlus,
   Users,
   Wrench,
@@ -57,6 +58,7 @@ export function AppShell({
     { to: '/homes/$homeId/rooms', label: 'Rooms', icon: DoorOpen },
     { to: '/homes/$homeId/components', label: 'Components', icon: Boxes },
     { to: '/homes/$homeId/vendors', label: 'Vendors', icon: Wrench },
+    { to: '/homes/$homeId/plans', label: 'Plans', icon: ShieldCheck },
     { to: '/homes/$homeId/household', label: 'Household', icon: Users },
   ] as const;
 

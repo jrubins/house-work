@@ -9,6 +9,9 @@ import {
   type ComponentReplaceInput,
   type ComponentUnit,
   type ComponentWork,
+  PlanStatusSchema,
+  planCovers,
+  planTerm,
   unitForWork,
 } from '@app/shared';
 import { HttpError, invalidReference, notFound } from '../../lib/http-error.ts';
@@ -132,7 +135,25 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         .toSorted(
           (a, b) => b.completedOn.localeCompare(a.completedOn) || b.projectId - a.projectId,
         );
-      return { ...toComponent(row), history, previousUnits };
+      const planLinks = await db.orm.public.ServicePlanComponent.where({ componentId: id })
+        .include('servicePlan', (plan) => plan.include('vendor', (vendor) => vendor.select('name')))
+        .all();
+      const on = new Date().toISOString().slice(0, 10);
+      const servicePlans = planLinks.flatMap(({ servicePlan: plan }) => {
+        if (!plan) return [];
+        const dates = { ...plan, status: PlanStatusSchema.parse(plan.status) };
+        if (dates.status !== 'active' || !planCovers(dates, on)) return [];
+        return [
+          {
+            id: plan.id,
+            name: plan.name,
+            vendorName: plan.vendor?.name ?? null,
+            renewsOn: planTerm(dates, on).renewsOn,
+            autoRenew: plan.autoRenew,
+          },
+        ];
+      });
+      return { ...toComponent(row), history, previousUnits, servicePlans };
     },
 
     async create(userId: string, homeId: number, input: ComponentInput): Promise<ComponentDetail> {

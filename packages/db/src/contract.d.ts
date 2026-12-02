@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5b571927bb32f5ab99cb3ea88c94b473585d8b50b8910383c527da28b1c64067'>;
+  StorageHashBase<'3db94bffe286c9921d577255dc129961e3ab5ccb79ee8c4fe22004dad3a798a5'>;
 export type ExecutionHash =
-  ExecutionHashBase<'a5daea9de0c45d1f342758b47068bb4b006aeec79447959461a604cd305831c0'>;
+  ExecutionHashBase<'dadb180aedb02dcf9213d21b9b7cfdfdac347277507f713e2b6651d61ce5ee4b'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -329,10 +329,11 @@ export namespace Models {
     maintenance: public_MaintenanceTask[];
     previousUnits: public_ComponentUnit[];
     room: public_Room | null;
+    servicePlans: public_ServicePlanComponent[];
     warranties: public_Warranty[];
     work: public_ProjectComponent[];
     readonly [RelationKeys]?:
-      'home' | 'maintenance' | 'previousUnits' | 'room' | 'warranties' | 'work';
+      'home' | 'maintenance' | 'previousUnits' | 'room' | 'servicePlans' | 'warranties' | 'work';
   };
   export type public_ComponentUnit = {
     componentId: FieldOutputTypes['public']['ComponentUnit']['componentId'];
@@ -360,8 +361,10 @@ export namespace Models {
     invites: public_HomeInvite[];
     maintenance: public_MaintenanceTask[];
     members: public_HomeMember[];
+    payments: public_Payment[];
     projects: public_Project[];
     rooms: public_Room[];
+    servicePlans: public_ServicePlan[];
     vendors: public_Vendor[];
     readonly [RelationKeys]?:
       | 'componentUnits'
@@ -369,8 +372,10 @@ export namespace Models {
       | 'invites'
       | 'maintenance'
       | 'members'
+      | 'payments'
       | 'projects'
       | 'rooms'
+      | 'servicePlans'
       | 'vendors';
   };
   export type public_HomeInvite = {
@@ -406,10 +411,32 @@ export namespace Models {
     intervalMonths: FieldOutputTypes['public']['MaintenanceTask']['intervalMonths'];
     lastDoneOn: FieldOutputTypes['public']['MaintenanceTask']['lastDoneOn'];
     notes: FieldOutputTypes['public']['MaintenanceTask']['notes'];
+    servicePlanId: FieldOutputTypes['public']['MaintenanceTask']['servicePlanId'];
     title: FieldOutputTypes['public']['MaintenanceTask']['title'];
     component: public_Component | null;
     home: public_Home;
-    readonly [RelationKeys]?: 'component' | 'home';
+    servicePlan: public_ServicePlan | null;
+    readonly [RelationKeys]?: 'component' | 'home' | 'servicePlan';
+  };
+  export type public_Payment = {
+    account: FieldOutputTypes['public']['Payment']['account'];
+    amountCents: FieldOutputTypes['public']['Payment']['amountCents'];
+    createdAt: FieldOutputTypes['public']['Payment']['createdAt'];
+    homeId: FieldOutputTypes['public']['Payment']['homeId'];
+    id: FieldOutputTypes['public']['Payment']['id'];
+    method: FieldOutputTypes['public']['Payment']['method'];
+    methodDetail: FieldOutputTypes['public']['Payment']['methodDetail'];
+    note: FieldOutputTypes['public']['Payment']['note'];
+    paidOn: FieldOutputTypes['public']['Payment']['paidOn'];
+    projectId: FieldOutputTypes['public']['Payment']['projectId'];
+    reference: FieldOutputTypes['public']['Payment']['reference'];
+    servicePlanId: FieldOutputTypes['public']['Payment']['servicePlanId'];
+    vendorId: FieldOutputTypes['public']['Payment']['vendorId'];
+    home: public_Home;
+    project: public_Project | null;
+    servicePlan: public_ServicePlan | null;
+    vendor: public_Vendor | null;
+    readonly [RelationKeys]?: 'home' | 'project' | 'servicePlan' | 'vendor';
   };
   export type public_Project = {
     amountPaidCents: FieldOutputTypes['public']['Project']['amountPaidCents'];
@@ -428,7 +455,9 @@ export namespace Models {
     noInvoice: FieldOutputTypes['public']['Project']['noInvoice'];
     notes: FieldOutputTypes['public']['Project']['notes'];
     paymentMethod: FieldOutputTypes['public']['Project']['paymentMethod'];
+    planVisit: FieldOutputTypes['public']['Project']['planVisit'];
     roomId: FieldOutputTypes['public']['Project']['roomId'];
+    servicePlanId: FieldOutputTypes['public']['Project']['servicePlanId'];
     title: FieldOutputTypes['public']['Project']['title'];
     updatedAt: FieldOutputTypes['public']['Project']['updatedAt'];
     vendorId: FieldOutputTypes['public']['Project']['vendorId'];
@@ -436,11 +465,20 @@ export namespace Models {
     components: public_ProjectComponent[];
     home: public_Home;
     lineItems: public_ProjectLineItem[];
+    payments: public_Payment[];
     room: public_Room | null;
+    servicePlan: public_ServicePlan | null;
     vendor: public_Vendor | null;
     warranties: public_Warranty[];
     readonly [RelationKeys]?:
-      'components' | 'home' | 'lineItems' | 'room' | 'vendor' | 'warranties';
+      | 'components'
+      | 'home'
+      | 'lineItems'
+      | 'payments'
+      | 'room'
+      | 'servicePlan'
+      | 'vendor'
+      | 'warranties';
   };
   export type public_ProjectComponent = {
     action: FieldOutputTypes['public']['ProjectComponent']['action'];
@@ -473,6 +511,44 @@ export namespace Models {
     projects: public_Project[];
     readonly [RelationKeys]?: 'components' | 'home' | 'projects';
   };
+  export type public_ServicePlan = {
+    autoRenew: FieldOutputTypes['public']['ServicePlan']['autoRenew'];
+    billing: FieldOutputTypes['public']['ServicePlan']['billing'];
+    createdAt: FieldOutputTypes['public']['ServicePlan']['createdAt'];
+    discountPercent: FieldOutputTypes['public']['ServicePlan']['discountPercent'];
+    endedOn: FieldOutputTypes['public']['ServicePlan']['endedOn'];
+    homeId: FieldOutputTypes['public']['ServicePlan']['homeId'];
+    id: FieldOutputTypes['public']['ServicePlan']['id'];
+    includedVisits: FieldOutputTypes['public']['ServicePlan']['includedVisits'];
+    kind: FieldOutputTypes['public']['ServicePlan']['kind'];
+    laborWarrantyMonths: FieldOutputTypes['public']['ServicePlan']['laborWarrantyMonths'];
+    name: FieldOutputTypes['public']['ServicePlan']['name'];
+    notes: FieldOutputTypes['public']['ServicePlan']['notes'];
+    priceCents: FieldOutputTypes['public']['ServicePlan']['priceCents'];
+    priorityService: FieldOutputTypes['public']['ServicePlan']['priorityService'];
+    startedOn: FieldOutputTypes['public']['ServicePlan']['startedOn'];
+    status: FieldOutputTypes['public']['ServicePlan']['status'];
+    termMonths: FieldOutputTypes['public']['ServicePlan']['termMonths'];
+    vendorId: FieldOutputTypes['public']['ServicePlan']['vendorId'];
+    visitLabel: FieldOutputTypes['public']['ServicePlan']['visitLabel'];
+    waivedTripFee: FieldOutputTypes['public']['ServicePlan']['waivedTripFee'];
+    components: public_ServicePlanComponent[];
+    home: public_Home;
+    maintenance: public_MaintenanceTask[];
+    payments: public_Payment[];
+    projects: public_Project[];
+    vendor: public_Vendor | null;
+    readonly [RelationKeys]?:
+      'components' | 'home' | 'maintenance' | 'payments' | 'projects' | 'vendor';
+  };
+  export type public_ServicePlanComponent = {
+    componentId: FieldOutputTypes['public']['ServicePlanComponent']['componentId'];
+    id: FieldOutputTypes['public']['ServicePlanComponent']['id'];
+    servicePlanId: FieldOutputTypes['public']['ServicePlanComponent']['servicePlanId'];
+    component: public_Component;
+    servicePlan: public_ServicePlan;
+    readonly [RelationKeys]?: 'component' | 'servicePlan';
+  };
   export type public_Vendor = {
     createdAt: FieldOutputTypes['public']['Vendor']['createdAt'];
     email: FieldOutputTypes['public']['Vendor']['email'];
@@ -484,8 +560,10 @@ export namespace Models {
     website: FieldOutputTypes['public']['Vendor']['website'];
     contacts: public_VendorContact[];
     home: public_Home;
+    payments: public_Payment[];
     projects: public_Project[];
-    readonly [RelationKeys]?: 'contacts' | 'home' | 'projects';
+    servicePlans: public_ServicePlan[];
+    readonly [RelationKeys]?: 'contacts' | 'home' | 'payments' | 'projects' | 'servicePlans';
   };
   export type public_VendorContact = {
     email: FieldOutputTypes['public']['VendorContact']['email'];
@@ -522,10 +600,13 @@ export declare const models: {
     HomeInvite: Models.public_HomeInvite;
     HomeMember: Models.public_HomeMember;
     MaintenanceTask: Models.public_MaintenanceTask;
+    Payment: Models.public_Payment;
     Project: Models.public_Project;
     ProjectComponent: Models.public_ProjectComponent;
     ProjectLineItem: Models.public_ProjectLineItem;
     Room: Models.public_Room;
+    ServicePlan: Models.public_ServicePlan;
+    ServicePlanComponent: Models.public_ServicePlanComponent;
     Vendor: Models.public_Vendor;
     VendorContact: Models.public_VendorContact;
     Warranty: Models.public_Warranty;
@@ -1091,6 +1172,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly servicePlanId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly title: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1111,6 +1198,12 @@ type ContractBase = Omit<
                   readonly name: 'MaintenanceTask_homeId_idx_b04ce4f0';
                   readonly prefix: 'MaintenanceTask_homeId_idx';
                   readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'MaintenanceTask_servicePlanId_idx_fcc6209f';
+                  readonly prefix: 'MaintenanceTask_servicePlanId_idx';
+                  readonly columns: readonly ['servicePlanId'];
                   readonly unique: false;
                 },
               ];
@@ -1136,6 +1229,184 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Component';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'MaintenanceTask';
+                    readonly columns: readonly ['servicePlanId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlan';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Payment: {
+              columns: {
+                readonly account: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly amountCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly method: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly methodDetail: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly note: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly paidOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly projectId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly reference: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly servicePlanId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly vendorId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Payment_homeId_idx_b04ce4f0';
+                  readonly prefix: 'Payment_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_projectId_idx_a96e4d92';
+                  readonly prefix: 'Payment_projectId_idx';
+                  readonly columns: readonly ['projectId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_servicePlanId_idx_fcc6209f';
+                  readonly prefix: 'Payment_servicePlanId_idx';
+                  readonly columns: readonly ['servicePlanId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Payment_vendorId_idx_95bbe6fd';
+                  readonly prefix: 'Payment_vendorId_idx';
+                  readonly columns: readonly ['vendorId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['projectId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Project';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['vendorId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Vendor';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Payment';
+                    readonly columns: readonly ['servicePlanId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlan';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1257,7 +1528,23 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly planVisit: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly roomId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly servicePlanId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
@@ -1311,6 +1598,12 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
+                  readonly name: 'Project_servicePlanId_idx_fcc6209f';
+                  readonly prefix: 'Project_servicePlanId_idx';
+                  readonly columns: readonly ['servicePlanId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'Project_vendorId_idx_95bbe6fd';
                   readonly prefix: 'Project_vendorId_idx';
                   readonly columns: readonly ['vendorId'];
@@ -1351,6 +1644,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Vendor';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Project';
+                    readonly columns: readonly ['servicePlanId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlan';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1573,6 +1878,258 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ServicePlan: {
+              columns: {
+                readonly autoRenew: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly billing: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly discountPercent: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly endedOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly includedVisits: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly kind: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly laborWarrantyMonths: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly priceCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly priorityService: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly startedOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly termMonths: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly vendorId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly visitLabel: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly waivedTripFee: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ServicePlan_homeId_idx_b04ce4f0';
+                  readonly prefix: 'ServicePlan_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ServicePlan_vendorId_idx_95bbe6fd';
+                  readonly prefix: 'ServicePlan_vendorId_idx';
+                  readonly columns: readonly ['vendorId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlan';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlan';
+                    readonly columns: readonly ['vendorId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Vendor';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ServicePlanComponent: {
+              columns: {
+                readonly componentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly servicePlanId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ServicePlanComponent_componentId_idx_34539a70';
+                  readonly prefix: 'ServicePlanComponent_componentId_idx';
+                  readonly columns: readonly ['componentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ServicePlanComponent_servicePlanId_idx_fcc6209f';
+                  readonly prefix: 'ServicePlanComponent_servicePlanId_idx';
+                  readonly columns: readonly ['servicePlanId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlanComponent';
+                    readonly columns: readonly ['servicePlanId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlan';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ServicePlanComponent';
+                    readonly columns: readonly ['componentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1883,6 +2440,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MaintenanceTask';
     };
+    readonly Payment: { readonly namespace: 'public' & NamespaceId; readonly model: 'Payment' };
     readonly Project: { readonly namespace: 'public' & NamespaceId; readonly model: 'Project' };
     readonly ProjectComponent: {
       readonly namespace: 'public' & NamespaceId;
@@ -1893,6 +2451,14 @@ type ContractBase = Omit<
       readonly model: 'ProjectLineItem';
     };
     readonly Room: { readonly namespace: 'public' & NamespaceId; readonly model: 'Room' };
+    readonly ServicePlan: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ServicePlan';
+    };
+    readonly ServicePlanComponent: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ServicePlanComponent';
+    };
     readonly Vendor: { readonly namespace: 'public' & NamespaceId; readonly model: 'Vendor' };
     readonly VendorContact: {
       readonly namespace: 'public' & NamespaceId;
@@ -2014,6 +2580,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['roomId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly servicePlans: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlanComponent';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['componentId'];
                 };
               };
               readonly warranties: {
@@ -2234,6 +2811,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['homeId'];
                 };
               };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
               readonly projects: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2247,6 +2835,17 @@ type ContractBase = Omit<
               };
               readonly rooms: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Room' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
+              readonly servicePlans: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlan';
+                };
                 readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
@@ -2459,6 +3058,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly servicePlanId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly title: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2486,6 +3089,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly servicePlan: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlan';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['servicePlanId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'MaintenanceTask';
@@ -2498,7 +3113,134 @@ type ContractBase = Omit<
                 readonly intervalMonths: { readonly column: 'intervalMonths' };
                 readonly lastDoneOn: { readonly column: 'lastDoneOn' };
                 readonly notes: { readonly column: 'notes' };
+                readonly servicePlanId: { readonly column: 'servicePlanId' };
                 readonly title: { readonly column: 'title' };
+              };
+            };
+          };
+          readonly Payment: {
+            readonly fields: {
+              readonly account: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly amountCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly method: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly methodDetail: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly note: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly paidOn: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly projectId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly reference: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly servicePlanId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly vendorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly project: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Project';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['projectId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly servicePlan: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlan';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['servicePlanId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly vendor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Vendor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['vendorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Payment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly account: { readonly column: 'account' };
+                readonly amountCents: { readonly column: 'amountCents' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly method: { readonly column: 'method' };
+                readonly methodDetail: { readonly column: 'methodDetail' };
+                readonly note: { readonly column: 'note' };
+                readonly paidOn: { readonly column: 'paidOn' };
+                readonly projectId: { readonly column: 'projectId' };
+                readonly reference: { readonly column: 'reference' };
+                readonly servicePlanId: { readonly column: 'servicePlanId' };
+                readonly vendorId: { readonly column: 'vendorId' };
               };
             };
           };
@@ -2572,7 +3314,15 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly planVisit: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly roomId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly servicePlanId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
@@ -2629,12 +3379,35 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['projectId'];
                 };
               };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['projectId'];
+                };
+              };
               readonly room: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Room' };
                 readonly cardinality: 'N:1';
                 readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['roomId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly servicePlan: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlan';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['servicePlanId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
@@ -2682,7 +3455,9 @@ type ContractBase = Omit<
                 readonly noInvoice: { readonly column: 'noInvoice' };
                 readonly notes: { readonly column: 'notes' };
                 readonly paymentMethod: { readonly column: 'paymentMethod' };
+                readonly planVisit: { readonly column: 'planVisit' };
                 readonly roomId: { readonly column: 'roomId' };
+                readonly servicePlanId: { readonly column: 'servicePlanId' };
                 readonly title: { readonly column: 'title' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly vendorId: { readonly column: 'vendorId' };
@@ -2877,6 +3652,238 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ServicePlan: {
+            readonly fields: {
+              readonly autoRenew: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly billing: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly discountPercent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly endedOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly includedVisits: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly kind: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly laborWarrantyMonths: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly priceCents: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly priorityService: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly startedOn: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly termMonths: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly vendorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly visitLabel: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly waivedTripFee: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: {
+              readonly components: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlanComponent';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['servicePlanId'];
+                };
+              };
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly maintenance: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'MaintenanceTask';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['servicePlanId'];
+                };
+              };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['servicePlanId'];
+                };
+              };
+              readonly projects: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Project';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['servicePlanId'];
+                };
+              };
+              readonly vendor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Vendor';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['vendorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ServicePlan';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly autoRenew: { readonly column: 'autoRenew' };
+                readonly billing: { readonly column: 'billing' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly discountPercent: { readonly column: 'discountPercent' };
+                readonly endedOn: { readonly column: 'endedOn' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly includedVisits: { readonly column: 'includedVisits' };
+                readonly kind: { readonly column: 'kind' };
+                readonly laborWarrantyMonths: { readonly column: 'laborWarrantyMonths' };
+                readonly name: { readonly column: 'name' };
+                readonly notes: { readonly column: 'notes' };
+                readonly priceCents: { readonly column: 'priceCents' };
+                readonly priorityService: { readonly column: 'priorityService' };
+                readonly startedOn: { readonly column: 'startedOn' };
+                readonly status: { readonly column: 'status' };
+                readonly termMonths: { readonly column: 'termMonths' };
+                readonly vendorId: { readonly column: 'vendorId' };
+                readonly visitLabel: { readonly column: 'visitLabel' };
+                readonly waivedTripFee: { readonly column: 'waivedTripFee' };
+              };
+            };
+          };
+          readonly ServicePlanComponent: {
+            readonly fields: {
+              readonly componentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly servicePlanId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly component: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['componentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly servicePlan: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlan';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['servicePlanId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ServicePlanComponent';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly componentId: { readonly column: 'componentId' };
+                readonly id: { readonly column: 'id' };
+                readonly servicePlanId: { readonly column: 'servicePlanId' };
+              };
+            };
+          };
           readonly Vendor: {
             readonly fields: {
               readonly createdAt: {
@@ -2937,10 +3944,32 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly payments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Payment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['vendorId'];
+                };
+              };
               readonly projects: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Project';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['vendorId'];
+                };
+              };
+              readonly servicePlans: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ServicePlan';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -3254,6 +4283,18 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
+            readonly entry: 'Payment';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
             readonly entry: 'Project';
             readonly field: 'createdAt';
             readonly namespace: 'public';
@@ -3284,6 +4325,18 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Room';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ServicePlan';
             readonly field: 'createdAt';
             readonly namespace: 'public';
           };

@@ -29,7 +29,7 @@ tokens. Terraform (`infra/`) handles everything else.
       name is taken), use that instead. The browser reaches
       the API only through this rewrite, so the session cookie stays first-party.
 - [ ] **Neon**: [sign up](https://console.neon.tech/signup). Terraform creates the project.
-- [ ] **Sentry**: [sign up](https://sentry.io/signup/), then copy the **Organization Slug** from
+- [x] **Sentry**: [sign up](https://sentry.io/signup/), then copy the **Organization Slug** from
       [Settings → General Settings](https://sentry.io/settings/) into `sentry_organization` in
       `infra/terraform.tfvars`.
 - [ ] **Credentials**: create each one in section 2 and save it as a

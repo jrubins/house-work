@@ -37,6 +37,8 @@ export function TodosPage() {
     maintenanceDue,
     projectsToConfirm,
     unmatchedPayments,
+    plansRenewing,
+    plansWithUnusedVisits,
   } = todos;
 
   return (
@@ -139,6 +141,68 @@ export function TodosPage() {
         </Panel>
       ) : null}
 
+      {plansWithUnusedVisits.length > 0 ? (
+        <Panel title={`Included visits to book (${plansWithUnusedVisits.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Visits your plans include that haven’t been used this term. Book them before the plan
+            renews, or they’re lost.
+          </p>
+          <ul className="divide-y">
+            {plansWithUnusedVisits.map(({ plan, visitsLeft }) => (
+              <li key={plan.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to="/homes/$homeId/plans"
+                    params={{ homeId: home.id }}
+                    className="font-semibold hover:underline"
+                  >
+                    {plan.name}
+                  </Link>
+                  <span className="text-muted-foreground text-xs">{plan.vendor?.name ?? ''}</span>
+                </span>
+                <span className="text-sm">
+                  {visitsLeft} of {plural(plan.includedVisits ?? 0, plan.visitLabel ?? 'visit')}{' '}
+                  left
+                  {plan.renewsOn ? `, renews ${formatDate(plan.renewsOn)}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {plansRenewing.length > 0 ? (
+        <Panel title={`Plans renewing soon (${plansRenewing.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Decide whether to keep each plan before it renews (or ends, if it doesn’t renew on its
+            own).
+          </p>
+          <ul className="divide-y">
+            {plansRenewing.map((plan) => (
+              <li key={plan.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to="/homes/$homeId/plans"
+                    params={{ homeId: home.id }}
+                    className="font-semibold hover:underline"
+                  >
+                    {plan.name}
+                  </Link>
+                  <span className="text-muted-foreground text-xs">
+                    {plan.vendor?.name ?? ''}
+                    {plan.priceCents !== null ? ` · ${formatMoney(plan.priceCents)}` : ''}
+                  </span>
+                </span>
+                <span className="text-sm">
+                  {plan.autoRenew ? 'Renews' : 'Ends'}{' '}
+                  {plan.renewsOn ? formatDate(plan.renewsOn) : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
       {unmatchedPayments.length > 0 ? (
         <Panel title={`Payments to match (${unmatchedPayments.length})`}>
           <p className="text-muted-foreground -mt-2 text-sm">
@@ -166,6 +230,7 @@ export function TodosPage() {
                             reference: p.reference,
                             note: p.note,
                             vendorId: p.vendor?.id ?? null,
+                            servicePlanId: null,
                             projectId,
                           },
                         })

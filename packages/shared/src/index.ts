@@ -7,6 +7,7 @@ export * from './health.ts';
 export * from './homes.ts';
 export * from './maintenance.ts';
 export * from './payments.ts';
+export * from './plans.ts';
 export * from './projects.ts';
 export * from './rooms.ts';
 export * from './summary.ts';

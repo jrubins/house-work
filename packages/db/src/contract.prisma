@@ -18,6 +18,7 @@ model Home {
   maintenance MaintenanceTask[]
   componentUnits ComponentUnit[]
   payments       Payment[]
+  servicePlans   ServicePlan[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -87,6 +88,7 @@ model Vendor {
   projects Project[]
   contacts VendorContact[]
   payments Payment[]
+  servicePlans ServicePlan[]
 
   @@unique([homeId, name])
 }
@@ -131,6 +133,7 @@ model Component {
   warranties    Warranty[]
   maintenance   MaintenanceTask[]
   previousUnits ComponentUnit[]
+  servicePlans  ServicePlanComponent[]
 
   @@index([homeId, name])
 }
@@ -183,6 +186,11 @@ model Project {
   noInvoice       Boolean            @default(false)
   warranty        String?
   notes           String?
+  // The service plan it was done under (the plan's vendor, during the plan).
+  servicePlanId   Int?
+  servicePlan     ServicePlan?       @relation(fields: [servicePlanId], references: [id], onDelete: SetNull)
+  // True when it used one of the plan's included visits (a tune-up).
+  planVisit       Boolean            @default(false)
   createdByUserId String
   createdAt       DateTime           @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
@@ -249,6 +257,9 @@ model MaintenanceTask {
   home           Home       @relation(fields: [homeId], references: [id], onDelete: Cascade)
   componentId    Int?
   component      Component? @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  // Set for the visits a service plan includes; the plan's visits mark it done.
+  servicePlanId  Int?
+  servicePlan    ServicePlan? @relation(fields: [servicePlanId], references: [id], onDelete: Cascade)
   title          String
   intervalMonths Int
   // Null until it's first done: then it's due now.
@@ -270,6 +281,9 @@ model Payment {
   project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   vendorId     Int?
   vendor       Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  // A membership or contract fee rather than a job.
+  servicePlanId Int?
+  servicePlan  ServicePlan? @relation(fields: [servicePlanId], references: [id], onDelete: SetNull)
   paidOn       Date
   amountCents  Int
   // card | check | cash | zelle | venmo | paypal | apple_pay | transfer | financing | other
@@ -286,4 +300,59 @@ model Payment {
   @@index([homeId])
   @@index([projectId])
   @@index([vendorId])
+}
+
+// A membership, service contract or home warranty: a vendor's plan with a term, a price,
+// included visits and other benefits, covering some of the home's components.
+model ServicePlan {
+  id                  Int       @id @default(autoincrement())
+  homeId              Int
+  home                Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  vendorId            Int?
+  vendor              Vendor?   @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  name                String
+  // maintenance | home_warranty | pest_control | lawn_care | chimney | monitoring | water_treatment | other
+  kind                String
+  startedOn           Date
+  // Length of one term; null for an open-ended plan.
+  termMonths          Int?
+  autoRenew           Boolean   @default(true)
+  // active | lapsed | cancelled
+  status              String
+  // When a lapsed or cancelled plan stopped covering anything.
+  endedOn             Date?
+  priceCents          Int?
+  // monthly | quarterly | yearly | per_term | one_time
+  billing             String?
+  // Benefits
+  includedVisits      Int?
+  // What a visit is ("tune-up", "inspection").
+  visitLabel          String?
+  discountPercent     Int?
+  // Labor warranty on the vendor's work during the plan, in months.
+  laborWarrantyMonths Int?
+  priorityService     Boolean   @default(false)
+  waivedTripFee       Boolean   @default(false)
+  notes               String?
+  createdAt           DateTime  @default(now()) @onCreate(now())
+
+  components  ServicePlanComponent[]
+  projects    Project[]
+  payments    Payment[]
+  maintenance MaintenanceTask[]
+
+  @@index([homeId])
+  @@index([vendorId])
+}
+
+// A component a service plan covers.
+model ServicePlanComponent {
+  id            Int         @id @default(autoincrement())
+  servicePlanId Int
+  servicePlan   ServicePlan @relation(fields: [servicePlanId], references: [id], onDelete: Cascade)
+  componentId   Int
+  component     Component   @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@index([servicePlanId])
+  @@index([componentId])
 }

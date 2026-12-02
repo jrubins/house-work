@@ -1,0 +1,1050 @@
+[
+  {
+    "id": "table.ServicePlan",
+    "label": "Create table \"ServicePlan\"",
+    "summary": "Creates table \"ServicePlan\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ServicePlan"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ServicePlan\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlan\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ServicePlan\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ServicePlan\"",
+        "sql": "CREATE TABLE \"public\".\"ServicePlan\" (\n  \"autoRenew\" bool DEFAULT true NOT NULL,\n  \"billing\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"discountPercent\" int4,\n  \"endedOn\" date,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"includedVisits\" int4,\n  \"kind\" text NOT NULL,\n  \"laborWarrantyMonths\" int4,\n  \"name\" text NOT NULL,\n  \"notes\" text,\n  \"priceCents\" int4,\n  \"priorityService\" bool DEFAULT false NOT NULL,\n  \"startedOn\" date NOT NULL,\n  \"status\" text NOT NULL,\n  \"termMonths\" int4,\n  \"vendorId\" int4,\n  \"visitLabel\" text,\n  \"waivedTripFee\" bool DEFAULT false NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ServicePlan\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlan\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ServicePlan\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ServicePlanComponent",
+    "label": "Create table \"ServicePlanComponent\"",
+    "summary": "Creates table \"ServicePlanComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ServicePlanComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ServicePlanComponent\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlanComponent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ServicePlanComponent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ServicePlanComponent\"",
+        "sql": "CREATE TABLE \"public\".\"ServicePlanComponent\" (\n  \"componentId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"servicePlanId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ServicePlanComponent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlanComponent\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ServicePlanComponent\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.MaintenanceTask.servicePlanId",
+    "label": "Add column \"servicePlanId\" to \"MaintenanceTask\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "servicePlanId",
+        "table": "MaintenanceTask"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"servicePlanId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "MaintenanceTask",
+          "servicePlanId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"servicePlanId\" on \"MaintenanceTask\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"servicePlanId\"",
+        "sql": "ALTER TABLE \"public\".\"MaintenanceTask\" ADD COLUMN \"servicePlanId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"servicePlanId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "MaintenanceTask",
+          "servicePlanId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"servicePlanId\" on \"MaintenanceTask\""
+        }
+      },
+      {
+        "description": "verify column \"servicePlanId\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "MaintenanceTask",
+          "servicePlanId",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Payment.servicePlanId",
+    "label": "Add column \"servicePlanId\" to \"Payment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "servicePlanId",
+        "table": "Payment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"servicePlanId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Payment",
+          "servicePlanId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"servicePlanId\" on \"Payment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"servicePlanId\"",
+        "sql": "ALTER TABLE \"public\".\"Payment\" ADD COLUMN \"servicePlanId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"servicePlanId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Payment",
+          "servicePlanId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"servicePlanId\" on \"Payment\""
+        }
+      },
+      {
+        "description": "verify column \"servicePlanId\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Payment",
+          "servicePlanId",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Project.planVisit",
+    "label": "Add column \"planVisit\" to \"Project\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "planVisit",
+        "table": "Project"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"planVisit\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "planVisit"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"planVisit\" on \"Project\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"planVisit\"",
+        "sql": "ALTER TABLE \"public\".\"Project\" ADD COLUMN \"planVisit\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"planVisit\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "planVisit"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"planVisit\" on \"Project\""
+        }
+      },
+      {
+        "description": "verify column \"planVisit\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "planVisit",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"planVisit\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "planVisit",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Project.servicePlanId",
+    "label": "Add column \"servicePlanId\" to \"Project\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "servicePlanId",
+        "table": "Project"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"servicePlanId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "servicePlanId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"servicePlanId\" on \"Project\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"servicePlanId\"",
+        "sql": "ALTER TABLE \"public\".\"Project\" ADD COLUMN \"servicePlanId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"servicePlanId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "servicePlanId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"servicePlanId\" on \"Project\""
+        }
+      },
+      {
+        "description": "verify column \"servicePlanId\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Project",
+          "servicePlanId",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.MaintenanceTask.MaintenanceTask_servicePlanId_idx_fcc6209f",
+    "label": "Create index \"MaintenanceTask_servicePlanId_idx_fcc6209f\" on \"MaintenanceTask\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "MaintenanceTask_servicePlanId_idx_fcc6209f",
+        "table": "MaintenanceTask"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"MaintenanceTask_servicePlanId_idx_fcc6209f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MaintenanceTask_servicePlanId_idx_fcc6209f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"MaintenanceTask_servicePlanId_idx_fcc6209f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"MaintenanceTask_servicePlanId_idx_fcc6209f\"",
+        "sql": "CREATE INDEX \"MaintenanceTask_servicePlanId_idx_fcc6209f\" ON \"public\".\"MaintenanceTask\" (\"servicePlanId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"MaintenanceTask_servicePlanId_idx_fcc6209f\" exists on \"MaintenanceTask\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"MaintenanceTask_servicePlanId_idx_fcc6209f\"",
+          "i",
+          "I",
+          "\"public\".\"MaintenanceTask\"",
+          "btree",
+          "[\"servicePlanId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Payment.Payment_servicePlanId_idx_fcc6209f",
+    "label": "Create index \"Payment_servicePlanId_idx_fcc6209f\" on \"Payment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Payment_servicePlanId_idx_fcc6209f",
+        "table": "Payment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Payment_servicePlanId_idx_fcc6209f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Payment_servicePlanId_idx_fcc6209f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Payment_servicePlanId_idx_fcc6209f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Payment_servicePlanId_idx_fcc6209f\"",
+        "sql": "CREATE INDEX \"Payment_servicePlanId_idx_fcc6209f\" ON \"public\".\"Payment\" (\"servicePlanId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Payment_servicePlanId_idx_fcc6209f\" exists on \"Payment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Payment_servicePlanId_idx_fcc6209f\"",
+          "i",
+          "I",
+          "\"public\".\"Payment\"",
+          "btree",
+          "[\"servicePlanId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Project.Project_servicePlanId_idx_fcc6209f",
+    "label": "Create index \"Project_servicePlanId_idx_fcc6209f\" on \"Project\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Project_servicePlanId_idx_fcc6209f",
+        "table": "Project"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Project_servicePlanId_idx_fcc6209f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Project_servicePlanId_idx_fcc6209f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Project_servicePlanId_idx_fcc6209f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Project_servicePlanId_idx_fcc6209f\"",
+        "sql": "CREATE INDEX \"Project_servicePlanId_idx_fcc6209f\" ON \"public\".\"Project\" (\"servicePlanId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Project_servicePlanId_idx_fcc6209f\" exists on \"Project\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Project_servicePlanId_idx_fcc6209f\"",
+          "i",
+          "I",
+          "\"public\".\"Project\"",
+          "btree",
+          "[\"servicePlanId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ServicePlan.ServicePlan_homeId_idx_b04ce4f0",
+    "label": "Create index \"ServicePlan_homeId_idx_b04ce4f0\" on \"ServicePlan\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ServicePlan_homeId_idx_b04ce4f0",
+        "table": "ServicePlan"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ServicePlan_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlan_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ServicePlan_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ServicePlan_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ServicePlan_homeId_idx_b04ce4f0\" ON \"public\".\"ServicePlan\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ServicePlan_homeId_idx_b04ce4f0\" exists on \"ServicePlan\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlan_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ServicePlan\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ServicePlan.ServicePlan_vendorId_idx_95bbe6fd",
+    "label": "Create index \"ServicePlan_vendorId_idx_95bbe6fd\" on \"ServicePlan\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ServicePlan_vendorId_idx_95bbe6fd",
+        "table": "ServicePlan"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ServicePlan_vendorId_idx_95bbe6fd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlan_vendorId_idx_95bbe6fd\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ServicePlan_vendorId_idx_95bbe6fd\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ServicePlan_vendorId_idx_95bbe6fd\"",
+        "sql": "CREATE INDEX \"ServicePlan_vendorId_idx_95bbe6fd\" ON \"public\".\"ServicePlan\" (\"vendorId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ServicePlan_vendorId_idx_95bbe6fd\" exists on \"ServicePlan\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlan_vendorId_idx_95bbe6fd\"",
+          "i",
+          "I",
+          "\"public\".\"ServicePlan\"",
+          "btree",
+          "[\"vendorId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ServicePlanComponent.ServicePlanComponent_componentId_idx_34539a70",
+    "label": "Create index \"ServicePlanComponent_componentId_idx_34539a70\" on \"ServicePlanComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ServicePlanComponent_componentId_idx_34539a70",
+        "table": "ServicePlanComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ServicePlanComponent_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlanComponent_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ServicePlanComponent_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ServicePlanComponent_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ServicePlanComponent_componentId_idx_34539a70\" ON \"public\".\"ServicePlanComponent\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ServicePlanComponent_componentId_idx_34539a70\" exists on \"ServicePlanComponent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlanComponent_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ServicePlanComponent\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ServicePlanComponent.ServicePlanComponent_servicePlanId_idx_fcc6209f",
+    "label": "Create index \"ServicePlanComponent_servicePlanId_idx_fcc6209f\" on \"ServicePlanComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ServicePlanComponent_servicePlanId_idx_fcc6209f",
+        "table": "ServicePlanComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ServicePlanComponent_servicePlanId_idx_fcc6209f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlanComponent_servicePlanId_idx_fcc6209f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ServicePlanComponent_servicePlanId_idx_fcc6209f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ServicePlanComponent_servicePlanId_idx_fcc6209f\"",
+        "sql": "CREATE INDEX \"ServicePlanComponent_servicePlanId_idx_fcc6209f\" ON \"public\".\"ServicePlanComponent\" (\"servicePlanId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ServicePlanComponent_servicePlanId_idx_fcc6209f\" exists on \"ServicePlanComponent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ServicePlanComponent_servicePlanId_idx_fcc6209f\"",
+          "i",
+          "I",
+          "\"public\".\"ServicePlanComponent\"",
+          "btree",
+          "[\"servicePlanId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ServicePlan.ServicePlan_homeId_fkey",
+    "label": "Add foreign key \"ServicePlan_homeId_fkey\" on \"ServicePlan\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ServicePlan_homeId_fkey",
+        "table": "ServicePlan"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ServicePlan_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ServicePlan_homeId_fkey",
+          "public",
+          "\"public\".\"ServicePlan\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ServicePlan_homeId_fkey\" on \"ServicePlan\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ServicePlan_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ServicePlan\"\nADD CONSTRAINT \"ServicePlan_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ServicePlan_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ServicePlan_homeId_fkey",
+          "public",
+          "\"public\".\"ServicePlan\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ServicePlan.ServicePlan_vendorId_fkey",
+    "label": "Add foreign key \"ServicePlan_vendorId_fkey\" on \"ServicePlan\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ServicePlan_vendorId_fkey",
+        "table": "ServicePlan"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ServicePlan_vendorId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ServicePlan_vendorId_fkey",
+          "public",
+          "\"public\".\"ServicePlan\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ServicePlan_vendorId_fkey\" on \"ServicePlan\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ServicePlan_vendorId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ServicePlan\"\nADD CONSTRAINT \"ServicePlan_vendorId_fkey\"\nFOREIGN KEY (\"vendorId\")\nREFERENCES \"public\".\"Vendor\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ServicePlan_vendorId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ServicePlan_vendorId_fkey",
+          "public",
+          "\"public\".\"ServicePlan\"",
+          "f",
+          "[\"vendorId\"]",
+          "\"public\".\"Vendor\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.MaintenanceTask.MaintenanceTask_servicePlanId_fkey",
+    "label": "Add foreign key \"MaintenanceTask_servicePlanId_fkey\" on \"MaintenanceTask\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "MaintenanceTask_servicePlanId_fkey",
+        "table": "MaintenanceTask"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"MaintenanceTask_servicePlanId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MaintenanceTask_servicePlanId_fkey",
+          "public",
+          "\"public\".\"MaintenanceTask\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"MaintenanceTask_servicePlanId_fkey\" on \"MaintenanceTask\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"MaintenanceTask_servicePlanId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"MaintenanceTask\"\nADD CONSTRAINT \"MaintenanceTask_servicePlanId_fkey\"\nFOREIGN KEY (\"servicePlanId\")\nREFERENCES \"public\".\"ServicePlan\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"MaintenanceTask_servicePlanId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "MaintenanceTask_servicePlanId_fkey",
+          "public",
+          "\"public\".\"MaintenanceTask\"",
+          "f",
+          "[\"servicePlanId\"]",
+          "\"public\".\"ServicePlan\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Payment.Payment_servicePlanId_fkey",
+    "label": "Add foreign key \"Payment_servicePlanId_fkey\" on \"Payment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Payment_servicePlanId_fkey",
+        "table": "Payment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Payment_servicePlanId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Payment_servicePlanId_fkey",
+          "public",
+          "\"public\".\"Payment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Payment_servicePlanId_fkey\" on \"Payment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Payment_servicePlanId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Payment\"\nADD CONSTRAINT \"Payment_servicePlanId_fkey\"\nFOREIGN KEY (\"servicePlanId\")\nREFERENCES \"public\".\"ServicePlan\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Payment_servicePlanId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Payment_servicePlanId_fkey",
+          "public",
+          "\"public\".\"Payment\"",
+          "f",
+          "[\"servicePlanId\"]",
+          "\"public\".\"ServicePlan\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Project.Project_servicePlanId_fkey",
+    "label": "Add foreign key \"Project_servicePlanId_fkey\" on \"Project\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Project_servicePlanId_fkey",
+        "table": "Project"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Project_servicePlanId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Project_servicePlanId_fkey",
+          "public",
+          "\"public\".\"Project\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Project_servicePlanId_fkey\" on \"Project\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Project_servicePlanId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Project\"\nADD CONSTRAINT \"Project_servicePlanId_fkey\"\nFOREIGN KEY (\"servicePlanId\")\nREFERENCES \"public\".\"ServicePlan\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Project_servicePlanId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Project_servicePlanId_fkey",
+          "public",
+          "\"public\".\"Project\"",
+          "f",
+          "[\"servicePlanId\"]",
+          "\"public\".\"ServicePlan\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ServicePlanComponent.ServicePlanComponent_servicePlanId_fkey",
+    "label": "Add foreign key \"ServicePlanComponent_servicePlanId_fkey\" on \"ServicePlanComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ServicePlanComponent_servicePlanId_fkey",
+        "table": "ServicePlanComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ServicePlanComponent_servicePlanId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ServicePlanComponent_servicePlanId_fkey",
+          "public",
+          "\"public\".\"ServicePlanComponent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ServicePlanComponent_servicePlanId_fkey\" on \"ServicePlanComponent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ServicePlanComponent_servicePlanId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ServicePlanComponent\"\nADD CONSTRAINT \"ServicePlanComponent_servicePlanId_fkey\"\nFOREIGN KEY (\"servicePlanId\")\nREFERENCES \"public\".\"ServicePlan\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ServicePlanComponent_servicePlanId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ServicePlanComponent_servicePlanId_fkey",
+          "public",
+          "\"public\".\"ServicePlanComponent\"",
+          "f",
+          "[\"servicePlanId\"]",
+          "\"public\".\"ServicePlan\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ServicePlanComponent.ServicePlanComponent_componentId_fkey",
+    "label": "Add foreign key \"ServicePlanComponent_componentId_fkey\" on \"ServicePlanComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ServicePlanComponent_componentId_fkey",
+        "table": "ServicePlanComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ServicePlanComponent_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ServicePlanComponent_componentId_fkey",
+          "public",
+          "\"public\".\"ServicePlanComponent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ServicePlanComponent_componentId_fkey\" on \"ServicePlanComponent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ServicePlanComponent_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ServicePlanComponent\"\nADD CONSTRAINT \"ServicePlanComponent_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ServicePlanComponent_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ServicePlanComponent_componentId_fkey",
+          "public",
+          "\"public\".\"ServicePlanComponent\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

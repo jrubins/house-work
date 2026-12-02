@@ -12,6 +12,8 @@ const project = (over: Partial<ProjectSummary>): ProjectSummary => ({
   costCents: 0,
   paymentCount: 0,
   paidOffOn: null,
+  servicePlan: null,
+  planVisit: false,
   costEstimated: false,
   amountPaidCents: null,
   paymentMethod: null,

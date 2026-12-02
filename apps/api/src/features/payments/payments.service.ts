@@ -22,6 +22,7 @@ type PaymentRow = {
   reference: string | null;
   note: string | null;
   project: { id: number; title: string } | null;
+  servicePlan: { id: number; name: string } | null;
   vendor: { id: number; name: string } | null;
 };
 
@@ -35,6 +36,7 @@ export const toPayment = (row: PaymentRow): Payment => ({
   reference: row.reference,
   note: row.note,
   project: row.project,
+  servicePlan: row.servicePlan,
   vendor: row.vendor,
 });
 
@@ -57,13 +59,14 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
   const paymentsOf = (homeId: number) =>
     db.orm.public.Payment.where({ homeId })
       .include('project', (project) => project.select('id', 'title'))
+      .include('servicePlan', (plan) => plan.select('id', 'name'))
       .include('vendor', (vendor) => vendor.select('id', 'name'));
 
   /** The vendor a payment is filed under: the one given, else its project's. */
   async function resolve(
     homeId: number,
-    input: Pick<PaymentInput, 'projectId' | 'vendorId'>,
-  ): Promise<{ projectId: number | null; vendorId: number | null }> {
+    input: Pick<PaymentInput, 'projectId' | 'vendorId' | 'servicePlanId'>,
+  ): Promise<{ projectId: number | null; servicePlanId: number | null; vendorId: number | null }> {
     let vendorId = input.vendorId;
     if (vendorId !== null) {
       const vendor = await db.orm.public.Vendor.where({ homeId, id: vendorId }).first();
@@ -74,7 +77,15 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
       if (!project) throw invalidReference(`Project ${input.projectId} not found in this home`);
       vendorId ??= project.vendorId;
     }
-    return { projectId: input.projectId, vendorId };
+    if (input.servicePlanId !== null) {
+      const plan = await db.orm.public.ServicePlan.where({
+        homeId,
+        id: input.servicePlanId,
+      }).first();
+      if (!plan) throw invalidReference(`Plan ${input.servicePlanId} not found in this home`);
+      vendorId ??= plan.vendorId;
+    }
+    return { projectId: input.projectId, servicePlanId: input.servicePlanId, vendorId };
   }
 
   const fields = (input: PaymentInput) => ({
@@ -94,7 +105,12 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
       let payments = paymentsOf(homeId);
       if (query.projectId) payments = payments.where({ projectId: query.projectId });
       if (query.vendorId) payments = payments.where({ vendorId: query.vendorId });
-      if (query.unmatched) payments = payments.where((p) => p.projectId.isNull());
+      if (query.servicePlanId) payments = payments.where({ servicePlanId: query.servicePlanId });
+      if (query.unmatched) {
+        payments = payments
+          .where((p) => p.projectId.isNull())
+          .where((p) => p.servicePlanId.isNull());
+      }
       const rows = await payments
         .orderBy([(p) => p.paidOn.asc(), (p) => p.id.asc()])
         .limit(5000)
@@ -125,7 +141,7 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
       const duplicates: AddPaymentsResult['duplicates'] = [];
       const ids = await db.transaction(async (tx) => {
         const created: number[] = [];
-        for (const [index, { payment, projectId, vendorId }] of resolved.entries()) {
+        for (const [index, { payment, projectId, servicePlanId, vendorId }] of resolved.entries()) {
           const match = existing.find((other) => sameAs(other, payment));
           if (match) {
             duplicates.push({ index, existing: match });
@@ -137,6 +153,7 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
           const row = await tx.orm.public.Payment.create({
             homeId,
             projectId,
+            servicePlanId,
             vendorId: vendor,
             ...fields(payment),
           });

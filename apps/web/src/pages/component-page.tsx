@@ -2,6 +2,7 @@ import { COMPONENT_ACTION_LABELS } from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { cn } from 'cn';
+import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { FormError } from '@/components/form-field';
@@ -174,6 +175,26 @@ export function ComponentPage() {
           {component.notes ? (
             <p className="text-sm whitespace-pre-line">{component.notes}</p>
           ) : null}
+          {component.servicePlans.map((plan) => (
+            <p key={plan.id} className="text-sm">
+              <ShieldCheck
+                aria-hidden
+                className="text-primary mr-1.5 inline size-4 align-text-bottom"
+              />
+              Covered by{' '}
+              <Link
+                to="/homes/$homeId/plans"
+                params={{ homeId: home.id }}
+                className="text-link underline underline-offset-2"
+              >
+                {plan.name}
+              </Link>
+              {plan.vendorName ? ` (${plan.vendorName})` : ''}
+              {plan.renewsOn
+                ? ` ${plan.autoRenew ? '· renews' : 'until'} ${formatDate(plan.renewsOn)}`
+                : ''}
+            </p>
+          ))}
         </Panel>
       )}
 

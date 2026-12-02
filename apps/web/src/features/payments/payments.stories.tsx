@@ -17,6 +17,7 @@ const installment = (id: number, paidOn: string, amountCents: number, reference:
   reference,
   note: null,
   project: { id: 1, title: 'Heat pump, 2nd floor' },
+  servicePlan: null,
   vendor,
 });
 

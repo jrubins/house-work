@@ -18,6 +18,7 @@ import { conflict, invalidReference, notFound } from '../../lib/http-error.ts';
 import { matchName, normalizeInvoiceNumber } from '../../lib/names.ts';
 import { type NewUnit, replaceUnit } from '../components/units.ts';
 import type { RequireAccess } from '../homes/access.ts';
+import { applyPlanBenefits, discountWarning, findPlanFor } from '../plans/plan-benefits.ts';
 import { toPayment } from '../payments/payments.service.ts';
 import { findOrCreateVendor } from '../vendors/find-or-create.ts';
 
@@ -40,6 +41,8 @@ type ProjectRow = {
   warranty: string | null;
   room: Ref;
   vendor: Ref;
+  servicePlan: Ref;
+  planVisit: boolean;
   components: { action: string; component: Ref }[];
   payments: { id: number; paidOn: string; amountCents: number; method: string }[];
 };
@@ -71,6 +74,8 @@ const toSummary = (row: ProjectRow): ProjectSummary => {
     warranty: row.warranty,
     room: row.room,
     vendor: row.vendor,
+    servicePlan: row.servicePlan,
+    planVisit: row.planVisit,
     components: row.components.flatMap((link) =>
       link.component
         ? [{ ...link.component, action: ComponentActionSchema.parse(link.action) }]
@@ -104,6 +109,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     db.orm.public.Project.where({ homeId })
       .include('room', (room) => room.select('id', 'name'))
       .include('vendor', (vendor) => vendor.select('id', 'name'))
+      .include('servicePlan', (plan) => plan.select('id', 'name'))
       .include('components', (links) =>
         links
           .select('action')
@@ -122,6 +128,13 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       const vendor = await db.orm.public.Vendor.where({ homeId, id: input.vendorId }).first();
       if (!vendor) throw invalidReference(`Vendor ${input.vendorId} not found in this home`);
     }
+    if (input.servicePlanId !== null) {
+      const plan = await db.orm.public.ServicePlan.where({
+        homeId,
+        id: input.servicePlanId,
+      }).first();
+      if (!plan) throw invalidReference(`Plan ${input.servicePlanId} not found in this home`);
+    }
     const ids = [
       ...input.components.map((c) => c.componentId),
       ...input.warranties.flatMap((w) => (w.componentId === null ? [] : [w.componentId])),
@@ -139,6 +152,22 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
   }
 
   type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+  /**
+   * Links a job to the service plan it was done under (the one given, or the vendor's plan
+   * that covered the date) and applies the plan's benefits.
+   */
+  async function linkPlan(
+    tx: Tx,
+    homeId: number,
+    projectId: number,
+    input: Pick<ProjectInput, 'servicePlanId' | 'vendorId' | 'completedOn' | 'planVisit'>,
+  ): Promise<void> {
+    const planId =
+      input.servicePlanId ?? (await findPlanFor(tx, homeId, input.vendorId, input.completedOn));
+    await tx.orm.public.Project.where({ id: projectId }).update({ servicePlanId: planId });
+    if (planId !== null) await applyPlanBenefits(tx, projectId, planId, input);
+  }
 
   /** Writes a project's components, line items and warranties, and moves install dates forward. */
   async function writeChildren(tx: Tx, projectId: number, input: ProjectInput): Promise<void> {
@@ -179,6 +208,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
   }
 
   const fields = (input: ProjectInput) => ({
+    planVisit: input.planVisit,
     title: input.title,
     category: input.category,
     completedOn: input.completedOn,
@@ -312,9 +342,15 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       if (!row) throw notFound(`Project ${id} not found`);
       const payments = await db.orm.public.Payment.where({ homeId, projectId: id })
         .include('project', (project) => project.select('id', 'title'))
+        .include('servicePlan', (plan) => plan.select('id', 'name'))
         .include('vendor', (vendor) => vendor.select('id', 'name'))
         .orderBy([(p) => p.paidOn.asc(), (p) => p.id.asc()])
         .all();
+      const plan = row.servicePlan
+        ? await db.orm.public.ServicePlan.where({ id: row.servicePlan.id })
+            .select('name', 'discountPercent')
+            .first()
+        : null;
       const lineItems = row.lineItems.map((item) => ({
         id: item.id,
         kind: LineItemKindSchema.parse(item.kind),
@@ -335,7 +371,13 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           component: w.component,
         })),
         payments: payments.map(toPayment),
-        warnings: totalsWarning(row.costCents, lineItems),
+        warnings: [
+          ...totalsWarning(row.costCents, lineItems),
+          ...discountWarning(plan, lineItems),
+          ...(row.planVisit && !row.servicePlan
+            ? ['Marked as a plan visit, but no plan of this vendor covered the date.']
+            : []),
+        ],
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       };
@@ -406,6 +448,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           ...fields(resolved),
         });
         await writeChildren(tx, row.id, resolved);
+        await linkPlan(tx, homeId, row.id, resolved);
         for (const payment of input.payments) {
           await tx.orm.public.Payment.create({
             homeId,
@@ -437,6 +480,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         await tx.orm.public.ProjectLineItem.where({ projectId: id }).deleteAll();
         await tx.orm.public.Warranty.where({ projectId: id }).deleteAll();
         await writeChildren(tx, id, input);
+        await linkPlan(tx, homeId, id, input);
       });
       return service.get(userId, homeId, id);
     },

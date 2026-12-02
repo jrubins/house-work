@@ -7,7 +7,7 @@ import {
 } from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { ExternalLink, FileX, TriangleAlert } from 'lucide-react';
+import { ExternalLink, FileX, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { FormError } from '@/components/form-field';
@@ -123,6 +123,23 @@ export function ProjectPage() {
                 ) : null}
               </div>
             </dl>
+            {project.servicePlan ? (
+              <p className="text-sm">
+                <ShieldCheck
+                  aria-hidden
+                  className="text-primary mr-1.5 inline size-4 align-text-bottom"
+                />
+                Member job under{' '}
+                <Link
+                  to="/homes/$homeId/plans"
+                  params={{ homeId: home.id }}
+                  className="text-link underline underline-offset-2"
+                >
+                  {project.servicePlan.name}
+                </Link>
+                {project.planVisit ? ' · used an included visit' : ''}
+              </p>
+            ) : null}
             <InvoiceStatus homeId={home.id} project={project} />
             <PaymentStatus project={project} />
             {project.warnings.map((warning) => (

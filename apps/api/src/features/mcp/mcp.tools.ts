@@ -1,5 +1,8 @@
 import {
   IdSchema,
+  PlanDetailSchema,
+  PlanInputSchema,
+  PlanSchema,
   AddPaymentsInputSchema,
   AddPaymentsResultSchema,
   PaymentInputSchema,
@@ -40,6 +43,7 @@ import type { FindService } from '../find/find.service.ts';
 import type { HomesService } from '../homes/homes.service.ts';
 import type { MaintenanceService } from '../maintenance/maintenance.service.ts';
 import type { PaymentsService } from '../payments/payments.service.ts';
+import type { PlansService } from '../plans/plans.service.ts';
 import type { ProjectsService } from '../projects/projects.service.ts';
 import type { RoomsService } from '../rooms/rooms.service.ts';
 import type { SummaryService } from '../summary/summary.service.ts';
@@ -57,6 +61,7 @@ export interface McpServices {
   find: FindService;
   maintenance: MaintenanceService;
   payments: PaymentsService;
+  plans: PlansService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -134,7 +139,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record each payment the invoice or the user shows in payments (date, amount, method such as zelle or check, account, reference); use amountPaidCents and paymentMethod only for a total with no dates, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record each payment the invoice or the user shows in payments (date, amount, method such as zelle or check, account, reference); use amountPaidCents and paymentMethod only for a total with no dates, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. A job by the vendor of an active service plan is linked to the plan automatically (or give servicePlanId); set planVisit when it used one of the plan's included visits (a tune-up). Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
       inputSchema: homeParams.extend(LogProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
@@ -175,7 +180,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'List what is missing',
       description:
-        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, projects with an estimated total or approximate date to confirm, and payments not matched to a job. Fix them with set_component_model, set_project_invoice, update_project, mark_maintenance_done and update_payment.',
+        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, projects with an estimated total or approximate date to confirm, payments not matched to a job, service plans renewing within 30 days, and plans with included visits still unused in a term ending within 90 days. Fix them with set_component_model, set_project_invoice, update_project, mark_maintenance_done and update_payment.',
       inputSchema: homeParams,
       outputSchema: TodosSchema,
       annotations: { readOnlyHint: true },
@@ -501,7 +506,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Record payments',
       description:
-        'Record one or more payments, e.g. each installment of a job or the lines of a bank export (CSV) the user shares. Each has the date paid (paidOn), amount (amountCents, in cents or a dollar string), method (card, check, cash, zelle, venmo, paypal, apple_pay, transfer for a bank ACH transfer or wire, financing or other) with the card or check number in methodDetail ("Amex …1001", "1042"), the account it came from ("Joint checking …7586"), the confirmation or transaction number (reference) and a note. Give projectId when you know the job it paid for; otherwise give the vendor (vendorId, or vendorName, matched like log_project or created) and it waits under To do as unmatched. A project\'s amount paid, balance and paid-off date are calculated from its payments. Payments matching one already recorded (same date and amount, and the same reference if both have one) are skipped and listed under duplicates, so re-importing the same export is safe; set allowDuplicate only for a genuine second identical payment. To match imported payments to jobs, compare each vendor\'s unmatched payments with its projects\' totals and balances, and confirm uncertain matches with the user before update_payment.',
+        'Record one or more payments, e.g. each installment of a job or the lines of a bank export (CSV) the user shares. Each has the date paid (paidOn), amount (amountCents, in cents or a dollar string), method (card, check, cash, zelle, venmo, paypal, apple_pay, transfer for a bank ACH transfer or wire, financing or other) with the card or check number in methodDetail ("Amex …1001", "1042"), the account it came from ("Joint checking …7586"), the confirmation or transaction number (reference) and a note. Give projectId when you know the job it paid for, or servicePlanId for a membership or contract fee (kept apart from job costs); otherwise give the vendor (vendorId, or vendorName, matched like log_project or created) and it waits under To do as unmatched. A project\'s amount paid, balance and paid-off date are calculated from its payments. Payments matching one already recorded (same date and amount, and the same reference if both have one) are skipped and listed under duplicates, so re-importing the same export is safe; set allowDuplicate only for a genuine second identical payment. To match imported payments to jobs, compare each vendor\'s unmatched payments with its projects\' totals and balances, and confirm uncertain matches with the user before update_payment.',
       inputSchema: homeParams.extend(AddPaymentsInputSchema.shape),
       outputSchema: AddPaymentsResultSchema,
     },
@@ -533,6 +538,73 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     async ({ homeId, id }) => {
       await services.payments.remove(userId, homeId, id);
       return { content: [{ type: 'text', text: `Deleted payment ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'list_plans',
+    {
+      title: 'List service plans',
+      description:
+        'Service plans of a home: maintenance memberships (e.g. an HVAC club), service contracts, home warranties, pest control, lawn care, chimney, alarm monitoring and water treatment. Each with its vendor, term, renewal date, price, status, benefits (included visits and how many are used this term, discount, extended labor warranty, priority service, waived trip fee), the components it covers and what has been paid for it.',
+      inputSchema: homeParams,
+      outputSchema: z.object({ plans: PlanSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ plans: await services.plans.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'get_plan',
+    {
+      title: 'Get a service plan',
+      description:
+        'One service plan with the jobs done under it (and which used an included visit) and its own payments.',
+      inputSchema: HomeItemParamsSchema,
+      outputSchema: PlanDetailSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, id }) => result(await services.plans.get(userId, homeId, id)),
+  );
+
+  server.registerTool(
+    'add_plan',
+    {
+      title: 'Add a service plan',
+      description:
+        "Record a membership, service contract or home warranty from its agreement, invoice or payments. Give the vendor (vendorId, or vendorName matched like log_project's), the plan's name, kind, start date, term in months (null if open-ended), whether it auto-renews, price and billing (monthly, quarterly, yearly, per_term or one_time), and its benefits as fields, not notes: includedVisits per term with visitLabel (\"tune-up\"), discountPercent, laborWarrantyMonths (the labor warranty on the vendor's work during the plan), priorityService and waivedTripFee. List the components it covers in componentIds. Included visits become a maintenance task. Jobs logged afterwards by the plan's vendor during the plan are linked to it automatically: its labor warranty is applied and its discount checked against the invoice; set planVisit on log_project for a job that used an included visit. Record the plan's own fees with add_payments and servicePlanId, which keeps them apart from job costs.",
+      inputSchema: homeParams.extend(PlanInputSchema.shape),
+      outputSchema: PlanDetailSchema,
+    },
+    async ({ homeId, ...input }) => result(await services.plans.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_plan',
+    {
+      title: 'Update a service plan',
+      description:
+        "Replace a plan's details (send every field, starting from get_plan; componentIds is the full list of covered components). Use it to renew, cancel (status cancelled with endedOn) or mark a plan lapsed.",
+      inputSchema: HomeItemParamsSchema.extend(PlanInputSchema.shape),
+      outputSchema: PlanDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.plans.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_plan',
+    {
+      title: 'Delete a service plan',
+      description:
+        'Delete a plan recorded by mistake; its jobs and payments stay, unlinked. Confirm with the user. To end a real plan, use update_plan with status cancelled instead.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.plans.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted plan ${id}` }] };
     },
   );
 

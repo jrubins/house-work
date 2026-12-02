@@ -82,6 +82,9 @@ describe('MCP endpoint', () => {
         'add_payments',
         'update_payment',
         'delete_payment',
+        'list_plans',
+        'add_plan',
+        'update_plan',
       ]),
     );
     await client.close();
@@ -262,6 +265,8 @@ describe('MCP endpoint', () => {
       maintenanceDue: [],
       projectsToConfirm: [],
       unmatchedPayments: [],
+      plansRenewing: [],
+      plansWithUnusedVisits: [],
     });
     await client.close();
   });

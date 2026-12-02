@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ComponentSchema } from './components.ts';
 import { MaintenanceTaskSchema } from './maintenance.ts';
 import { PaymentSchema } from './payments.ts';
+import { PlanSchema } from './plans.ts';
 import { ProjectSummarySchema } from './projects.ts';
 
 /**
@@ -27,6 +28,10 @@ export const TodosSchema = z.object({
   projectsToConfirm: z.array(ProjectSummarySchema),
   /** Payments not matched to a job yet, oldest first. */
   unmatchedPayments: z.array(PaymentSchema),
+  /** Active plans that renew or end within 30 days, soonest first. */
+  plansRenewing: z.array(PlanSchema),
+  /** Active plans with included visits left in a term that ends within 90 days. */
+  plansWithUnusedVisits: z.array(z.object({ plan: PlanSchema, visitsLeft: z.number().int() })),
 });
 export type Todos = z.infer<typeof TodosSchema>;
 
@@ -38,4 +43,6 @@ export const countTodos = (todos: Todos) =>
   todos.projectsWithBalance.length +
   todos.maintenanceDue.length +
   todos.projectsToConfirm.length +
-  todos.unmatchedPayments.length;
+  todos.unmatchedPayments.length +
+  todos.plansRenewing.length +
+  todos.plansWithUnusedVisits.length;

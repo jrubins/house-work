@@ -47,6 +47,8 @@ export const PaymentSchema = z.object({
   note: z.string().nullable(),
   /** The job it paid for; null until it's matched to one. */
   project: z.object({ id: z.number().int(), title: z.string() }).nullable(),
+  /** A service plan's fee rather than a job. */
+  servicePlan: Ref.nullable(),
   vendor: Ref.nullable(),
 });
 export type Payment = z.infer<typeof PaymentSchema>;
@@ -66,6 +68,8 @@ export const paymentFields = {
 export const PaymentInputSchema = z.object({
   ...paymentFields,
   projectId: optionalId,
+  /** A membership or contract fee: kept apart from jobs' costs. */
+  servicePlanId: optionalId,
   vendorId: optionalId,
 });
 export type PaymentInput = z.infer<typeof PaymentInputSchema>;
@@ -97,7 +101,8 @@ export type AddPaymentsResult = z.infer<typeof AddPaymentsResultSchema>;
 export const PaymentListQuerySchema = z.object({
   projectId: IdSchema.optional(),
   vendorId: IdSchema.optional(),
-  /** Only payments not matched to a project. */
+  servicePlanId: IdSchema.optional(),
+  /** Only payments matched to neither a project nor a service plan. */
   unmatched: z
     .enum(['true', 'false'])
     .transform((value) => value === 'true')

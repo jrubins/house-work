@@ -35,6 +35,8 @@ import { createVendorsService } from './features/vendors/vendors.service.ts';
 import { maintenanceRouter } from './features/maintenance/maintenance.routes.ts';
 import { createMaintenanceService } from './features/maintenance/maintenance.service.ts';
 import { paymentsRouter } from './features/payments/payments.routes.ts';
+import { plansRouter } from './features/plans/plans.routes.ts';
+import { createPlansService } from './features/plans/plans.service.ts';
 import { createPaymentsService } from './features/payments/payments.service.ts';
 import { mcpHandlers, mcpMetadataRouter } from './features/mcp/mcp.routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts';
@@ -96,6 +98,7 @@ export function createApp({
   const components = createComponentsService(db, requireAccess);
   const maintenance = createMaintenanceService(db, requireAccess);
   const payments = createPaymentsService(db, requireAccess);
+  const plans = createPlansService(db, requireAccess);
   const services = {
     homes: createHomesService(db, requireAccess, config.WEB_URL),
     rooms: createRoomsService(db, requireAccess),
@@ -105,7 +108,8 @@ export function createApp({
     summary: createSummaryService(db, projects),
     maintenance,
     payments,
-    todos: createTodosService(components, projects, maintenance, payments),
+    plans,
+    todos: createTodosService(components, projects, maintenance, payments, plans),
     find: createFindService(db, requireAccess),
   };
 
@@ -194,6 +198,7 @@ export function createApp({
   app.use('/homes/:homeId/find', findRouter(services.find));
   app.use('/homes/:homeId/maintenance', maintenanceRouter(services.maintenance));
   app.use('/homes/:homeId/payments', paymentsRouter(services.payments));
+  app.use('/homes/:homeId/plans', plansRouter(services.plans));
   app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);

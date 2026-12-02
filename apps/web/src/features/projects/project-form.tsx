@@ -75,6 +75,8 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       components: [],
       lineItems: [],
       warranties: [],
+      servicePlanId: '',
+      planVisit: false,
     };
   }
   return {
@@ -108,6 +110,9 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       note: w.note ?? '',
       componentId: w.component?.id ?? '',
     })),
+    // Found again from the vendor and date when saved.
+    servicePlanId: '',
+    planVisit: project.planVisit,
   };
 }
 
@@ -293,7 +298,7 @@ export function ProjectForm({
           </form.Field>
         </div>
 
-        <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto_auto]">
           {project && project.paymentCount > 0 ? (
             <p className="text-muted-foreground text-sm sm:col-span-2 sm:mb-5">
               Paid {formatMoney(project.amountPaidCents)}, from{' '}
@@ -337,6 +342,16 @@ export function ProjectForm({
                 field={field}
                 id="project-cost-estimated"
                 label="Total is an estimate"
+                className="sm:mb-5"
+              />
+            )}
+          </form.Field>
+          <form.Field name="planVisit">
+            {(field) => (
+              <CheckboxField
+                field={field}
+                id="project-plan-visit"
+                label="Used an included service plan visit"
                 className="sm:mb-5"
               />
             )}

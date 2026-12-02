@@ -31,6 +31,7 @@ export function PaymentForm({ projectId, today, onSubmit, onCancel }: PaymentFor
     reference: '',
     note: '',
     projectId,
+    servicePlanId: '',
     vendorId: '',
   };
   const form = useForm({

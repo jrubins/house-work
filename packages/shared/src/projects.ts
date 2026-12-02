@@ -72,6 +72,10 @@ export const ProjectSummarySchema = z.object({
   room: Ref.nullable(),
   vendor: Ref.nullable(),
   components: z.array(Ref.extend({ action: ComponentActionSchema })),
+  /** The service plan it was done under: the plan's vendor, while the plan was active. */
+  servicePlan: Ref.nullable(),
+  /** It used one of the plan's included visits. */
+  planVisit: z.boolean(),
 });
 export type ProjectSummary = z.infer<typeof ProjectSummarySchema>;
 
@@ -205,6 +209,13 @@ export const ProjectInputSchema = z.object({
     ),
   lineItems: z.array(LineItemInputSchema).max(100).default([]),
   warranties: z.array(WarrantyInputSchema).max(20).default([]),
+  /**
+   * The service plan it was done under. Left empty, it's found from the vendor: an active
+   * plan of the project's vendor on the day of the work.
+   */
+  servicePlanId: optionalId,
+  /** It used one of the plan's included visits (a tune-up). */
+  planVisit: z.boolean().default(false),
 });
 export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 export type ProjectInputForm = z.input<typeof ProjectInputSchema>;

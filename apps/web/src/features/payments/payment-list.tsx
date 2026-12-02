@@ -27,6 +27,7 @@ export function PaymentList({ payments, showVendor = false, onDelete, actions }:
           paymentMethodText(payment),
           payment.account,
           payment.reference ? `Ref ${payment.reference}` : null,
+          payment.servicePlan ? `${payment.servicePlan.name} fee` : null,
           showVendor ? (payment.vendor?.name ?? 'No vendor') : null,
         ].filter(Boolean);
         return (

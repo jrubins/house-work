@@ -21,7 +21,7 @@ tokens. Terraform (`infra/`) handles everything else.
       for a payment method even on the free tier). Create a bucket named `terraform-state`; one
       bucket can hold every project's state, each under its own key (this one:
       `house-work/terraform.tfstate`). Copy your **Account ID** from the R2 overview page.
-- [ ] **Vercel**: [sign up](https://vercel.com/signup) with GitHub, then
+- [x] **Vercel**: [sign up](https://vercel.com/signup) with GitHub, then
       [install the Vercel GitHub app](https://github.com/apps/vercel/installations/new) on
       `jrubins/house-work` only.
 - [x] **API address in `apps/web/vercel.json`**: set to `https://house-work-api.vercel.app`.
@@ -58,7 +58,7 @@ Terraform generates it and writes it straight to Vercel (bump `cookie_password_v
 | ------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------- | ---------- |
 | `R2_ACCESS_KEY_ID`        | R2 API token: Access Key ID                                              | [R2 → Manage API tokens](https://dash.cloudflare.com/?to=/:account/r2/api-tokens)               | Object Read & Write, only the `terraform-state` bucket; **no IP filter** (GitHub runners use changing IPs) |         | 2026-12-02 |
 | `R2_SECRET_ACCESS_KEY`    | R2 API token: Secret Access Key (same token)                             | Shown once when you create the token above                                                      | (same token)                                                                                               |         | 2026-12-02 |
-| `VERCEL_API_TOKEN`        | Vercel access token                                                      | [Vercel → Account settings → Tokens](https://vercel.com/account/settings/tokens)                | Scope: your personal account (or the team)                                                                 |         |            |
+| `VERCEL_API_TOKEN`        | Vercel access token                                                      | [Vercel → Account settings → Tokens](https://vercel.com/account/settings/tokens)                | Scope: your personal account (or the team)                                                                 |         | 2026-12-02 |
 | `NEON_API_KEY`            | Neon API key                                                             | [Neon → Account settings → API keys](https://console.neon.tech/app/settings/api-keys)           | Personal key (the whole account)                                                                           |         |            |
 | `SENTRY_AUTH_TOKEN`       | Sentry personal token for Terraform                                      | [Sentry → User settings → Personal Tokens](https://sentry.io/settings/account/api/auth-tokens/) | `org:read`, `project:admin`, `team:admin`                                                                  |         | 2026-12-02 |
 | `INFRA_GITHUB_TOKEN`      | Fine-grained personal access token                                       | [GitHub → Fine-grained tokens → New](https://github.com/settings/personal-access-tokens/new)    | Only `jrubins/house-work`; Administration: RW                                                              |         |            |

@@ -118,6 +118,35 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
   );
 
   server.registerTool(
+    'update_project',
+    {
+      title: 'Correct logged work',
+      description:
+        'Correct a project that was logged wrongly. This REPLACES the whole project: call get_project first and send back every field, changing only what needs fixing. Lists are replaced too: send all of its components and line items, or they are removed. A field you leave out is cleared. Amounts follow log_project (a credit is a negative line item). Tell the user what you changed.',
+      inputSchema: HomeItemParamsSchema.extend(ProjectInputSchema.shape),
+      outputSchema: ProjectDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.projects.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_project',
+    {
+      title: 'Delete logged work',
+      description:
+        'Delete a project (for example one logged twice). It cannot be undone: confirm with the user first. Components it touched stay, without this entry in their history.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.projects.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted project ${id}` }] };
+    },
+  );
+
+  server.registerTool(
     'list_components',
     {
       title: 'List components',
@@ -151,6 +180,20 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       outputSchema: ComponentDetailSchema,
     },
     async ({ homeId, ...input }) => result(await services.components.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_component',
+    {
+      title: 'Update a component',
+      description:
+        'Update what is installed for a component (make, model, serial number, install date, expected life, warranty, room, notes). This REPLACES its details: call get_component first and send back every field, changing only what is new. A field you leave out is cleared.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.update(userId, homeId, id, input)),
   );
 
   server.registerTool(

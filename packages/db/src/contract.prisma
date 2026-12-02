@@ -14,7 +14,9 @@ model Home {
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
-  members    HomeMember[]
+  members     HomeMember[]
+  maintenance MaintenanceTask[]
+  componentUnits ComponentUnit[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -82,8 +84,24 @@ model Vendor {
   createdAt DateTime @default(now()) @onCreate(now())
 
   projects Project[]
+  contacts VendorContact[]
 
   @@unique([homeId, name])
+}
+
+// A person at a vendor: a sales rep, a technician, the office.
+model VendorContact {
+  id       Int     @id @default(autoincrement())
+  vendorId Int
+  vendor   Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  role     String?
+  phone    String?
+  email    String?
+  notes    String?
+
+  @@index([vendorId, position])
 }
 
 // A part of the house that gets replaced over time ("Water heater"), with what's there now.
@@ -95,6 +113,8 @@ model Component {
   room              Room?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
   name              String
   category          String
+  // Where in the room it is ("basement utility closet").
+  location          String?
   make              String?
   model             String?
   serialNumber      String?
@@ -105,9 +125,31 @@ model Component {
   createdAt         DateTime           @default(now()) @onCreate(now())
   updatedAt         temporal.UpdatedAt
 
-  work ProjectComponent[]
+  work          ProjectComponent[]
+  warranties    Warranty[]
+  maintenance   MaintenanceTask[]
+  previousUnits ComponentUnit[]
 
   @@index([homeId, name])
+}
+
+// A unit that used to fill a component's place, archived when it was replaced. Work dated
+// before removedOn belongs to it.
+model ComponentUnit {
+  id           Int       @id @default(autoincrement())
+  homeId       Int
+  home         Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId  Int
+  component    Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  make         String?
+  model        String?
+  serialNumber String?
+  installedOn  Date?
+  removedOn    Date
+  createdAt    DateTime  @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([componentId])
 }
 
 // One piece of work: a repair, replacement or upgrade, usually with one invoice.
@@ -122,8 +164,21 @@ model Project {
   vendorId        Int?
   vendor          Vendor?            @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   completedOn     Date
+  // True when completedOn is a best guess ("around then").
+  dateApproximate Boolean            @default(false)
+  // The date printed on the invoice, when it differs from when the work was done.
+  invoiceDate     Date?
   costCents       Int?
+  // The total is a best recollection, not from an invoice.
+  costEstimated   Boolean            @default(false)
+  amountPaidCents Int?
+  // card | check | cash | transfer | financing | other
+  paymentMethod   String?
   invoiceNumber   String?
+  // Where the invoice is kept (a Google Drive link, for now).
+  invoiceUrl      String?
+  // True when the work came with no invoice (small contractors don't always give one).
+  noInvoice       Boolean            @default(false)
   warranty        String?
   notes           String?
   createdByUserId String
@@ -132,6 +187,7 @@ model Project {
 
   components ProjectComponent[]
   lineItems  ProjectLineItem[]
+  warranties Warranty[]
 
   @@index([homeId, completedOn])
 }
@@ -155,9 +211,48 @@ model ProjectLineItem {
   projectId   Int
   project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   position    Int
+  // item | tax | fee | discount | credit (discounts and credits are negative amounts)
+  kind        String  @default("item")
   description String
   quantity    String?
   amountCents Int
 
   @@index([projectId, position])
+}
+
+// A warranty that came with a project, optionally covering one component.
+model Warranty {
+  id          Int        @id @default(autoincrement())
+  projectId   Int
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  componentId Int?
+  component   Component? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  position    Int
+  // parts | labor | workmanship | manufacturer | other
+  kind        String
+  // Null with lifetime = true: never ends.
+  expiresOn   Date?
+  lifetime    Boolean    @default(false)
+  note        String?
+
+  @@index([projectId, position])
+  @@index([componentId])
+}
+
+// Recurring upkeep ("Clean the dryer vent every 12 months"), optionally for one component.
+model MaintenanceTask {
+  id             Int        @id @default(autoincrement())
+  homeId         Int
+  home           Home       @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId    Int?
+  component      Component? @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  title          String
+  intervalMonths Int
+  // Null until it's first done: then it's due now.
+  lastDoneOn     Date?
+  notes          String?
+  createdAt      DateTime   @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([componentId])
 }

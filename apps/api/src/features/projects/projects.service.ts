@@ -3,12 +3,19 @@ import type { Db } from '@app/db';
 import {
   CategorySchema,
   ComponentActionSchema,
+  LineItemKindSchema,
+  PaymentMethodSchema,
+  WarrantyKindSchema,
   type ProjectDetail,
+  type ProjectInvoiceInput,
+  type LogProjectInput,
   type ProjectInput,
   type ProjectListQuery,
   type ProjectSummary,
 } from '@app/shared';
-import { invalidReference, notFound } from '../../lib/http-error.ts';
+import { conflict, invalidReference, notFound } from '../../lib/http-error.ts';
+import { matchName, normalizeInvoiceNumber } from '../../lib/names.ts';
+import { type NewUnit, replaceUnit } from '../components/units.ts';
 import type { RequireAccess } from '../homes/access.ts';
 
 type Ref = { id: number; name: string } | null;
@@ -18,8 +25,15 @@ type ProjectRow = {
   title: string;
   category: string;
   completedOn: string;
+  dateApproximate: boolean;
+  invoiceDate: string | null;
   costCents: number | null;
+  costEstimated: boolean;
+  amountPaidCents: number | null;
+  paymentMethod: string | null;
   invoiceNumber: string | null;
+  invoiceUrl: string | null;
+  noInvoice: boolean;
   warranty: string | null;
   room: Ref;
   vendor: Ref;
@@ -31,8 +45,15 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
   title: row.title,
   category: CategorySchema.parse(row.category),
   completedOn: row.completedOn,
+  dateApproximate: row.dateApproximate,
+  invoiceDate: row.invoiceDate,
   costCents: row.costCents,
+  costEstimated: row.costEstimated,
+  amountPaidCents: row.amountPaidCents,
+  paymentMethod: row.paymentMethod === null ? null : PaymentMethodSchema.parse(row.paymentMethod),
   invoiceNumber: row.invoiceNumber,
+  invoiceUrl: row.invoiceUrl,
+  noInvoice: row.noInvoice,
   warranty: row.warranty,
   room: row.room,
   vendor: row.vendor,
@@ -40,6 +61,18 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
     link.component ? [{ ...link.component, action: ComponentActionSchema.parse(link.action) }] : [],
   ),
 });
+
+/** Formats cents for a warning: 467700 → "$4,677.00". */
+const dollars = (cents: number) =>
+  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+/** A warning when a project's line items don't add up to its total. */
+function totalsWarning(costCents: number | null, lines: { amountCents: number }[]): string[] {
+  if (costCents === null || lines.length === 0) return [];
+  const sum = lines.reduce((total, line) => total + line.amountCents, 0);
+  if (sum === costCents) return [];
+  return [`The line items add up to ${dollars(sum)}, but the total is ${dollars(costCents)}.`];
+}
 
 /** Work that sets what's installed now: the component's install date follows it. */
 const INSTALLING_ACTIONS = new Set(['replaced', 'installed']);
@@ -71,7 +104,10 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       const vendor = await db.orm.public.Vendor.where({ homeId, id: input.vendorId }).first();
       if (!vendor) throw invalidReference(`Vendor ${input.vendorId} not found in this home`);
     }
-    const ids = input.components.map((c) => c.componentId);
+    const ids = [
+      ...input.components.map((c) => c.componentId),
+      ...input.warranties.flatMap((w) => (w.componentId === null ? [] : [w.componentId])),
+    ];
     if (ids.length > 0) {
       const found = await db.orm.public.Component.where({ homeId })
         .where((c) => c.id.in(ids))
@@ -86,7 +122,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
 
   type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
-  /** Writes a project's components and line items, and moves install dates forward. */
+  /** Writes a project's components, line items and warranties, and moves install dates forward. */
   async function writeChildren(tx: Tx, projectId: number, input: ProjectInput): Promise<void> {
     for (const link of input.components) {
       await tx.orm.public.ProjectComponent.create({
@@ -105,9 +141,21 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       await tx.orm.public.ProjectLineItem.create({
         projectId,
         position,
+        kind: item.kind,
         description: item.description,
         quantity: item.quantity,
         amountCents: item.amountCents,
+      });
+    }
+    for (const [position, warranty] of input.warranties.entries()) {
+      await tx.orm.public.Warranty.create({
+        projectId,
+        componentId: warranty.componentId,
+        position,
+        kind: warranty.kind,
+        expiresOn: warranty.expiresOn,
+        lifetime: warranty.lifetime,
+        note: warranty.note,
       });
     }
   }
@@ -116,13 +164,106 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     title: input.title,
     category: input.category,
     completedOn: input.completedOn,
+    dateApproximate: input.dateApproximate,
+    invoiceDate: input.invoiceDate,
     roomId: input.roomId,
     vendorId: input.vendorId,
     costCents: input.costCents,
+    costEstimated: input.costEstimated,
+    amountPaidCents: input.amountPaidCents,
+    paymentMethod: input.paymentMethod,
     invoiceNumber: input.invoiceNumber,
+    // A link means there is an invoice, whatever the checkbox says.
+    invoiceUrl: input.invoiceUrl,
+    noInvoice: input.invoiceUrl ? false : input.noInvoice,
     warranty: input.warranty,
     notes: input.notes,
   });
+
+  /** The id of the home's room with this name (ignoring case and punctuation), or a new room. */
+  async function findOrCreateRoom(tx: Tx, homeId: number, name: string): Promise<number> {
+    const rooms = await tx.orm.public.Room.where({ homeId }).select('id', 'name').all();
+    const match = rooms.find((room) => matchName(name, room.name) === 'exact');
+    if (match) return match.id;
+    return (await tx.orm.public.Room.create({ homeId, name: name.trim(), floor: null })).id;
+  }
+
+  /** The id of the home's vendor with this name (ignoring "LLC" and the like), or a new one. */
+  async function findOrCreateVendor(tx: Tx, homeId: number, name: string): Promise<number> {
+    const vendors = await tx.orm.public.Vendor.where({ homeId }).select('id', 'name').all();
+    const match = vendors.find((vendor) => matchName(name, vendor.name) === 'exact');
+    if (match) return match.id;
+    const created = await tx.orm.public.Vendor.create({
+      homeId,
+      name: name.trim(),
+      phone: null,
+      email: null,
+      website: null,
+      notes: null,
+    });
+    return created.id;
+  }
+
+  type NewComponent = NonNullable<LogProjectInput['newComponents']>[number];
+
+  /**
+   * The id of the home's component with this name (preferring one in the project's room), or
+   * a new component with the details given.
+   */
+  async function findOrCreateComponent(
+    tx: Tx,
+    homeId: number,
+    named: NewComponent,
+    defaults: { roomId: number | null; category: string },
+  ): Promise<{ id: number; created: boolean }> {
+    const existing = await tx.orm.public.Component.where({ homeId })
+      .select('id', 'name', 'roomId')
+      .all();
+    const matches = existing.filter((c) => matchName(named.name, c.name) === 'exact');
+    const match = matches.find((c) => c.roomId === defaults.roomId) ?? matches[0];
+    if (match) return { id: match.id, created: false };
+    const created = await tx.orm.public.Component.create({
+      homeId,
+      name: named.name,
+      category: defaults.category,
+      roomId: defaults.roomId,
+      location: named.location,
+      make: named.make,
+      model: named.model,
+      serialNumber: named.serialNumber,
+      installedOn: null,
+      expectedLifeYears: named.expectedLifeYears,
+      warrantyExpiresOn: null,
+      notes: null,
+    });
+    return { id: created.id, created: true };
+  }
+
+  /** Refuses an invoice number already logged for the same vendor (or for no vendor). */
+  async function rejectDuplicate(
+    tx: Tx,
+    homeId: number,
+    vendorId: number | null,
+    invoiceNumber: string | null,
+  ): Promise<void> {
+    if (!invoiceNumber) return;
+    const wanted = normalizeInvoiceNumber(invoiceNumber);
+    const candidates = await tx.orm.public.Project.where({ homeId })
+      .where((p) => p.invoiceNumber.isNotNull())
+      .select('id', 'title', 'vendorId', 'invoiceNumber')
+      .all();
+    const duplicate = candidates.find(
+      (p) =>
+        p.vendorId === vendorId &&
+        p.invoiceNumber !== null &&
+        normalizeInvoiceNumber(p.invoiceNumber) === wanted,
+    );
+    if (duplicate) {
+      throw conflict(
+        `Invoice ${invoiceNumber} from this vendor is already logged as “${duplicate.title}” (project ${duplicate.id}).`,
+      );
+    }
+  }
 
   const service = {
     async list(
@@ -143,7 +284,14 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         .orderBy([(p) => p.completedOn.desc(), (p) => p.id.desc()])
         .limit(5000)
         .all();
-      return rows.map(toSummary);
+      const wanted = query.invoiceNumber ? normalizeInvoiceNumber(query.invoiceNumber) : null;
+      return rows
+        .filter(
+          (row) =>
+            wanted === null ||
+            (row.invoiceNumber !== null && normalizeInvoiceNumber(row.invoiceNumber) === wanted),
+        )
+        .map(toSummary);
     },
 
     async get(userId: string, homeId: number, id: number): Promise<ProjectDetail> {
@@ -153,32 +301,103 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         .include('lineItems', (items) =>
           items.orderBy([(item) => item.position.asc(), (item) => item.id.asc()]),
         )
+        .include('warranties', (warranties) =>
+          warranties
+            .include('component', (component) => component.select('id', 'name'))
+            .orderBy([(w) => w.position.asc(), (w) => w.id.asc()]),
+        )
         .first();
       if (!row) throw notFound(`Project ${id} not found`);
+      const lineItems = row.lineItems.map((item) => ({
+        id: item.id,
+        kind: LineItemKindSchema.parse(item.kind),
+        description: item.description,
+        quantity: item.quantity,
+        amountCents: item.amountCents,
+      }));
       return {
         ...toSummary(row),
         notes: row.notes,
-        lineItems: row.lineItems.map((item) => ({
-          id: item.id,
-          description: item.description,
-          quantity: item.quantity,
-          amountCents: item.amountCents,
+        lineItems,
+        warranties: row.warranties.map((w) => ({
+          id: w.id,
+          kind: WarrantyKindSchema.parse(w.kind),
+          expiresOn: w.expiresOn,
+          lifetime: w.lifetime,
+          note: w.note,
+          component: w.component,
         })),
+        warnings: totalsWarning(row.costCents, lineItems),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       };
     },
 
-    async create(userId: string, homeId: number, input: ProjectInput): Promise<ProjectDetail> {
+    /**
+     * Logs work in one transaction. The room, vendor and new components may be given by name:
+     * each is matched to an existing record or created, so a failure leaves nothing behind.
+     * The same vendor's invoice number can't be logged twice unless allowDuplicate is set.
+     */
+    async create(userId: string, homeId: number, input: LogProjectInput): Promise<ProjectDetail> {
       await requireAccess(userId, homeId, 'edit');
       await checkReferences(homeId, input);
       const id = await db.transaction(async (tx) => {
+        const roomId =
+          input.roomId ??
+          (input.roomName ? await findOrCreateRoom(tx, homeId, input.roomName) : null);
+        const vendorId =
+          input.vendorId ??
+          (input.vendorName ? await findOrCreateVendor(tx, homeId, input.vendorName) : null);
+        const components = [...input.components];
+        // Existing components this job replaced, with the new unit's details if given.
+        const replaced: (Omit<NewUnit, 'replacedOn'> & { componentId: number })[] = input.components
+          .filter((c) => c.action === 'replaced')
+          .map((c) => ({
+            componentId: c.componentId,
+            make: null,
+            model: null,
+            serialNumber: null,
+          }));
+        for (const named of input.newComponents ?? []) {
+          const { id: componentId, created } = await findOrCreateComponent(tx, homeId, named, {
+            roomId,
+            category: named.category ?? input.category,
+          });
+          if (components.some((c) => c.componentId === componentId)) {
+            throw invalidReference(`“${named.name}” is listed twice`);
+          }
+          components.push({ componentId, action: named.action });
+          if (!created && named.action === 'replaced') {
+            const { make, model, serialNumber } = named;
+            replaced.push({ componentId, make, model, serialNumber });
+          }
+        }
+        if (!input.allowDuplicate) await rejectDuplicate(tx, homeId, vendorId, input.invoiceNumber);
+
+        // Archive each outgoing unit, so earlier work stays with the unit it was done on.
+        for (const { componentId, ...unit } of replaced) {
+          await replaceUnit(tx, homeId, componentId, { replacedOn: input.completedOn, ...unit });
+        }
+
+        // A warranty may name the component it covers (including one created just above).
+        const homeComponents = input.warranties.some((w) => w.componentName)
+          ? await tx.orm.public.Component.where({ homeId }).select('id', 'name').all()
+          : [];
+        const warranties = input.warranties.map(({ componentName, ...warranty }) => {
+          if (warranty.componentId !== null || !componentName) return warranty;
+          const match = homeComponents.find((c) => matchName(componentName, c.name) === 'exact');
+          if (!match)
+            throw invalidReference(`No component called “${componentName}” for the warranty`);
+          return { ...warranty, componentId: match.id };
+        });
+
+        const resolved = { ...input, roomId, vendorId, components, warranties };
         const row = await tx.orm.public.Project.create({
           homeId,
           createdByUserId: userId,
-          ...fields(input),
+          ...fields(resolved),
         });
-        await writeChildren(tx, row.id, input);
+        await writeChildren(tx, row.id, resolved);
         return row.id;
       });
       // Custom metric (a no-op while Sentry is disabled).
@@ -200,8 +419,62 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         if (!row) throw notFound(`Project ${id} not found`);
         await tx.orm.public.ProjectComponent.where({ projectId: id }).deleteAll();
         await tx.orm.public.ProjectLineItem.where({ projectId: id }).deleteAll();
+        await tx.orm.public.Warranty.where({ projectId: id }).deleteAll();
         await writeChildren(tx, id, input);
       });
+      return service.get(userId, homeId, id);
+    },
+
+    /** Projects paid in part (amount paid below the total), newest first. */
+    async balances(
+      userId: string,
+      homeId: number,
+    ): Promise<{ project: ProjectSummary; balanceCents: number }[]> {
+      const projects = await service.list(userId, homeId);
+      return projects.flatMap((project) =>
+        project.amountPaidCents !== null &&
+        project.costCents !== null &&
+        project.amountPaidCents < project.costCents
+          ? [{ project, balanceCents: project.costCents - project.amountPaidCents }]
+          : [],
+      );
+    },
+
+    /**
+     * Projects whose line items don't add up to their total (projects with no total or no
+     * line items are left out), newest first.
+     */
+    async mismatchedTotals(
+      userId: string,
+      homeId: number,
+    ): Promise<{ project: ProjectSummary; lineItemsTotalCents: number }[]> {
+      const projects = await service.list(userId, homeId);
+      const ids = projects.map((p) => p.id);
+      if (ids.length === 0) return [];
+      const lines = await db.orm.public.ProjectLineItem.where((line) => line.projectId.in(ids))
+        .select('projectId', 'amountCents')
+        .all();
+      return projects.flatMap((project) => {
+        const own = lines.filter((line) => line.projectId === project.id);
+        if (project.costCents === null || own.length === 0) return [];
+        const lineItemsTotalCents = own.reduce((total, line) => total + line.amountCents, 0);
+        return lineItemsTotalCents === project.costCents ? [] : [{ project, lineItemsTotalCents }];
+      });
+    },
+
+    /** Records where the invoice is (or that there is none), leaving the rest as it is. */
+    async setInvoice(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: ProjectInvoiceInput,
+    ): Promise<ProjectDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Project.where({ homeId, id }).update({
+        invoiceUrl: input.invoiceUrl,
+        noInvoice: input.invoiceUrl ? false : input.noInvoice,
+      });
+      if (!row) throw notFound(`Project ${id} not found`);
       return service.get(userId, homeId, id);
     },
 

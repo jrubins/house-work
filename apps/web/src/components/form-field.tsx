@@ -161,3 +161,31 @@ export function SelectField({
     </FormField>
   );
 }
+
+/** A checkbox bound to a boolean TanStack Form field. */
+export function CheckboxField({ field, id, label, hint, className }: BoundFieldProps) {
+  return (
+    <div className={cn('flex flex-col gap-1', className)}>
+      <div className="flex min-h-9 items-center gap-2">
+        <input
+          id={id}
+          type="checkbox"
+          name={String(field.name)}
+          checked={field.state.value === true}
+          onBlur={field.handleBlur}
+          onChange={(event) => field.handleChange(event.target.checked)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className="accent-primary size-4"
+        />
+        <Label htmlFor={id} className="font-normal">
+          {label}
+        </Label>
+      </div>
+      {hint ? (
+        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}

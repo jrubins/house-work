@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, initials, plural, todayIso } from './format';
+import { formatDate, formatMoney, formatWorkDate, initials, plural, todayIso } from './format';
 
 describe('formatMoney', () => {
   it('drops cents from whole amounts and keeps them otherwise', () => {
@@ -15,6 +15,17 @@ describe('formatDate', () => {
     expect(formatDate('2026-11-14')).toBe('Nov 14, 2026');
     expect(formatDate('2026-01-01', 'dayMonth')).toBe('Jan 1');
     expect(formatDate('2026-12-31', 'monthYear')).toBe('Dec 2026');
+  });
+});
+
+describe('formatWorkDate', () => {
+  it('says "About" and drops the day when the date is a guess', () => {
+    expect(formatWorkDate({ completedOn: '2026-11-14', dateApproximate: false })).toBe(
+      'Nov 14, 2026',
+    );
+    expect(formatWorkDate({ completedOn: '2026-11-14', dateApproximate: true })).toBe(
+      'About Nov 2026',
+    );
   });
 });
 

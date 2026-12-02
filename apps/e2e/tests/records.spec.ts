@@ -28,7 +28,8 @@ test('adds a component and edits its details', async ({ page, house, capture }) 
   await page.getByRole('button', { name: 'Add a component' }).click();
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Category').selectOption({ label: 'Plumbing' });
-  await page.getByLabel('Room').selectOption({ label: 'Basement' });
+  await page.getByLabel('Room', { exact: true }).selectOption({ label: 'Basement' });
+  await page.getByLabel('Where in the room').fill('Utility closet');
   await page.getByLabel('Make').fill('Rheem');
   await page.getByLabel('Installed on').fill('2015-03-12');
   await page.getByLabel('Expected life (years)').fill('12');
@@ -36,6 +37,7 @@ test('adds a component and edits its details', async ({ page, house, capture }) 
 
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.getByText('Rheem')).toBeVisible();
+  await expect(page.getByText('Utility closet')).toBeVisible();
   await expect(page.getByRole('meter', { name: `${name} age` })).toBeVisible();
   await capture('component-new');
 

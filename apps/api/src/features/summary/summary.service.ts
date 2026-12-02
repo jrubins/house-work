@@ -1,5 +1,10 @@
 import type { Db } from '@app/db';
-import type { Category, HomeSummary } from '@app/shared';
+import {
+  WARRANTY_KIND_LABELS,
+  WarrantyKindSchema,
+  type Category,
+  type HomeSummary,
+} from '@app/shared';
 import type { ProjectsService } from '../projects/projects.service.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -58,14 +63,39 @@ export function createSummaryService(db: Db, projects: ProjectsService) {
         })
         .toSorted((a, b) => b.percentUsed - a.percentUsed || a.componentId - b.componentId);
 
-      const warrantiesEndingSoon = components
-        .flatMap((c) => {
-          if (!c.warrantyExpiresOn) return [];
-          const daysLeft = daysBetween(today, c.warrantyExpiresOn);
-          if (daysLeft < 0 || daysLeft > 365) return [];
-          return [{ componentId: c.id, name: c.name, warrantyExpiresOn: c.warrantyExpiresOn }];
-        })
-        .toSorted((a, b) => a.warrantyExpiresOn.localeCompare(b.warrantyExpiresOn));
+      const soon = (date: string) => {
+        const daysLeft = daysBetween(today, date);
+        return daysLeft >= 0 && daysLeft <= 365;
+      };
+      const projectIds = work.map((p) => p.id);
+      const jobWarranties =
+        projectIds.length === 0
+          ? []
+          : await db.orm.public.Warranty.where((w) => w.projectId.in(projectIds))
+              .where((w) => w.expiresOn.isNotNull())
+              .select('projectId', 'kind', 'expiresOn')
+              .include('component', (c) => c.select('id', 'name'))
+              .all();
+      const warrantiesEndingSoon = [
+        ...components.flatMap((c) =>
+          c.warrantyExpiresOn && soon(c.warrantyExpiresOn)
+            ? [{ name: c.name, expiresOn: c.warrantyExpiresOn, componentId: c.id, projectId: null }]
+            : [],
+        ),
+        ...jobWarranties.flatMap((w) => {
+          if (!w.expiresOn || !soon(w.expiresOn)) return [];
+          const project = work.find((p) => p.id === w.projectId);
+          const kind = WARRANTY_KIND_LABELS[WarrantyKindSchema.parse(w.kind)].toLowerCase();
+          return [
+            {
+              name: `${w.component?.name ?? project?.title ?? 'Job'} (${kind})`,
+              expiresOn: w.expiresOn,
+              componentId: w.component?.id ?? null,
+              projectId: w.projectId,
+            },
+          ];
+        }),
+      ].toSorted((a, b) => a.expiresOn.localeCompare(b.expiresOn));
 
       return {
         totalCents: work.reduce((sum, p) => sum + (p.costCents ?? 0), 0),

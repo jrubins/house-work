@@ -38,7 +38,7 @@ export function StatTiles({ summary }: { summary: HomeSummary }) {
         </dd>
         <dd className="text-muted-foreground text-xs">
           {nextWarranty
-            ? `next: ${nextWarranty.name}, ${formatDate(nextWarranty.warrantyExpiresOn, 'monthYear')}`
+            ? `next: ${nextWarranty.name}, ${formatDate(nextWarranty.expiresOn, 'monthYear')}`
             : 'none in the next 12 months'}
         </dd>
       </div>

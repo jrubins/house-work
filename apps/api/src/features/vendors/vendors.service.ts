@@ -10,6 +10,14 @@ type VendorRow = {
   email: string | null;
   website: string | null;
   notes: string | null;
+  contacts: {
+    id: number;
+    name: string;
+    role: string | null;
+    phone: string | null;
+    email: string | null;
+    notes: string | null;
+  }[];
 };
 
 const toVendor = (row: VendorRow): Vendor => ({
@@ -19,10 +27,47 @@ const toVendor = (row: VendorRow): Vendor => ({
   email: row.email,
   website: row.website,
   notes: row.notes,
+  contacts: row.contacts.map(({ id, name, role, phone, email, notes }) => ({
+    id,
+    name,
+    role,
+    phone,
+    email,
+    notes,
+  })),
 });
 
 /** Vendors: the companies and people who did the work. */
 export function createVendorsService(db: Db, requireAccess: RequireAccess) {
+  const vendorsOf = (homeId: number) =>
+    db.orm.public.Vendor.where({ homeId }).include('contacts', (contacts) =>
+      contacts.orderBy([(c) => c.position.asc(), (c) => c.id.asc()]),
+    );
+
+  /** The vendor with its contacts, after a write. */
+  async function load(homeId: number, id: number): Promise<Vendor> {
+    const row = await vendorsOf(homeId).where({ id }).first();
+    if (!row) throw notFound(`Vendor ${id} not found`);
+    return toVendor(row);
+  }
+
+  type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+  async function writeContacts(tx: Tx, vendorId: number, input: VendorInput): Promise<void> {
+    await tx.orm.public.VendorContact.where({ vendorId }).deleteAll();
+    for (const [position, contact] of input.contacts.entries()) {
+      await tx.orm.public.VendorContact.create({ vendorId, position, ...contact });
+    }
+  }
+
+  const fields = (input: VendorInput) => ({
+    name: input.name,
+    phone: input.phone,
+    email: input.email,
+    website: input.website,
+    notes: input.notes,
+  });
+
   async function checkNameFree(homeId: number, name: string, exceptId?: number): Promise<void> {
     const same = await db.orm.public.Vendor.where({ homeId })
       .where((v) => v.name.ilike(name.replace(/[\\%_]/g, '\\$&')))
@@ -38,7 +83,7 @@ export function createVendorsService(db: Db, requireAccess: RequireAccess) {
     async list(userId: string, homeId: number): Promise<VendorSummary[]> {
       await requireAccess(userId, homeId, 'view');
       const [vendors, projects] = await Promise.all([
-        db.orm.public.Vendor.where({ homeId })
+        vendorsOf(homeId)
           .orderBy([(v) => v.name.asc(), (v) => v.id.asc()])
           .limit(1000)
           .all(),
@@ -65,15 +110,23 @@ export function createVendorsService(db: Db, requireAccess: RequireAccess) {
     async create(userId: string, homeId: number, input: VendorInput): Promise<Vendor> {
       await requireAccess(userId, homeId, 'edit');
       await checkNameFree(homeId, input.name);
-      return toVendor(await db.orm.public.Vendor.create({ homeId, ...input }));
+      const id = await db.transaction(async (tx) => {
+        const row = await tx.orm.public.Vendor.create({ homeId, ...fields(input) });
+        await writeContacts(tx, row.id, input);
+        return row.id;
+      });
+      return load(homeId, id);
     },
 
     async update(userId: string, homeId: number, id: number, input: VendorInput): Promise<Vendor> {
       await requireAccess(userId, homeId, 'edit');
       await checkNameFree(homeId, input.name, id);
-      const row = await db.orm.public.Vendor.where({ homeId, id }).update(input);
-      if (!row) throw notFound(`Vendor ${id} not found`);
-      return toVendor(row);
+      await db.transaction(async (tx) => {
+        const row = await tx.orm.public.Vendor.where({ homeId, id }).update(fields(input));
+        if (!row) throw notFound(`Vendor ${id} not found`);
+        await writeContacts(tx, id, input);
+      });
+      return load(homeId, id);
     },
 
     /** Deletes the vendor; their projects stay, without a vendor. */

@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { HomeItemParamsSchema, HomeParamsSchema, RoomInputSchema } from '@app/shared';
+import {
+  HomeItemParamsSchema,
+  HomeParamsSchema,
+  RoomInputSchema,
+  RoomsInputSchema,
+} from '@app/shared';
 import { currentUserId } from '../../auth/middleware.ts';
 import { validate } from '../../lib/validate.ts';
 import type { RoomsService } from './rooms.service.ts';
@@ -17,6 +22,12 @@ export function roomsRouter(service: RoomsService): Router {
     const { homeId } = validate(HomeParamsSchema, req.params);
     const input = validate(RoomInputSchema, req.body);
     res.status(201).json(await service.create(currentUserId(req), homeId, input));
+  });
+
+  router.post('/batch', async (req, res) => {
+    const { homeId } = validate(HomeParamsSchema, req.params);
+    const input = validate(RoomsInputSchema, req.body);
+    res.status(201).json(await service.createMany(currentUserId(req), homeId, input));
   });
 
   router.put('/:id', async (req, res) => {

@@ -1,18 +1,29 @@
 import {
   ComponentDetailSchema,
   ComponentInputSchema,
+  ComponentModelInputSchema,
+  ComponentReplaceInputSchema,
   ComponentSchema,
+  FindQuerySchema,
+  FindResultSchema,
   HomeItemParamsSchema,
   HomeParamsSchema,
   HomeSchema,
   HomeSummarySchema,
+  LogProjectInputSchema,
+  MaintenanceDoneSchema,
+  MaintenanceInputSchema,
+  MaintenanceTaskSchema,
   ProjectDetailSchema,
   ProjectInputSchema,
+  ProjectInvoiceInputSchema,
   ProjectListQuerySchema,
   ProjectSummarySchema,
   RoomInputSchema,
   RoomSchema,
   RoomSummarySchema,
+  RoomsInputSchema,
+  TodosSchema,
   VendorInputSchema,
   VendorSchema,
   VendorSummarySchema,
@@ -20,10 +31,13 @@ import {
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { ComponentsService } from '../components/components.service.ts';
+import type { FindService } from '../find/find.service.ts';
 import type { HomesService } from '../homes/homes.service.ts';
+import type { MaintenanceService } from '../maintenance/maintenance.service.ts';
 import type { ProjectsService } from '../projects/projects.service.ts';
 import type { RoomsService } from '../rooms/rooms.service.ts';
 import type { SummaryService } from '../summary/summary.service.ts';
+import type { TodosService } from '../todos/todos.service.ts';
 import type { VendorsService } from '../vendors/vendors.service.ts';
 
 export interface McpServices {
@@ -33,6 +47,9 @@ export interface McpServices {
   components: ComponentsService;
   projects: ProjectsService;
   summary: SummaryService;
+  todos: TodosService;
+  find: FindService;
+  maintenance: MaintenanceService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -110,8 +127,8 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        'Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, any warranty, and each line as a line item (a credit, rebate or discount is a line with a negative amount, such as "-600.00"); summarise the job in the title. Amounts are in cents (or a dollar string such as "1,250.00"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component\'s install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn\'t logged twice, and confirm anything you couldn\'t read with the user.',
-      inputSchema: homeParams.extend(ProjectInputSchema.shape),
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record what was paid (amountPaidCents, paymentMethod) when the invoice shows it, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
+      inputSchema: homeParams.extend(LogProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
     async ({ homeId, ...input }) => result(await services.projects.create(userId, homeId, input)),
@@ -147,6 +164,67 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
   );
 
   server.registerTool(
+    'list_todos',
+    {
+      title: 'List what is missing',
+      description:
+        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, and projects with an estimated total or approximate date to confirm. Fix them with set_component_model, set_project_invoice, update_project and mark_maintenance_done.',
+      inputSchema: homeParams,
+      outputSchema: TodosSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result(await services.todos.list(userId, homeId)),
+  );
+
+  server.registerTool(
+    'set_project_invoice',
+    {
+      title: 'Record where the invoice is',
+      description:
+        'Set where a project’s invoice is kept (invoiceUrl, a full https link such as its Google Drive file), or mark that there is no invoice (noInvoice: true) when the contractor gave none. Leaves the rest of the project as it is.',
+      inputSchema: HomeItemParamsSchema.extend(ProjectInvoiceInputSchema.in.shape),
+      outputSchema: ProjectDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(
+        await services.projects.setInvoice(
+          userId,
+          homeId,
+          id,
+          ProjectInvoiceInputSchema.parse(input),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    'set_component_model',
+    {
+      title: 'Set a model number',
+      description:
+        'Fill in a component’s model number (from its label, manual or invoice), leaving the rest as it is.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentModelInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.setModel(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'replace_component_unit',
+    {
+      title: 'Record a replacement unit',
+      description:
+        'A new unit took a component’s place (a new furnace in the same slot) without logging a job for it: archives the current make, model, serial number and install date as a previous unit and records the new one, installed on replacedOn. Prefer log_project with action replaced when there is an invoice or job to record.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentReplaceInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.replace(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
     'list_components',
     {
       title: 'List components',
@@ -163,7 +241,8 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     'get_component',
     {
       title: 'Get a component',
-      description: 'One component with its full history of replacements, repairs and service.',
+      description:
+        'One component with its full history of replacements, repairs and service, and the previous units it replaced (each history entry has the unitId it was done on, or null for the current unit).',
       inputSchema: HomeItemParamsSchema,
       outputSchema: ComponentDetailSchema,
       annotations: { readOnlyHint: true },
@@ -220,6 +299,60 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
   );
 
   server.registerTool(
+    'add_rooms',
+    {
+      title: 'Add several rooms',
+      description:
+        'Add several rooms in one step, e.g. when setting up a home. Refuses them all if a name already exists or repeats.',
+      inputSchema: homeParams.extend(RoomsInputSchema.shape),
+      outputSchema: z.object({ rooms: RoomSchema.array() }),
+    },
+    async ({ homeId, ...input }) =>
+      result({ rooms: await services.rooms.createMany(userId, homeId, input) }),
+  );
+
+  server.registerTool(
+    'update_room',
+    {
+      title: 'Rename a room',
+      description: 'Rename a room or change its floor or area. Send both name and floor.',
+      inputSchema: HomeItemParamsSchema.extend(RoomInputSchema.shape),
+      outputSchema: RoomSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.rooms.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_room',
+    {
+      title: 'Delete a room',
+      description:
+        'Delete a room (e.g. a duplicate). Its projects and components stay, without a room: to merge two rooms, move them with update_project and update_component first. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.rooms.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted room ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'find_by_name',
+    {
+      title: 'Find by name',
+      description:
+        'Look up a room, vendor or component by roughly its name: exact matches ignore case, punctuation and words like "LLC"; close matches catch typos and partial names. Use it to match an invoice to existing records.',
+      inputSchema: homeParams.extend(FindQuerySchema.shape),
+      outputSchema: FindResultSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, ...query }) => result(await services.find.find(userId, homeId, query)),
+  );
+
+  server.registerTool(
     'list_vendors',
     {
       title: 'List vendors',
@@ -240,6 +373,102 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       outputSchema: VendorSchema,
     },
     async ({ homeId, ...input }) => result(await services.vendors.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_vendor',
+    {
+      title: 'Update a vendor',
+      description:
+        'Rename a vendor or change its contact details and people (contacts: sales reps, technicians, the office, each with role, phone and email). This replaces them all, contacts included: call list_vendors first and send back every field, changing only what is new.',
+      inputSchema: HomeItemParamsSchema.extend(VendorInputSchema.shape),
+      outputSchema: VendorSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.vendors.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_vendor',
+    {
+      title: 'Delete a vendor',
+      description:
+        'Delete a vendor (e.g. a duplicate). Its projects stay, without a vendor: move them to the right vendor with update_project first. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.vendors.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted vendor ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'list_maintenance',
+    {
+      title: 'List maintenance',
+      description:
+        'Recurring upkeep for a home ("clean the dryer vent every 12 months"), with when each was last done and is next due. Never-done tasks come first, then the soonest due.',
+      inputSchema: homeParams,
+      outputSchema: z.object({ tasks: MaintenanceTaskSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ tasks: await services.maintenance.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'add_maintenance',
+    {
+      title: 'Add maintenance',
+      description:
+        'Add recurring upkeep, e.g. from an invoice that says "service the backup pump twice a year" (intervalMonths 6) or "replace the humidifier water panel yearly" (12). Link it to the component it is for, and set lastDoneOn if it was just done.',
+      inputSchema: homeParams.extend(MaintenanceInputSchema.shape),
+      outputSchema: MaintenanceTaskSchema,
+    },
+    async ({ homeId, ...input }) =>
+      result(await services.maintenance.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_maintenance',
+    {
+      title: 'Update maintenance',
+      description:
+        'Change a maintenance task. This replaces it: send every field from list_maintenance, changing only what is new.',
+      inputSchema: HomeItemParamsSchema.extend(MaintenanceInputSchema.shape),
+      outputSchema: MaintenanceTaskSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.maintenance.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'mark_maintenance_done',
+    {
+      title: 'Mark maintenance done',
+      description:
+        'Record that a maintenance task was done (doneOn, or today), so it is next due one interval later.',
+      inputSchema: HomeItemParamsSchema.extend(MaintenanceDoneSchema.shape),
+      outputSchema: MaintenanceTaskSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.maintenance.markDone(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_maintenance',
+    {
+      title: 'Delete maintenance',
+      description: 'Delete a maintenance task that no longer applies. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.maintenance.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted maintenance task ${id}` }] };
+    },
   );
 
   return server;

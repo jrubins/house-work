@@ -8,6 +8,10 @@
       "model": "Component",
       "namespace": "public"
     },
+    "ComponentUnit": {
+      "model": "ComponentUnit",
+      "namespace": "public"
+    },
     "Home": {
       "model": "Home",
       "namespace": "public"
@@ -18,6 +22,10 @@
     },
     "HomeMember": {
       "model": "HomeMember",
+      "namespace": "public"
+    },
+    "MaintenanceTask": {
+      "model": "MaintenanceTask",
       "namespace": "public"
     },
     "Project": {
@@ -38,6 +46,14 @@
     },
     "Vendor": {
       "model": "Vendor",
+      "namespace": "public"
+    },
+    "VendorContact": {
+      "model": "VendorContact",
+      "namespace": "public"
+    },
+    "Warranty": {
+      "model": "Warranty",
       "namespace": "public"
     }
   },
@@ -89,6 +105,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "location": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -169,6 +192,36 @@
                   "namespace": "public"
                 }
               },
+              "maintenance": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "MaintenanceTask",
+                  "namespace": "public"
+                }
+              },
+              "previousUnits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentUnit",
+                  "namespace": "public"
+                }
+              },
               "room": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -182,6 +235,21 @@
                 },
                 "to": {
                   "model": "Room",
+                  "namespace": "public"
+                }
+              },
+              "warranties": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "Warranty",
                   "namespace": "public"
                 }
               },
@@ -221,6 +289,9 @@
                 "installedOn": {
                   "column": "installedOn"
                 },
+                "location": {
+                  "column": "location"
+                },
                 "make": {
                   "column": "make"
                 },
@@ -248,6 +319,143 @@
               },
               "namespaceId": "public",
               "table": "Component"
+            }
+          },
+          "ComponentUnit": {
+            "fields": {
+              "componentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "installedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "make": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "model": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "removedOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "serialNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "componentId": {
+                  "column": "componentId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "installedOn": {
+                  "column": "installedOn"
+                },
+                "make": {
+                  "column": "make"
+                },
+                "model": {
+                  "column": "model"
+                },
+                "removedOn": {
+                  "column": "removedOn"
+                },
+                "serialNumber": {
+                  "column": "serialNumber"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ComponentUnit"
             }
           },
           "Home": {
@@ -302,6 +510,21 @@
               }
             },
             "relations": {
+              "componentUnits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentUnit",
+                  "namespace": "public"
+                }
+              },
               "components": {
                 "cardinality": "1:N",
                 "on": {
@@ -329,6 +552,21 @@
                 },
                 "to": {
                   "model": "HomeInvite",
+                  "namespace": "public"
+                }
+              },
+              "maintenance": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "MaintenanceTask",
                   "namespace": "public"
                 }
               },
@@ -659,8 +897,142 @@
               "table": "HomeMember"
             }
           },
+          "MaintenanceTask": {
+            "fields": {
+              "componentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "intervalMonths": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastDoneOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "title": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "componentId": {
+                  "column": "componentId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "intervalMonths": {
+                  "column": "intervalMonths"
+                },
+                "lastDoneOn": {
+                  "column": "lastDoneOn"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "title": {
+                  "column": "title"
+                }
+              },
+              "namespaceId": "public",
+              "table": "MaintenanceTask"
+            }
+          },
           "Project": {
             "fields": {
+              "amountPaidCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "category": {
                 "nullable": false,
                 "type": {
@@ -682,6 +1054,13 @@
                   "kind": "scalar"
                 }
               },
+              "costEstimated": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -699,6 +1078,13 @@
                   "kind": "scalar"
                 }
               },
+              "dateApproximate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "homeId": {
                 "nullable": false,
                 "type": {
@@ -713,6 +1099,13 @@
                   "kind": "scalar"
                 }
               },
+              "invoiceDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "invoiceNumber": {
                 "nullable": true,
                 "type": {
@@ -720,7 +1113,28 @@
                   "kind": "scalar"
                 }
               },
+              "invoiceUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "noInvoice": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentMethod": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -844,10 +1258,28 @@
                   "model": "Vendor",
                   "namespace": "public"
                 }
+              },
+              "warranties": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "projectId"
+                  ]
+                },
+                "to": {
+                  "model": "Warranty",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
+                "amountPaidCents": {
+                  "column": "amountPaidCents"
+                },
                 "category": {
                   "column": "category"
                 },
@@ -857,11 +1289,17 @@
                 "costCents": {
                   "column": "costCents"
                 },
+                "costEstimated": {
+                  "column": "costEstimated"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
                 "createdByUserId": {
                   "column": "createdByUserId"
+                },
+                "dateApproximate": {
+                  "column": "dateApproximate"
                 },
                 "homeId": {
                   "column": "homeId"
@@ -869,11 +1307,23 @@
                 "id": {
                   "column": "id"
                 },
+                "invoiceDate": {
+                  "column": "invoiceDate"
+                },
                 "invoiceNumber": {
                   "column": "invoiceNumber"
                 },
+                "invoiceUrl": {
+                  "column": "invoiceUrl"
+                },
+                "noInvoice": {
+                  "column": "noInvoice"
+                },
                 "notes": {
                   "column": "notes"
+                },
+                "paymentMethod": {
+                  "column": "paymentMethod"
                 },
                 "roomId": {
                   "column": "roomId"
@@ -1002,6 +1452,13 @@
                   "kind": "scalar"
                 }
               },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "position": {
                 "nullable": false,
                 "type": {
@@ -1052,6 +1509,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
                 },
                 "position": {
                   "column": "position"
@@ -1241,6 +1701,21 @@
               }
             },
             "relations": {
+              "contacts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "vendorId"
+                  ]
+                },
+                "to": {
+                  "model": "VendorContact",
+                  "namespace": "public"
+                }
+              },
               "home": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1303,6 +1778,238 @@
               "namespaceId": "public",
               "table": "Vendor"
             }
+          },
+          "VendorContact": {
+            "fields": {
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "vendorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "vendor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "vendorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Vendor",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "phone": {
+                  "column": "phone"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "role": {
+                  "column": "role"
+                },
+                "vendorId": {
+                  "column": "vendorId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "VendorContact"
+            }
+          },
+          "Warranty": {
+            "fields": {
+              "componentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lifetime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "projectId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "project": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "projectId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Project",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "componentId": {
+                  "column": "componentId"
+                },
+                "expiresOn": {
+                  "column": "expiresOn"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "lifetime": {
+                  "column": "lifetime"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "projectId": {
+                  "column": "projectId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Warranty"
+            }
           }
         }
       }
@@ -1354,6 +2061,11 @@
                 "installedOn": {
                   "codecId": "pg/date-string@1",
                   "dataType": "pg/date",
+                  "nullable": true
+                },
+                "location": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": true
                 },
                 "make": {
@@ -1466,6 +2178,132 @@
                   ],
                   "name": "Component_roomId_idx_fe51d647",
                   "prefix": "Component_roomId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "ComponentUnit": {
+              "columns": {
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "installedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "make": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "model": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "removedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "serialNumber": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ComponentUnit_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentUnit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ComponentUnit_componentId_idx_34539a70"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentUnit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "ComponentUnit_componentId_idx_34539a70",
+                  "prefix": "ComponentUnit_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "ComponentUnit_homeId_idx_b04ce4f0",
+                  "prefix": "ComponentUnit_homeId_idx",
                   "unique": false
                 }
               ],
@@ -1762,8 +2600,134 @@
                 }
               ]
             },
+            "MaintenanceTask": {
+              "columns": {
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "intervalMonths": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "lastDoneOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "title": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MaintenanceTask_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MaintenanceTask"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "MaintenanceTask_componentId_idx_34539a70"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MaintenanceTask"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "MaintenanceTask_componentId_idx_34539a70",
+                  "prefix": "MaintenanceTask_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "MaintenanceTask_homeId_idx_b04ce4f0",
+                  "prefix": "MaintenanceTask_homeId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Project": {
               "columns": {
+                "amountPaidCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "category": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1778,6 +2742,15 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": true
+                },
+                "costEstimated": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -1796,6 +2769,15 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "dateApproximate": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "homeId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1810,12 +2792,36 @@
                   },
                   "nullable": false
                 },
+                "invoiceDate": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
                 "invoiceNumber": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "invoiceUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "noInvoice": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "paymentMethod": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -2075,6 +3081,15 @@
                   },
                   "nullable": false
                 },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "item"
+                  },
+                  "nullable": false
+                },
                 "position": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -2323,6 +3338,228 @@
                   ]
                 }
               ]
+            },
+            "VendorContact": {
+              "columns": {
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "vendorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "VendorContact_vendorId_idx_95bbe6fd"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "vendorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "VendorContact"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Vendor"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "vendorId"
+                  ],
+                  "name": "VendorContact_vendorId_idx_95bbe6fd",
+                  "prefix": "VendorContact_vendorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "vendorId",
+                    "position"
+                  ],
+                  "name": "VendorContact_vendorId_position_idx_16843577",
+                  "prefix": "VendorContact_vendorId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Warranty": {
+              "columns": {
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "expiresOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lifetime": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "projectId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Warranty_projectId_idx_a96e4d92"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "projectId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Warranty"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Project"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Warranty_componentId_idx_34539a70"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Warranty"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "Warranty_componentId_idx_34539a70",
+                  "prefix": "Warranty_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "projectId"
+                  ],
+                  "name": "Warranty_projectId_idx_a96e4d92",
+                  "prefix": "Warranty_projectId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "projectId",
+                    "position"
+                  ],
+                  "name": "Warranty_projectId_position_idx_8e0c4225",
+                  "prefix": "Warranty_projectId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             }
           }
         },
@@ -2330,10 +3567,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0965e9bc46c738323fa475eddc9b08cd7dbe8229b2397cf7d253cf4f28921f70"
+    "storageHash": "5b571927bb32f5ab99cb3ea88c94b473585d8b50b8910383c527da28b1c64067"
   },
   "execution": {
-    "executionHash": "2cf2ea28f1c29a45dbaf863c9905afaa7d5ca9dbe9adce79fbc4cdcd4ef62f0c",
+    "executionHash": "a5daea9de0c45d1f342758b47068bb4b006aeec79447959461a604cd305831c0",
     "mutations": {
       "defaults": [
         {
@@ -2368,6 +3605,20 @@
           "ref": {
             "entry": "Component",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ComponentUnit",
+            "field": "createdAt",
             "namespace": "public"
           }
         },
@@ -2430,6 +3681,20 @@
           },
           "ref": {
             "entry": "HomeMember",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "MaintenanceTask",
             "field": "createdAt",
             "namespace": "public"
           }

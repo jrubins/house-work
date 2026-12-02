@@ -27,6 +27,13 @@ export function formatDate(iso: string, style: keyof typeof DATE_STYLES = 'long'
   });
 }
 
+/** When work was done: "Nov 14, 2026", or "About Nov 2026" when the date is a best guess. */
+export function formatWorkDate(work: { completedOn: string; dateApproximate: boolean }): string {
+  return work.dateApproximate
+    ? `About ${formatDate(work.completedOn, 'monthYear')}`
+    : formatDate(work.completedOn);
+}
+
 /** Today's date as YYYY-MM-DD in the user's own time zone. */
 export function todayIso(now = new Date()): string {
   const offset = now.getTimezoneOffset() * 60_000;

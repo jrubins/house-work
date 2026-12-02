@@ -17,6 +17,12 @@ export const optionalText = (max: number) =>
     .nullish()
     .transform((value) => (value ? value : null));
 
+/** Optional https link (e.g. a Google Drive file or folder); empty becomes null. */
+export const optionalUrl = optionalText(1000).refine(
+  (value) => value === null || z.url({ protocol: /^https$/ }).safeParse(value).success,
+  'Paste a full link starting with https://',
+);
+
 const emptyToNull = (value: unknown) => (value === '' || value === undefined ? null : value);
 
 /** Optional calendar date (YYYY-MM-DD); empty becomes null. */

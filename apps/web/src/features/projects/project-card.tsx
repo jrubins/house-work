@@ -2,7 +2,7 @@ import { COMPONENT_ACTION_LABELS, type ProjectSummary } from '@app/shared';
 import { Link } from '@tanstack/react-router';
 import { FileText, ShieldCheck, Wrench } from 'lucide-react';
 import { CategoryLabel } from '@/components/category';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatMoney, formatWorkDate } from '@/lib/format';
 
 interface ProjectCardProps {
   homeId: number;
@@ -16,7 +16,7 @@ export function ProjectCard({ homeId, project }: ProjectCardProps) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
-            <span>{formatDate(project.completedOn)}</span>
+            <span>{formatWorkDate(project)}</span>
             <span aria-hidden>·</span>
             <CategoryLabel category={project.category} />
             {project.room ? (
@@ -60,7 +60,7 @@ export function ProjectCard({ homeId, project }: ProjectCardProps) {
         </ul>
       ) : null}
 
-      {project.vendor || project.invoiceNumber || project.warranty ? (
+      {project.vendor || project.invoiceNumber || project.invoiceUrl || project.warranty ? (
         <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs">
           {project.vendor ? (
             <span className="inline-flex items-center gap-1.5">
@@ -68,7 +68,17 @@ export function ProjectCard({ homeId, project }: ProjectCardProps) {
               {project.vendor.name}
             </span>
           ) : null}
-          {project.invoiceNumber ? (
+          {project.invoiceUrl ? (
+            <a
+              href={project.invoiceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-link inline-flex items-center gap-1.5 hover:underline"
+            >
+              <FileText aria-hidden className="size-3.5" />
+              {project.invoiceNumber ? `Invoice ${project.invoiceNumber}` : 'Invoice'}
+            </a>
+          ) : project.invoiceNumber ? (
             <span className="inline-flex items-center gap-1.5">
               <FileText aria-hidden className="size-3.5" />
               Invoice {project.invoiceNumber}

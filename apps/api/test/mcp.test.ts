@@ -6,7 +6,10 @@ import {
   ComponentDetailSchema,
   HomeSchema,
   ProjectDetailSchema,
+  FindResultSchema,
   ProjectSummarySchema,
+  RoomSchema,
+  TodosSchema,
 } from '@app/shared';
 import express from 'express';
 import { pino } from 'pino';
@@ -62,6 +65,19 @@ describe('MCP endpoint', () => {
         'update_project',
         'delete_project',
         'update_component',
+        'list_todos',
+        'set_project_invoice',
+        'set_component_model',
+        'add_rooms',
+        'update_room',
+        'delete_room',
+        'find_by_name',
+        'update_vendor',
+        'delete_vendor',
+        'list_maintenance',
+        'add_maintenance',
+        'mark_maintenance_done',
+        'replace_component_unit',
       ]),
     );
     await client.close();
@@ -197,6 +213,113 @@ describe('MCP endpoint', () => {
 
     await owner.close();
     await stranger.close();
+  });
+
+  it('lists and fills in what is missing', async () => {
+    const userId = uniqueUserId();
+    const house = houseApi(app, await bearer(userId));
+    const home = await house.home();
+    const heater = await house.component(home.id, { name: unique('Water heater') });
+    const project = await house.project(home.id);
+    const client = await connect(userId);
+
+    const before = TodosSchema.parse(
+      (await client.callTool({ name: 'list_todos', arguments: { homeId: home.id } }))
+        .structuredContent,
+    );
+    expect(before.componentsWithoutModel.map((c) => c.id)).toEqual([heater.id]);
+    expect(before.projectsWithoutInvoice.map((p) => p.id)).toEqual([project.id]);
+
+    await client.callTool({
+      name: 'set_component_model',
+      arguments: { homeId: home.id, id: heater.id, model: 'XE50T10H45U0' },
+    });
+    const linked = await client.callTool({
+      name: 'set_project_invoice',
+      arguments: {
+        homeId: home.id,
+        id: project.id,
+        invoiceUrl: 'https://drive.google.com/file/d/1x/view',
+      },
+    });
+    expect(ProjectDetailSchema.parse(linked.structuredContent).invoiceUrl).toBe(
+      'https://drive.google.com/file/d/1x/view',
+    );
+
+    const after = TodosSchema.parse(
+      (await client.callTool({ name: 'list_todos', arguments: { homeId: home.id } }))
+        .structuredContent,
+    );
+    expect(after).toEqual({
+      componentsWithoutModel: [],
+      projectsWithoutInvoice: [],
+      projectsWithMismatchedTotals: [],
+      projectsWithBalance: [],
+      maintenanceDue: [],
+      projectsToConfirm: [],
+    });
+    await client.close();
+  });
+
+  it('logs an invoice in one call, by name, and tidies up duplicates', async () => {
+    const userId = uniqueUserId();
+    const home = await houseApi(app, await bearer(userId)).home();
+    const client = await connect(userId);
+
+    const rooms = await client.callTool({
+      name: 'add_rooms',
+      arguments: { homeId: home.id, rooms: [{ name: 'Office' }, { name: 'Main Office' }] },
+    });
+    const [office, mainOffice] = z
+      .object({ rooms: RoomSchema.array() })
+      .parse(rooms.structuredContent).rooms;
+    if (!office || !mainOffice) throw new Error('rooms not created');
+
+    const logged = await client.callTool({
+      name: 'log_project',
+      arguments: {
+        homeId: home.id,
+        title: 'Desk lamp circuit',
+        category: 'electrical',
+        completedOn: '2025-01-15',
+        roomName: 'Main Office',
+        vendorName: 'Volt Brothers Electric LLC',
+        invoiceNumber: '#77',
+        newComponents: [{ name: 'Office circuit', action: 'repaired' }],
+      },
+    });
+    const project = ProjectDetailSchema.parse(logged.structuredContent);
+    expect(project.room?.id).toBe(mainOffice.id);
+
+    const again = await client.callTool({
+      name: 'log_project',
+      arguments: {
+        homeId: home.id,
+        title: 'Same invoice',
+        category: 'electrical',
+        completedOn: '2025-01-15',
+        vendorName: 'volt brothers electric',
+        invoiceNumber: '77',
+      },
+    });
+    expect(again.isError).toBe(true);
+
+    const found = FindResultSchema.parse(
+      (
+        await client.callTool({
+          name: 'find_by_name',
+          arguments: { homeId: home.id, kind: 'room', name: 'office' },
+        })
+      ).structuredContent,
+    );
+    expect(found.matches.map((m) => m.id)).toEqual([office.id, mainOffice.id]);
+
+    const deleted = await client.callTool({
+      name: 'delete_room',
+      arguments: { homeId: home.id, id: office.id },
+    });
+    expect(deleted.isError).toBeFalsy();
+    await client.close();
   });
 
   it('reports invalid tool input as an error result', async () => {

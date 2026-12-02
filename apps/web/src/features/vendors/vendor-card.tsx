@@ -52,6 +52,28 @@ export function VendorCard({ vendor, onEdit }: { vendor: VendorSummary; onEdit?:
           ) : null}
         </ul>
       ) : null}
+      {vendor.contacts.length > 0 ? (
+        <ul aria-label="People" className="flex flex-col gap-1 border-t pt-2 text-sm">
+          {vendor.contacts.map((contact) => (
+            <li key={contact.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-medium">{contact.name}</span>
+              {contact.role ? (
+                <span className="text-muted-foreground text-xs">{contact.role}</span>
+              ) : null}
+              {contact.phone ? (
+                <a href={`tel:${contact.phone}`} className="text-link text-xs hover:underline">
+                  {contact.phone}
+                </a>
+              ) : null}
+              {contact.email ? (
+                <a href={`mailto:${contact.email}`} className="text-link text-xs hover:underline">
+                  {contact.email}
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {vendor.notes ? (
         <p className="text-muted-foreground border-t pt-2 text-sm">{vendor.notes}</p>
       ) : null}

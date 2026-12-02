@@ -8,6 +8,7 @@ import {
   History,
   House,
   LayoutDashboard,
+  ListTodo,
   LogOut,
   Menu,
   Plus,
@@ -25,6 +26,8 @@ interface AppShellProps {
   members: readonly Member[];
   user: SessionUser;
   onSignOut: () => void;
+  /** Records still missing a model number or an invoice (the To do page). */
+  todoCount?: number;
   children: ReactNode;
 }
 
@@ -34,13 +37,22 @@ const AVATAR_COLORS = ['bg-avatar-1', 'bg-avatar-2', 'bg-avatar-3', 'bg-avatar-4
  * The signed-in layout for one home: a compact navy sidebar on wide screens, a slim top bar
  * with a menu button on phones.
  */
-export function AppShell({ home, homes, members, user, onSignOut, children }: AppShellProps) {
+export function AppShell({
+  home,
+  homes,
+  members,
+  user,
+  onSignOut,
+  todoCount = 0,
+  children,
+}: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const homeId = home.id;
   const canEdit = home.role !== 'viewer';
 
   const nav = [
     { to: '/homes/$homeId', label: 'Overview', icon: LayoutDashboard, exact: true },
+    { to: '/homes/$homeId/todos', label: 'To do', icon: ListTodo },
     { to: '/homes/$homeId/timeline', label: 'Timeline', icon: History },
     { to: '/homes/$homeId/rooms', label: 'Rooms', icon: DoorOpen },
     { to: '/homes/$homeId/components', label: 'Components', icon: Boxes },
@@ -108,6 +120,12 @@ export function AppShell({ home, homes, members, user, onSignOut, children }: Ap
               >
                 <Icon aria-hidden className="group-[.active]:text-sidebar-primary size-4" />
                 {label}
+                {to === '/homes/$homeId/todos' && todoCount > 0 ? (
+                  <span className="bg-sidebar-primary text-sidebar-primary-foreground ml-auto rounded-full px-1.5 text-[11px] leading-5 font-bold">
+                    {todoCount}
+                    <span className="sr-only"> left</span>
+                  </span>
+                ) : null}
               </Link>
             ))}
           </nav>

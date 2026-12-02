@@ -5,6 +5,7 @@ import {
   type Room,
   type RoomInput,
   type RoomSummary,
+  type RoomsInput,
 } from '@app/shared';
 import { conflict, notFound } from '../../lib/http-error.ts';
 import type { RequireAccess } from '../homes/access.ts';
@@ -74,6 +75,22 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
       await requireAccess(userId, homeId, 'edit');
       await checkNameFree(homeId, input.name);
       return toRoom(await db.orm.public.Room.create({ homeId, ...input }));
+    },
+
+    /** Adds several rooms at once; refuses them all if any name is taken or repeated. */
+    async createMany(userId: string, homeId: number, input: RoomsInput): Promise<Room[]> {
+      await requireAccess(userId, homeId, 'edit');
+      const names = input.rooms.map((room) => room.name.toLowerCase());
+      const repeated = names.find((name, index) => names.indexOf(name) !== index);
+      if (repeated) throw conflict(`“${repeated}” is listed twice`);
+      for (const room of input.rooms) await checkNameFree(homeId, room.name);
+      return db.transaction(async (tx) => {
+        const created: Room[] = [];
+        for (const room of input.rooms) {
+          created.push(toRoom(await tx.orm.public.Room.create({ homeId, ...room })));
+        }
+        return created;
+      });
     },
 
     async update(userId: string, homeId: number, id: number, input: RoomInput): Promise<Room> {

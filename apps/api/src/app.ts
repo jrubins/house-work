@@ -17,6 +17,8 @@ import { healthRouter } from './features/health/health.routes.ts';
 import { createHealthService } from './features/health/health.service.ts';
 import { componentsRouter } from './features/components/components.routes.ts';
 import { createComponentsService } from './features/components/components.service.ts';
+import { findRouter } from './features/find/find.routes.ts';
+import { createFindService } from './features/find/find.service.ts';
 import { createAccess } from './features/homes/access.ts';
 import { homesRouter, invitesRouter } from './features/homes/homes.routes.ts';
 import { createHomesService } from './features/homes/homes.service.ts';
@@ -26,8 +28,12 @@ import { roomsRouter } from './features/rooms/rooms.routes.ts';
 import { createRoomsService } from './features/rooms/rooms.service.ts';
 import { summaryRouter } from './features/summary/summary.routes.ts';
 import { createSummaryService } from './features/summary/summary.service.ts';
+import { todosRouter } from './features/todos/todos.routes.ts';
+import { createTodosService } from './features/todos/todos.service.ts';
 import { vendorsRouter } from './features/vendors/vendors.routes.ts';
 import { createVendorsService } from './features/vendors/vendors.service.ts';
+import { maintenanceRouter } from './features/maintenance/maintenance.routes.ts';
+import { createMaintenanceService } from './features/maintenance/maintenance.service.ts';
 import { mcpHandlers, mcpMetadataRouter } from './features/mcp/mcp.routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts';
 
@@ -85,13 +91,18 @@ export function createApp({
   const trustedOrigins = [...new Set([new URL(config.WEB_URL).origin, ...config.CORS_ORIGINS])];
   const requireAccess = createAccess(db);
   const projects = createProjectsService(db, requireAccess);
+  const components = createComponentsService(db, requireAccess);
+  const maintenance = createMaintenanceService(db, requireAccess);
   const services = {
     homes: createHomesService(db, requireAccess, config.WEB_URL),
     rooms: createRoomsService(db, requireAccess),
     vendors: createVendorsService(db, requireAccess),
-    components: createComponentsService(db, requireAccess),
+    components,
     projects,
     summary: createSummaryService(db, projects),
+    maintenance,
+    todos: createTodosService(components, projects, maintenance),
+    find: createFindService(db, requireAccess),
   };
 
   app.disable('x-powered-by');
@@ -99,7 +110,27 @@ export function createApp({
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS }));
   app.use(express.json({ limit: '100kb' }));
-  app.use(pinoHttp({ logger }));
+  let coldStart = true;
+  app.use(
+    pinoHttp({
+      logger,
+      // One short line per request: no headers (they carry Vercel's tokens) or query strings.
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          path: req.url.split('?')[0],
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+      // Marks the first request an instance serves, to see what cold starts cost.
+      customProps: () => {
+        if (!coldStart) return {};
+        coldStart = false;
+        return { coldStart: true };
+      },
+    }),
+  );
 
   // On Vercel, keep the function alive until Sentry has sent this request's events.
   if (config.VERCEL && config.SENTRY_DSN) {
@@ -155,6 +186,9 @@ export function createApp({
   app.use('/homes/:homeId/components', componentsRouter(services.components));
   app.use('/homes/:homeId/projects', projectsRouter(services.projects));
   app.use('/homes/:homeId/summary', summaryRouter(services.summary));
+  app.use('/homes/:homeId/todos', todosRouter(services.todos));
+  app.use('/homes/:homeId/find', findRouter(services.find));
+  app.use('/homes/:homeId/maintenance', maintenanceRouter(services.maintenance));
   app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);

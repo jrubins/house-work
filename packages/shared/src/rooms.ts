@@ -26,3 +26,9 @@ export const RoomInputSchema = z.object({
 });
 export type RoomInput = z.infer<typeof RoomInputSchema>;
 export type RoomInputForm = z.input<typeof RoomInputSchema>;
+
+/** Adding several rooms at once (setting up a home). */
+export const RoomsInputSchema = z.object({
+  rooms: z.array(RoomInputSchema).min(1).max(50),
+});
+export type RoomsInput = z.infer<typeof RoomsInputSchema>;

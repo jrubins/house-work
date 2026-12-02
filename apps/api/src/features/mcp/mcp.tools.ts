@@ -110,7 +110,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        'Record work done on a home. Amounts are in cents (or a dollar string such as "1,250.00"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components; add missing ones with add_room, add_vendor and add_component.',
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, any warranty, and each line as a line item; summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component's install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user.",
       inputSchema: homeParams.extend(ProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },

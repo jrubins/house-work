@@ -86,6 +86,23 @@ jobs:
           aws s3api list-objects-v2 --bucket "$TF_STATE_BUCKET" --max-keys 1
           --endpoint-url "$AWS_ENDPOINT_URL_S3" --region auto > /dev/null
       - run: terraform init -backend-config="bucket=$TF_STATE_BUCKET"
+      # Projects first created without vercel_team_id were saved without their team, and the
+      # Vercel provider then fails every read ("Unexpected Identity Change"). Re-import them
+      # with the team once; a no-op afterwards.
+      - name: Re-import Vercel projects saved without their team
+        run: |
+          team="$(echo 'var.vercel_team_id' | terraform console | tr -d '"')"
+          [ "$team" = "null" ] && exit 0
+          terraform state pull > state.json
+          jq -r '.resources[] | select(.type == "vercel_project" and .mode == "managed")
+            | .name as $name | .instances[]
+            | select(.identity != null and .identity.team_id == null)
+            | "\($name) \(.attributes.id)"' state.json |
+          while read -r name id; do
+            terraform state rm "vercel_project.$name"
+            terraform import "vercel_project.$name" "$team/$id"
+          done
+          rm state.json
       - run: terraform apply -auto-approve
       - id: outputs
         run: echo "neon_project_id=$(terraform output -raw neon_project_id)" >> "$GITHUB_OUTPUT"

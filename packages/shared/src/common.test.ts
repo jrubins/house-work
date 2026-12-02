@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   centsToMoneyInput,
+  lineItemMoney,
   optionalDate,
   optionalInt,
   optionalMoney,
@@ -21,7 +22,16 @@ describe('parseMoneyToCents', () => {
     expect(parseMoneyToCents(input)).toBe(expected);
   });
 
-  it.each(['', 'abc', '1.234', '-5', '1.2.3'])('rejects %j', (input) => {
+  it.each([
+    ['-600.00', -60000],
+    ['-$85', -8500],
+    ['(1,234.50)', -123450],
+    ['-0', 0],
+  ])('reads the credit %s as %i cents', (input, expected) => {
+    expect(parseMoneyToCents(input)).toBe(expected);
+  });
+
+  it.each(['', 'abc', '1.234', '--5', '(5', '1.2.3'])('rejects %j', (input) => {
     expect(parseMoneyToCents(input)).toBeNaN();
   });
 });
@@ -30,6 +40,14 @@ describe('money schemas', () => {
   it('treat numbers as cents and strings as dollars', () => {
     expect(requiredMoney.parse(1999)).toBe(1999);
     expect(requiredMoney.parse('19.99')).toBe(1999);
+  });
+
+  it('keep totals at zero or more, but let a line item be a credit', () => {
+    expect(requiredMoney.safeParse('-5.00').success).toBe(false);
+    expect(optionalMoney.safeParse(-500).success).toBe(false);
+    expect(lineItemMoney.parse('(600.00)')).toBe(-60000);
+    expect(lineItemMoney.parse(-60000)).toBe(-60000);
+    expect(lineItemMoney.parse(centsToMoneyInput(-60000))).toBe(-60000);
   });
 
   it('turn an empty optional amount into null', () => {

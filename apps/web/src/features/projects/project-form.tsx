@@ -208,6 +208,9 @@ export function ProjectForm({
           {(items) => (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-medium">Line items (optional)</legend>
+              <p className="text-muted-foreground -mt-1 mb-1 text-xs">
+                A credit, rebate or discount is a negative amount, such as -600.00.
+              </p>
               {(items.state.value ?? []).map((_item, index) => (
                 <div key={index} className="grid grid-cols-[1fr_5rem_7rem_auto] items-start gap-2">
                   <form.Field name={`lineItems[${index}].description`}>

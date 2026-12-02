@@ -6,7 +6,7 @@ import {
   optionalMoney,
   optionalText,
   requiredDate,
-  requiredMoney,
+  lineItemMoney,
   requiredText,
 } from './common.ts';
 import { ComponentActionSchema } from './components.ts';
@@ -52,7 +52,8 @@ export const ProjectComponentInputSchema = z.object({
 export const LineItemInputSchema = z.object({
   description: requiredText(300, 'Describe the line item'),
   quantity: optionalText(40),
-  amountCents: requiredMoney,
+  /** Negative for a credit or discount. */
+  amountCents: lineItemMoney,
 });
 export type LineItemInput = z.infer<typeof LineItemInputSchema>;
 export type LineItemInputForm = z.input<typeof LineItemInputSchema>;

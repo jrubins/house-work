@@ -47,14 +47,25 @@ export const optionalInt = (min: number, max: number) =>
 export const optionalId = optionalInt(1, 2_147_483_647);
 
 /**
- * Parses an amount of money to whole cents: "1,234.50", "$85", "85.5" or a number of cents
- * from an API client. Returns NaN for text that isn't an amount.
+ * Parses an amount of money to whole cents: "1,234.50", "$85", "85.5". A credit is negative:
+ * "-600.00", "-$600" or "(600.00)", as invoices print it. Returns NaN for text that isn't an
+ * amount.
  */
 export function parseMoneyToCents(value: string): number {
-  const cleaned = value.trim().replace(/[$,\s]/g, '');
+  let cleaned = value.trim().replace(/[$,\s]/g, '');
+  let sign = 1;
+  const parenthesised = /^\((.*)\)$/.exec(cleaned);
+  if (parenthesised) {
+    cleaned = parenthesised[1] ?? '';
+    sign = -1;
+  } else if (cleaned.startsWith('-')) {
+    cleaned = cleaned.slice(1);
+    sign = -1;
+  }
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return Number.NaN;
   const [whole = '0', fraction = ''] = cleaned.split('.');
-  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  // `|| 0` keeps "-0" from becoming negative zero.
+  return sign * (Number(whole) * 100 + Number(fraction.padEnd(2, '0'))) || 0;
 }
 
 const MAX_CENTS = 100_000_000_00; // $100 million
@@ -69,6 +80,19 @@ const cents = z
 export const requiredMoney = z.preprocess(
   (value) => (typeof value === 'string' ? parseMoneyToCents(value) : value),
   cents,
+);
+
+/**
+ * An invoice line's amount in cents: like requiredMoney, but a credit or discount may be
+ * negative ("-600.00" or "(600.00)").
+ */
+export const lineItemMoney = z.preprocess(
+  (value) => (typeof value === 'string' ? parseMoneyToCents(value) : value),
+  z
+    .number('Enter an amount like 1,250.00 (or -250.00 for a credit)')
+    .int('Enter an amount like 1,250.00 (or -250.00 for a credit)')
+    .min(-MAX_CENTS, 'Amount is too large')
+    .max(MAX_CENTS, 'Amount is too large'),
 );
 
 /** Like requiredMoney, but empty becomes null. */

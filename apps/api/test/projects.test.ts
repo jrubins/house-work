@@ -75,6 +75,21 @@ describe('projects', () => {
     expect(await listProjects(auth, home.id)).toContainEqual(ProjectSummarySchema.parse(project));
   });
 
+  it('keeps credits on the invoice as negative line items', async () => {
+    const { house, home } = await setup();
+
+    const project = await house.project(home.id, {
+      costCents: '4,677.00',
+      lineItems: [
+        { description: 'Furnace and install', amountCents: '5,277.00' },
+        { description: 'Utility rebate', amountCents: '(600.00)' },
+      ],
+    });
+
+    expect(project.costCents).toBe(467700);
+    expect(project.lineItems.map((item) => item.amountCents)).toEqual([527700, -60000]);
+  });
+
   it('records the install date and history of replaced components', async () => {
     const { auth, house, home } = await setup();
     const heater = await house.component(home.id, {

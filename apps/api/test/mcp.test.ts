@@ -77,6 +77,7 @@ describe('MCP endpoint', () => {
         'list_maintenance',
         'add_maintenance',
         'mark_maintenance_done',
+        'replace_component_unit',
       ]),
     );
     await client.close();

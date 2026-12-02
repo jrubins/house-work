@@ -2,6 +2,7 @@ import {
   ComponentDetailSchema,
   ComponentInputSchema,
   ComponentModelInputSchema,
+  ComponentReplaceInputSchema,
   ComponentSchema,
   FindQuerySchema,
   FindResultSchema,
@@ -126,7 +127,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        'Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as "1,250.00"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like "LLC", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record what was paid (amountPaidCents, paymentMethod) when the invoice shows it, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component\'s install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn\'t logged twice, and confirm anything you couldn\'t read with the user. If the result has warnings (such as line items that don\'t add up to the total), tell the user.',
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record what was paid (amountPaidCents, paymentMethod) when the invoice shows it, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
       inputSchema: homeParams.extend(LogProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
@@ -211,6 +212,19 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
   );
 
   server.registerTool(
+    'replace_component_unit',
+    {
+      title: 'Record a replacement unit',
+      description:
+        'A new unit took a component’s place (a new furnace in the same slot) without logging a job for it: archives the current make, model, serial number and install date as a previous unit and records the new one, installed on replacedOn. Prefer log_project with action replaced when there is an invoice or job to record.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentReplaceInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.replace(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
     'list_components',
     {
       title: 'List components',
@@ -227,7 +241,8 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     'get_component',
     {
       title: 'Get a component',
-      description: 'One component with its full history of replacements, repairs and service.',
+      description:
+        'One component with its full history of replacements, repairs and service, and the previous units it replaced (each history entry has the unitId it was done on, or null for the current unit).',
       inputSchema: HomeItemParamsSchema,
       outputSchema: ComponentDetailSchema,
       annotations: { readOnlyHint: true },

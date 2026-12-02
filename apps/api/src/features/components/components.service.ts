@@ -6,10 +6,14 @@ import {
   type ComponentDetail,
   type ComponentInput,
   type ComponentModelInput,
+  type ComponentReplaceInput,
+  type ComponentUnit,
   type ComponentWork,
+  unitForWork,
 } from '@app/shared';
-import { invalidReference, notFound } from '../../lib/http-error.ts';
+import { HttpError, invalidReference, notFound } from '../../lib/http-error.ts';
 import type { RequireAccess } from '../homes/access.ts';
+import { replaceUnit } from './units.ts';
 
 type ComponentRow = {
   id: number;
@@ -96,6 +100,18 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
             .include('vendor', (vendor) => vendor.select('name')),
         )
         .all();
+      const previousUnits: ComponentUnit[] = (
+        await db.orm.public.ComponentUnit.where({ homeId, componentId: id })
+          .orderBy([(u) => u.removedOn.desc(), (u) => u.id.desc()])
+          .all()
+      ).map((unit) => ({
+        id: unit.id,
+        make: unit.make,
+        model: unit.model,
+        serialNumber: unit.serialNumber,
+        installedOn: unit.installedOn,
+        removedOn: unit.removedOn,
+      }));
       const history: ComponentWork[] = links
         .flatMap((link) =>
           link.project
@@ -108,6 +124,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
                   vendorName: link.project.vendor?.name ?? null,
                   costCents: link.project.costCents,
                   invoiceNumber: link.project.invoiceNumber,
+                  unitId: unitForWork(previousUnits, link.project.completedOn),
                 },
               ]
             : [],
@@ -115,7 +132,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         .toSorted(
           (a, b) => b.completedOn.localeCompare(a.completedOn) || b.projectId - a.projectId,
         );
-      return { ...toComponent(row), history };
+      return { ...toComponent(row), history, previousUnits };
     },
 
     async create(userId: string, homeId: number, input: ComponentInput): Promise<ComponentDetail> {
@@ -150,6 +167,30 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         model: input.model,
       });
       if (!row) throw notFound(`Component ${id} not found`);
+      return service.get(userId, homeId, id);
+    },
+
+    /**
+     * A new unit took the component's place: the current details are archived as a previous
+     * unit, and work dated before the replacement stays with it.
+     */
+    async replace(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: ComponentReplaceInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Component.where({ homeId, id }).first();
+      if (!row) throw notFound(`Component ${id} not found`);
+      if (row.installedOn !== null && row.installedOn >= input.replacedOn) {
+        throw new HttpError(
+          400,
+          'validation_error',
+          `The current unit was installed on ${row.installedOn}; a replacement must be later`,
+        );
+      }
+      await db.transaction((tx) => replaceUnit(tx, homeId, id, input));
       return service.get(userId, homeId, id);
     },
 

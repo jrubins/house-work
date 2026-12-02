@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   ComponentInputSchema,
   ComponentModelInputSchema,
+  ComponentReplaceInputSchema,
   HomeItemParamsSchema,
   HomeParamsSchema,
 } from '@app/shared';
@@ -39,6 +40,12 @@ export function componentsRouter(service: ComponentsService): Router {
     const { homeId, id } = validate(HomeItemParamsSchema, req.params);
     const input = validate(ComponentModelInputSchema, req.body);
     res.json(await service.setModel(currentUserId(req), homeId, id, input));
+  });
+
+  router.post('/:id/replace', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(ComponentReplaceInputSchema, req.body);
+    res.json(await service.replace(currentUserId(req), homeId, id, input));
   });
 
   router.delete('/:id', async (req, res) => {

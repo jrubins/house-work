@@ -16,6 +16,7 @@ model Home {
 
   members     HomeMember[]
   maintenance MaintenanceTask[]
+  componentUnits ComponentUnit[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -124,11 +125,31 @@ model Component {
   createdAt         DateTime           @default(now()) @onCreate(now())
   updatedAt         temporal.UpdatedAt
 
-  work        ProjectComponent[]
-  warranties  Warranty[]
-  maintenance MaintenanceTask[]
+  work          ProjectComponent[]
+  warranties    Warranty[]
+  maintenance   MaintenanceTask[]
+  previousUnits ComponentUnit[]
 
   @@index([homeId, name])
+}
+
+// A unit that used to fill a component's place, archived when it was replaced. Work dated
+// before removedOn belongs to it.
+model ComponentUnit {
+  id           Int       @id @default(autoincrement())
+  homeId       Int
+  home         Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId  Int
+  component    Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  make         String?
+  model        String?
+  serialNumber String?
+  installedOn  Date?
+  removedOn    Date
+  createdAt    DateTime  @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([componentId])
 }
 
 // One piece of work: a repair, replacement or upgrade, usually with one invoice.

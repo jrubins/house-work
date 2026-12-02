@@ -4,6 +4,8 @@ import { sampleComponent, sampleComponents, sampleRooms } from '@/test/sample-da
 import { ComponentForm } from './component-form';
 import { ComponentList } from './component-list';
 import { LifespanBar } from './lifespan-bar';
+import { PreviousUnits } from './previous-units';
+import { ReplaceUnitForm } from './replace-unit-form';
 
 const meta = {
   title: 'Components/ComponentList',
@@ -59,5 +61,27 @@ export const AddForm: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Add component' }));
     await expect(await canvas.findByText('Give the component a name')).toBeVisible();
     await waitFor(() => expect(canvas.getByText('At least 1')).toBeVisible());
+  },
+};
+
+export const PreviousUnitList: Story = {
+  render: () => <PreviousUnits units={sampleComponent.previousUnits} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('A.O. Smith GCV-40')).toBeVisible();
+    await expect(canvas.getByText('Jun 1, 2004 – Mar 12, 2015')).toBeVisible();
+  },
+};
+
+export const ReplaceForm: Story = {
+  render: () => (
+    <ReplaceUnitForm today="2026-12-02" onSubmit={fn(async () => {})} onCancel={fn()} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText('Replaced on')).toHaveValue('2026-12-02');
+    await userEvent.clear(canvas.getByLabelText('Replaced on'));
+    await userEvent.click(canvas.getByRole('button', { name: 'Save new unit' }));
+    await expect(await canvas.findByText('Use a date like 2024-05-31')).toBeVisible();
   },
 };

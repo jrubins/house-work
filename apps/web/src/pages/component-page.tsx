@@ -10,11 +10,15 @@ import { Button } from '@/components/ui/button';
 import { ComponentForm } from '@/features/home-components/component-form';
 import { formatAge, lifespan } from '@/features/home-components/lifespan';
 import { LifespanBar } from '@/features/home-components/lifespan-bar';
+import { PreviousUnits } from '@/features/home-components/previous-units';
 import {
   componentQueryOptions,
   useDeleteComponent,
+  useReplaceComponentUnit,
   useUpdateComponent,
 } from '@/features/home-components/queries';
+import { ReplaceUnitForm } from '@/features/home-components/replace-unit-form';
+import { unitName } from '@/features/home-components/units';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
 import { MaintenanceForm } from '@/features/maintenance/maintenance-form';
 import { MaintenanceList } from '@/features/maintenance/maintenance-list';
@@ -38,6 +42,8 @@ export function ComponentPage() {
   const deleteComponent = useDeleteComponent(home.id);
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const replaceUnit = useReplaceComponentUnit(home.id);
   const [addingMaintenance, setAddingMaintenance] = useState(false);
   const { data: maintenance } = useSuspenseQuery(maintenanceQueryOptions(home.id));
   const ownMaintenance = maintenance.filter((task) => task.component?.id === component.id);
@@ -123,7 +129,26 @@ export function ComponentPage() {
           </Button>
         </Panel>
       ) : (
-        <Panel title="Currently installed">
+        <Panel
+          title="Currently installed"
+          action={
+            editable && !replacing ? (
+              <Button variant="outline" size="sm" onClick={() => setReplacing(true)}>
+                Replace unit
+              </Button>
+            ) : null
+          }
+        >
+          {replacing ? (
+            <ReplaceUnitForm
+              today={todayIso()}
+              onSubmit={async (values) => {
+                await replaceUnit.mutateAsync({ id: component.id, input: values });
+                setReplacing(false);
+              }}
+              onCancel={() => setReplacing(false)}
+            />
+          ) : null}
           <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
             {details.map(([label, value]) => (
               <div key={label}>
@@ -198,6 +223,12 @@ export function ComponentPage() {
         )}
       </Panel>
 
+      {component.previousUnits.length > 0 ? (
+        <Panel title="Previous units">
+          <PreviousUnits units={component.previousUnits} />
+        </Panel>
+      ) : null}
+
       <Panel title="History">
         {component.history.length === 0 ? (
           <p className="text-muted-foreground text-sm">
@@ -239,6 +270,17 @@ export function ComponentPage() {
                     {work.vendorName ? ` · ${work.vendorName}` : ''}
                     {work.invoiceNumber ? ` · Invoice ${work.invoiceNumber}` : ''}
                   </p>
+                  {work.unitId !== null ? (
+                    <p className="text-muted-foreground text-xs">
+                      On the previous unit:{' '}
+                      {unitName(
+                        component.previousUnits.find((unit) => unit.id === work.unitId) ?? {
+                          make: null,
+                          model: null,
+                        },
+                      )}
+                    </p>
+                  ) : null}
                 </div>
               </li>
             ))}

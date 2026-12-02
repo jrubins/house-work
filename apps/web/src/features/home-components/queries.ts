@@ -1,4 +1,9 @@
-import { ComponentSchema, ComponentDetailSchema, type ComponentInput } from '@app/shared';
+import {
+  ComponentSchema,
+  ComponentDetailSchema,
+  type ComponentInput,
+  type ComponentReplaceInput,
+} from '@app/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api';
 
@@ -48,5 +53,17 @@ export function useDeleteComponent(homeId: number) {
     // refetching now (that page would get a 404); pages refetch as they are opened.
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['homes', homeId], refetchType: 'none' }),
+  });
+}
+
+export function useReplaceComponentUnit(homeId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: ComponentReplaceInput }) =>
+      apiRequest(`/homes/${homeId}/components/${id}/replace`, ComponentDetailSchema, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
   });
 }

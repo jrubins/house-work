@@ -1,0 +1,251 @@
+[
+  {
+    "id": "table.ComponentUnit",
+    "label": "Create table \"ComponentUnit\"",
+    "summary": "Creates table \"ComponentUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ComponentUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ComponentUnit\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentUnit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ComponentUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ComponentUnit\"",
+        "sql": "CREATE TABLE \"public\".\"ComponentUnit\" (\n  \"componentId\" int4 NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"installedOn\" date,\n  \"make\" text,\n  \"model\" text,\n  \"removedOn\" date NOT NULL,\n  \"serialNumber\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ComponentUnit\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentUnit\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ComponentUnit\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentUnit.ComponentUnit_componentId_idx_34539a70",
+    "label": "Create index \"ComponentUnit_componentId_idx_34539a70\" on \"ComponentUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentUnit_componentId_idx_34539a70",
+        "table": "ComponentUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentUnit_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentUnit_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentUnit_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentUnit_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ComponentUnit_componentId_idx_34539a70\" ON \"public\".\"ComponentUnit\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentUnit_componentId_idx_34539a70\" exists on \"ComponentUnit\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentUnit_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentUnit\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentUnit.ComponentUnit_homeId_idx_b04ce4f0",
+    "label": "Create index \"ComponentUnit_homeId_idx_b04ce4f0\" on \"ComponentUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentUnit_homeId_idx_b04ce4f0",
+        "table": "ComponentUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentUnit_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentUnit_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentUnit_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentUnit_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ComponentUnit_homeId_idx_b04ce4f0\" ON \"public\".\"ComponentUnit\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentUnit_homeId_idx_b04ce4f0\" exists on \"ComponentUnit\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentUnit_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentUnit\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentUnit.ComponentUnit_homeId_fkey",
+    "label": "Add foreign key \"ComponentUnit_homeId_fkey\" on \"ComponentUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentUnit_homeId_fkey",
+        "table": "ComponentUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentUnit_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentUnit_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentUnit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentUnit_homeId_fkey\" on \"ComponentUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentUnit_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentUnit\"\nADD CONSTRAINT \"ComponentUnit_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentUnit_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentUnit_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentUnit\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentUnit.ComponentUnit_componentId_fkey",
+    "label": "Add foreign key \"ComponentUnit_componentId_fkey\" on \"ComponentUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentUnit_componentId_fkey",
+        "table": "ComponentUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentUnit_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentUnit_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentUnit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentUnit_componentId_fkey\" on \"ComponentUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentUnit_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentUnit\"\nADD CONSTRAINT \"ComponentUnit_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentUnit_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentUnit_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentUnit\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

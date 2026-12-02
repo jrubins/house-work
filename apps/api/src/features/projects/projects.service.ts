@@ -15,6 +15,7 @@ import {
 } from '@app/shared';
 import { conflict, invalidReference, notFound } from '../../lib/http-error.ts';
 import { matchName, normalizeInvoiceNumber } from '../../lib/names.ts';
+import { type NewUnit, replaceUnit } from '../components/units.ts';
 import type { RequireAccess } from '../homes/access.ts';
 
 type Ref = { id: number; name: string } | null;
@@ -214,13 +215,13 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     homeId: number,
     named: NewComponent,
     defaults: { roomId: number | null; category: string },
-  ): Promise<number> {
+  ): Promise<{ id: number; created: boolean }> {
     const existing = await tx.orm.public.Component.where({ homeId })
       .select('id', 'name', 'roomId')
       .all();
     const matches = existing.filter((c) => matchName(named.name, c.name) === 'exact');
     const match = matches.find((c) => c.roomId === defaults.roomId) ?? matches[0];
-    if (match) return match.id;
+    if (match) return { id: match.id, created: false };
     const created = await tx.orm.public.Component.create({
       homeId,
       name: named.name,
@@ -235,7 +236,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       warrantyExpiresOn: null,
       notes: null,
     });
-    return created.id;
+    return { id: created.id, created: true };
   }
 
   /** Refuses an invoice number already logged for the same vendor (or for no vendor). */
@@ -348,8 +349,17 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           input.vendorId ??
           (input.vendorName ? await findOrCreateVendor(tx, homeId, input.vendorName) : null);
         const components = [...input.components];
+        // Existing components this job replaced, with the new unit's details if given.
+        const replaced: (Omit<NewUnit, 'replacedOn'> & { componentId: number })[] = input.components
+          .filter((c) => c.action === 'replaced')
+          .map((c) => ({
+            componentId: c.componentId,
+            make: null,
+            model: null,
+            serialNumber: null,
+          }));
         for (const named of input.newComponents ?? []) {
-          const componentId = await findOrCreateComponent(tx, homeId, named, {
+          const { id: componentId, created } = await findOrCreateComponent(tx, homeId, named, {
             roomId,
             category: named.category ?? input.category,
           });
@@ -357,8 +367,17 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
             throw invalidReference(`“${named.name}” is listed twice`);
           }
           components.push({ componentId, action: named.action });
+          if (!created && named.action === 'replaced') {
+            const { make, model, serialNumber } = named;
+            replaced.push({ componentId, make, model, serialNumber });
+          }
         }
         if (!input.allowDuplicate) await rejectDuplicate(tx, homeId, vendorId, input.invoiceNumber);
+
+        // Archive each outgoing unit, so earlier work stays with the unit it was done on.
+        for (const { componentId, ...unit } of replaced) {
+          await replaceUnit(tx, homeId, componentId, { replacedOn: input.completedOn, ...unit });
+        }
 
         // A warranty may name the component it covers (including one created just above).
         const homeComponents = input.warranties.some((w) => w.componentName)

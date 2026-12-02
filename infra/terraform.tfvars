@@ -5,6 +5,7 @@ project_name        = "house-work"       # base name for Vercel, Neon and Sentry
 github_owner        = "jrubins"          # GitHub user or organization
 github_repository   = "house-work"       # this repository's name
 sentry_organization = "jonbox"           # Sentry organization slug
+neon_org_id         = "org-dawn-boat-78015684"
 workos_client_id    = "client_CHANGE-ME" # WorkOS: Developer > API Keys
 authkit_domain      = "https://CHANGE-ME.authkit.app"
 # Optional allowlist of WorkOS user IDs. Leave it empty while household members join by

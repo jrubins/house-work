@@ -1,0 +1,147 @@
+import type { Db } from '@app/db';
+import {
+  CategorySchema,
+  ComponentActionSchema,
+  type Component,
+  type ComponentDetail,
+  type ComponentInput,
+  type ComponentWork,
+} from '@app/shared';
+import { invalidReference, notFound } from '../../lib/http-error.ts';
+import type { RequireAccess } from '../homes/access.ts';
+
+type ComponentRow = {
+  id: number;
+  name: string;
+  category: string;
+  room: { id: number; name: string } | null;
+  make: string | null;
+  model: string | null;
+  serialNumber: string | null;
+  installedOn: string | null;
+  expectedLifeYears: number | null;
+  warrantyExpiresOn: string | null;
+  notes: string | null;
+  work: { project: { completedOn: string } | null }[];
+};
+
+/** The latest of some ISO dates (they sort as text), or null. */
+const latest = (dates: string[]): string | null => dates.toSorted().at(-1) ?? null;
+
+const toComponent = (row: ComponentRow): Component => ({
+  id: row.id,
+  name: row.name,
+  category: CategorySchema.parse(row.category),
+  room: row.room,
+  make: row.make,
+  model: row.model,
+  serialNumber: row.serialNumber,
+  installedOn: row.installedOn,
+  expectedLifeYears: row.expectedLifeYears,
+  warrantyExpiresOn: row.warrantyExpiresOn,
+  notes: row.notes,
+  lastWorkOn: latest(row.work.flatMap((w) => (w.project ? [w.project.completedOn] : []))),
+});
+
+/** Components: the parts of a house that get replaced, with what's installed now. */
+export function createComponentsService(db: Db, requireAccess: RequireAccess) {
+  const componentsOf = (homeId: number) =>
+    db.orm.public.Component.where({ homeId })
+      .include('room', (room) => room.select('id', 'name'))
+      .include('work', (work) =>
+        work.select('id').include('project', (project) => project.select('completedOn')),
+      );
+
+  async function checkRoom(homeId: number, roomId: number | null): Promise<void> {
+    if (roomId === null) return;
+    const room = await db.orm.public.Room.where({ homeId, id: roomId }).first();
+    if (!room) throw invalidReference(`Room ${roomId} not found in this home`);
+  }
+
+  const fields = (input: ComponentInput) => ({
+    name: input.name,
+    category: input.category,
+    roomId: input.roomId,
+    make: input.make,
+    model: input.model,
+    serialNumber: input.serialNumber,
+    installedOn: input.installedOn,
+    expectedLifeYears: input.expectedLifeYears,
+    warrantyExpiresOn: input.warrantyExpiresOn,
+    notes: input.notes,
+  });
+
+  const service = {
+    async list(userId: string, homeId: number): Promise<Component[]> {
+      await requireAccess(userId, homeId, 'view');
+      const rows = await componentsOf(homeId)
+        .orderBy([(c) => c.name.asc(), (c) => c.id.asc()])
+        .limit(2000)
+        .all();
+      return rows.map(toComponent);
+    },
+
+    async get(userId: string, homeId: number, id: number): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'view');
+      const row = await componentsOf(homeId).where({ id }).first();
+      if (!row) throw notFound(`Component ${id} not found`);
+      const links = await db.orm.public.ProjectComponent.where({ componentId: id })
+        .include('project', (project) =>
+          project
+            .select('id', 'title', 'completedOn', 'costCents', 'invoiceNumber')
+            .include('vendor', (vendor) => vendor.select('name')),
+        )
+        .all();
+      const history: ComponentWork[] = links
+        .flatMap((link) =>
+          link.project
+            ? [
+                {
+                  projectId: link.project.id,
+                  title: link.project.title,
+                  completedOn: link.project.completedOn,
+                  action: ComponentActionSchema.parse(link.action),
+                  vendorName: link.project.vendor?.name ?? null,
+                  costCents: link.project.costCents,
+                  invoiceNumber: link.project.invoiceNumber,
+                },
+              ]
+            : [],
+        )
+        .toSorted(
+          (a, b) => b.completedOn.localeCompare(a.completedOn) || b.projectId - a.projectId,
+        );
+      return { ...toComponent(row), history };
+    },
+
+    async create(userId: string, homeId: number, input: ComponentInput): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      await checkRoom(homeId, input.roomId);
+      const row = await db.orm.public.Component.create({ homeId, ...fields(input) });
+      return service.get(userId, homeId, row.id);
+    },
+
+    async update(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: ComponentInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      await checkRoom(homeId, input.roomId);
+      const row = await db.orm.public.Component.where({ homeId, id }).update(fields(input));
+      if (!row) throw notFound(`Component ${id} not found`);
+      return service.get(userId, homeId, id);
+    },
+
+    /** Deletes the component; the projects that touched it stay. */
+    async remove(userId: string, homeId: number, id: number): Promise<void> {
+      await requireAccess(userId, homeId, 'edit');
+      const deleted = await db.orm.public.Component.where({ homeId, id }).delete();
+      if (!deleted) throw notFound(`Component ${id} not found`);
+    },
+  };
+  return service;
+}
+
+export type ComponentsService = ReturnType<typeof createComponentsService>;

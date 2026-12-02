@@ -58,3 +58,9 @@ export function uniqueUserId(): string {
 export async function bearer(userId: string): Promise<string> {
   return `Bearer ${await signTestToken(TEST_SECRET, userId)}`;
 }
+
+/** A fresh user and their `Authorization` header. */
+export async function asNewUser(): Promise<{ userId: string; auth: string }> {
+  const userId = uniqueUserId();
+  return { userId, auth: await bearer(userId) };
+}

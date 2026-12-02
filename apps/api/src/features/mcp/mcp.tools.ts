@@ -1,63 +1,203 @@
-import { CreateItemSchema, ItemIdParamsSchema, ItemSchema } from '@app/shared';
+import {
+  ComponentDetailSchema,
+  ComponentInputSchema,
+  ComponentSchema,
+  HomeItemParamsSchema,
+  HomeParamsSchema,
+  HomeSchema,
+  HomeSummarySchema,
+  ProjectDetailSchema,
+  ProjectInputSchema,
+  ProjectListQuerySchema,
+  ProjectSummarySchema,
+  RoomInputSchema,
+  RoomSchema,
+  RoomSummarySchema,
+  VendorInputSchema,
+  VendorSchema,
+  VendorSummarySchema,
+} from '@app/shared';
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import type { ItemsService } from '../items/items.service.ts';
+import type { ComponentsService } from '../components/components.service.ts';
+import type { HomesService } from '../homes/homes.service.ts';
+import type { ProjectsService } from '../projects/projects.service.ts';
+import type { RoomsService } from '../rooms/rooms.service.ts';
+import type { SummaryService } from '../summary/summary.service.ts';
+import type { VendorsService } from '../vendors/vendors.service.ts';
 
 export interface McpServices {
-  items: ItemsService;
+  homes: HomesService;
+  rooms: RoomsService;
+  vendors: VendorsService;
+  components: ComponentsService;
+  projects: ProjectsService;
+  summary: SummaryService;
 }
+
+/** A tool result carrying structured output (and the same as text, for older clients). */
+function result<T extends Record<string, unknown>>(output: T) {
+  return {
+    content: [{ type: 'text' as const, text: JSON.stringify(output) }],
+    structuredContent: output,
+  };
+}
+
+const HOME_ID = 'The home’s id, from list_homes.';
 
 /**
  * The tools an MCP client (e.g. Claude) can call, all acting as `userId`. A fresh server is
  * built per request (stateless Streamable HTTP), so the user is fixed for its lifetime.
- * Tool inputs reuse the shared Zod schemas, exactly like the REST API.
+ * Tool inputs reuse the shared Zod schemas, exactly like the REST API, and the services check
+ * the user's access to each home just as they do for the web app.
  */
 export function createMcpServer(services: McpServices, userId: string): McpServer {
-  const server = new McpServer({ name: 'app', version: '1.0.0' });
+  const server = new McpServer({ name: 'house-work', version: '1.0.0' });
+  const homeParams = HomeParamsSchema.describe(HOME_ID);
 
   server.registerTool(
-    'list_items',
+    'list_homes',
     {
-      title: 'List items',
-      description: "List the signed-in user's items, newest first.",
-      outputSchema: z.object({ items: ItemSchema.array() }),
+      title: 'List homes',
+      description: 'List the homes the user belongs to, with their role in each. Start here.',
+      outputSchema: z.object({ homes: HomeSchema.array() }),
       annotations: { readOnlyHint: true },
     },
-    async () => {
-      const output = { items: await services.items.list(userId) };
-      return {
-        content: [{ type: 'text', text: JSON.stringify(output) }],
-        structuredContent: output,
-      };
-    },
+    async () => result({ homes: await services.homes.list(userId) }),
   );
 
   server.registerTool(
-    'add_item',
+    'get_home_summary',
     {
-      title: 'Add item',
-      description: 'Add an item for the signed-in user.',
-      inputSchema: CreateItemSchema,
-      outputSchema: ItemSchema,
+      title: 'Home summary',
+      description:
+        'Totals for a home: money spent, spending per year, recent work, components nearing the end of their expected life and warranties ending within a year.',
+      inputSchema: homeParams,
+      outputSchema: HomeSummarySchema,
+      annotations: { readOnlyHint: true },
     },
-    async (input) => {
-      const item = await services.items.create(userId, input);
-      return { content: [{ type: 'text', text: JSON.stringify(item) }], structuredContent: item };
-    },
+    async ({ homeId }) => result(await services.summary.get(userId, homeId)),
   );
 
   server.registerTool(
-    'delete_item',
+    'list_projects',
     {
-      title: 'Delete item',
-      description: 'Delete one of the signed-in user’s items by id.',
-      inputSchema: ItemIdParamsSchema,
-      annotations: { destructiveHint: true },
+      title: 'List work done',
+      description:
+        'The timeline of work done on a home (repairs, replacements, upgrades), newest first. Optionally filter by category, room, vendor or component.',
+      inputSchema: homeParams.extend(ProjectListQuerySchema.shape),
+      outputSchema: z.object({ projects: ProjectSummarySchema.array() }),
+      annotations: { readOnlyHint: true },
     },
-    async ({ id }) => {
-      await services.items.remove(userId, id);
-      return { content: [{ type: 'text', text: `Deleted item ${id}` }] };
+    async ({ homeId, ...query }) =>
+      result({ projects: await services.projects.list(userId, homeId, query) }),
+  );
+
+  server.registerTool(
+    'get_project',
+    {
+      title: 'Get a project',
+      description: 'One project with its notes and invoice line items.',
+      inputSchema: HomeItemParamsSchema,
+      outputSchema: ProjectDetailSchema,
+      annotations: { readOnlyHint: true },
     },
+    async ({ homeId, id }) => result(await services.projects.get(userId, homeId, id)),
+  );
+
+  server.registerTool(
+    'log_project',
+    {
+      title: 'Log work',
+      description:
+        'Record work done on a home. Amounts are in cents (or a dollar string such as "1,250.00"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components; add missing ones with add_room, add_vendor and add_component.',
+      inputSchema: homeParams.extend(ProjectInputSchema.shape),
+      outputSchema: ProjectDetailSchema,
+    },
+    async ({ homeId, ...input }) =>
+      result(await services.projects.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'list_components',
+    {
+      title: 'List components',
+      description:
+        'The components of a home (water heater, roof, furnace…) with what is installed now and when it was last worked on.',
+      inputSchema: homeParams,
+      outputSchema: z.object({ components: ComponentSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ components: await services.components.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'get_component',
+    {
+      title: 'Get a component',
+      description: 'One component with its full history of replacements, repairs and service.',
+      inputSchema: HomeItemParamsSchema,
+      outputSchema: ComponentDetailSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, id }) => result(await services.components.get(userId, homeId, id)),
+  );
+
+  server.registerTool(
+    'add_component',
+    {
+      title: 'Add a component',
+      description: 'Add a component to track, such as "Water heater" or "Roof".',
+      inputSchema: homeParams.extend(ComponentInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+    },
+    async ({ homeId, ...input }) => result(await services.components.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'list_rooms',
+    {
+      title: 'List rooms',
+      description: 'The rooms of a home with their spending and components.',
+      inputSchema: homeParams,
+      outputSchema: z.object({ rooms: RoomSummarySchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ rooms: await services.rooms.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'add_room',
+    {
+      title: 'Add a room',
+      description: 'Add a room, such as "Kitchen", "Basement" or "Outside".',
+      inputSchema: homeParams.extend(RoomInputSchema.shape),
+      outputSchema: RoomSchema,
+    },
+    async ({ homeId, ...input }) => result(await services.rooms.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'list_vendors',
+    {
+      title: 'List vendors',
+      description: 'The vendors who have worked on a home, with how often and how much.',
+      inputSchema: homeParams,
+      outputSchema: z.object({ vendors: VendorSummarySchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ vendors: await services.vendors.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'add_vendor',
+    {
+      title: 'Add a vendor',
+      description: 'Add a vendor (a company or person who does work on the home).',
+      inputSchema: homeParams.extend(VendorInputSchema.shape),
+      outputSchema: VendorSchema,
+    },
+    async ({ homeId, ...input }) => result(await services.vendors.create(userId, homeId, input)),
   );
 
   return server;

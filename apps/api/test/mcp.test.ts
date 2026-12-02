@@ -1,7 +1,13 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { ApiErrorSchema, ItemSchema } from '@app/shared';
+import {
+  ApiErrorSchema,
+  ComponentDetailSchema,
+  HomeSchema,
+  ProjectDetailSchema,
+  ProjectSummarySchema,
+} from '@app/shared';
 import express from 'express';
 import { pino } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -11,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { mcpMetadataRouter } from '../src/features/mcp/mcp.routes.ts';
 import { errorHandler } from '../src/middleware/error-handler.ts';
 import { bearer, createTestApp, unique, uniqueUserId } from './helpers.ts';
+import { houseApi } from './house.ts';
 
 const AUTHKIT = 'https://example.authkit.app';
 const { app, db } = createTestApp({ AUTHKIT_DOMAIN: AUTHKIT });
@@ -43,24 +50,63 @@ describe('MCP endpoint', () => {
     const client = await connect(uniqueUserId());
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name)).toEqual(
-      expect.arrayContaining(['list_items', 'add_item', 'delete_item']),
+      expect.arrayContaining([
+        'list_homes',
+        'get_home_summary',
+        'list_projects',
+        'log_project',
+        'list_components',
+        'add_component',
+        'list_rooms',
+        'list_vendors',
+      ]),
     );
     await client.close();
   });
 
-  it("acts as the signed-in user, on that user's data only", async () => {
-    const alice = await connect(uniqueUserId());
+  it("acts as the signed-in user, on that user's homes only", async () => {
+    const aliceId = uniqueUserId();
+    const home = await houseApi(app, await bearer(aliceId)).home(unique('Linden Lane'));
+    const alice = await connect(aliceId);
     const bob = await connect(uniqueUserId());
-    const name = unique('Squat');
 
-    const added = await alice.callTool({ name: 'add_item', arguments: { name } });
-    const item = ItemSchema.parse(added.structuredContent);
+    const HomeList = z.object({ homes: HomeSchema.array() });
+    const homes = await alice.callTool({ name: 'list_homes', arguments: {} });
+    expect(HomeList.parse(homes.structuredContent).homes).toContainEqual(home);
 
-    const ItemList = z.object({ items: ItemSchema.array() });
-    const aliceList = await alice.callTool({ name: 'list_items', arguments: {} });
-    expect(ItemList.parse(aliceList.structuredContent).items).toContainEqual(item);
-    const bobList = await bob.callTool({ name: 'list_items', arguments: {} });
-    expect(ItemList.parse(bobList.structuredContent).items.map((i) => i.id)).not.toContain(item.id);
+    const heater = ComponentDetailSchema.parse(
+      (
+        await alice.callTool({
+          name: 'add_component',
+          arguments: { homeId: home.id, name: 'Water heater', category: 'plumbing' },
+        })
+      ).structuredContent,
+    );
+    const logged = await alice.callTool({
+      name: 'log_project',
+      arguments: {
+        homeId: home.id,
+        title: 'Anode rod replaced',
+        category: 'plumbing',
+        completedOn: '2025-02-01',
+        costCents: '285.00',
+        components: [{ componentId: heater.id, action: 'serviced' }],
+      },
+    });
+    const project = ProjectDetailSchema.parse(logged.structuredContent);
+    expect(project).toMatchObject({ costCents: 28500, components: [{ id: heater.id }] });
+
+    const ProjectList = z.object({ projects: ProjectSummarySchema.array() });
+    const timeline = await alice.callTool({ name: 'list_projects', arguments: { homeId: home.id } });
+    expect(ProjectList.parse(timeline.structuredContent).projects.map((p) => p.id)).toContain(
+      project.id,
+    );
+
+    // Bob doesn't belong to Alice's home: it doesn't exist for him.
+    const bobHomes = await bob.callTool({ name: 'list_homes', arguments: {} });
+    expect(HomeList.parse(bobHomes.structuredContent).homes.map((h) => h.id)).not.toContain(home.id);
+    const denied = await bob.callTool({ name: 'list_projects', arguments: { homeId: home.id } });
+    expect(denied.isError).toBe(true);
 
     await alice.close();
     await bob.close();
@@ -68,7 +114,7 @@ describe('MCP endpoint', () => {
 
   it('reports invalid tool input as an error result', async () => {
     const client = await connect(uniqueUserId());
-    const result = await client.callTool({ name: 'add_item', arguments: { name: '' } });
+    const result = await client.callTool({ name: 'add_room', arguments: { homeId: 1, name: '' } });
     expect(result.isError).toBe(true);
     await client.close();
   });

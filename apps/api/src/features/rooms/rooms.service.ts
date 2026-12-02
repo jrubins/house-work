@@ -1,0 +1,96 @@
+import type { Db } from '@app/db';
+import {
+  CategorySchema,
+  type Category,
+  type Room,
+  type RoomInput,
+  type RoomSummary,
+} from '@app/shared';
+import { conflict, notFound } from '../../lib/http-error.ts';
+import type { RequireAccess } from '../homes/access.ts';
+
+const toRoom = (row: { id: number; name: string; floor: string | null }): Room => ({
+  id: row.id,
+  name: row.name,
+  floor: row.floor,
+});
+
+/** Rooms: where in the house work happened and components live. */
+export function createRoomsService(db: Db, requireAccess: RequireAccess) {
+  async function checkNameFree(homeId: number, name: string, exceptId?: number): Promise<void> {
+    const same = await db.orm.public.Room.where({ homeId })
+      .where((r) => r.name.ilike(name.replace(/[\\%_]/g, '\\$&')))
+      .select('id')
+      .all();
+    if (same.some((room) => room.id !== exceptId)) {
+      throw conflict(`There's already a room called “${name}”`);
+    }
+  }
+
+  return {
+    /** Every room with its spending, components and latest work, sorted by name. */
+    async list(userId: string, homeId: number): Promise<RoomSummary[]> {
+      await requireAccess(userId, homeId, 'view');
+      const [rooms, projects, components] = await Promise.all([
+        db.orm.public.Room.where({ homeId })
+          .orderBy([(r) => r.name.asc(), (r) => r.id.asc()])
+          .limit(500)
+          .all(),
+        db.orm.public.Project.where({ homeId })
+          .where((p) => p.roomId.isNotNull())
+          .select('roomId', 'category', 'costCents', 'completedOn')
+          .all(),
+        db.orm.public.Component.where({ homeId })
+          .where((c) => c.roomId.isNotNull())
+          .select('roomId', 'name')
+          .orderBy([(c) => c.name.asc(), (c) => c.id.asc()])
+          .all(),
+      ]);
+      return rooms.map((room) => {
+        const work = projects.filter((p) => p.roomId === room.id);
+        const byCategory = new Map<Category, number>();
+        for (const p of work) {
+          const category = CategorySchema.parse(p.category);
+          byCategory.set(category, (byCategory.get(category) ?? 0) + (p.costCents ?? 0));
+        }
+        return {
+          ...toRoom(room),
+          projectCount: work.length,
+          totalCents: work.reduce((sum, p) => sum + (p.costCents ?? 0), 0),
+          lastWorkOn:
+            work
+              .map((p) => p.completedOn)
+              .toSorted()
+              .at(-1) ?? null,
+          spendByCategory: [...byCategory]
+            .map(([category, costCents]) => ({ category, costCents }))
+            .toSorted((a, b) => b.costCents - a.costCents),
+          componentNames: components.filter((c) => c.roomId === room.id).map((c) => c.name),
+        };
+      });
+    },
+
+    async create(userId: string, homeId: number, input: RoomInput): Promise<Room> {
+      await requireAccess(userId, homeId, 'edit');
+      await checkNameFree(homeId, input.name);
+      return toRoom(await db.orm.public.Room.create({ homeId, ...input }));
+    },
+
+    async update(userId: string, homeId: number, id: number, input: RoomInput): Promise<Room> {
+      await requireAccess(userId, homeId, 'edit');
+      await checkNameFree(homeId, input.name, id);
+      const row = await db.orm.public.Room.where({ homeId, id }).update(input);
+      if (!row) throw notFound(`Room ${id} not found`);
+      return toRoom(row);
+    },
+
+    /** Deletes the room; its projects and components stay, without a room. */
+    async remove(userId: string, homeId: number, id: number): Promise<void> {
+      await requireAccess(userId, homeId, 'edit');
+      const deleted = await db.orm.public.Room.where({ homeId, id }).delete();
+      if (!deleted) throw notFound(`Room ${id} not found`);
+    },
+  };
+}
+
+export type RoomsService = ReturnType<typeof createRoomsService>;

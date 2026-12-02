@@ -1,4 +1,10 @@
-import { COMPONENT_ACTION_LABELS, LINE_ITEM_KIND_LABELS, type ProjectDetail } from '@app/shared';
+import {
+  COMPONENT_ACTION_LABELS,
+  LINE_ITEM_KIND_LABELS,
+  PAYMENT_METHOD_LABELS,
+  WARRANTY_KIND_LABELS,
+  type ProjectDetail,
+} from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ExternalLink, FileX, TriangleAlert } from 'lucide-react';
@@ -9,7 +15,7 @@ import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
 import { projectQueryOptions, useDeleteProject } from '@/features/projects/queries';
-import { formatDate, formatMoney, formatWorkDate } from '@/lib/format';
+import { formatDate, formatMoney, formatWorkDate, plural } from '@/lib/format';
 
 const route = getRouteApi('/homes/$homeId/projects/$projectId/');
 
@@ -93,16 +99,25 @@ export function ProjectPage() {
               </div>
               <div>
                 <dt className="text-muted-foreground">Warranty</dt>
-                <dd className="font-medium">{project.warranty ?? '—'}</dd>
+                <dd className="font-medium">
+                  {project.warranty ??
+                    (project.warranties.length > 0
+                      ? plural(project.warranties.length, 'warranty', 'warranties')
+                      : '—')}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Total</dt>
                 <dd className="font-heading text-xl font-semibold tabular-nums">
                   {formatMoney(project.costCents)}
                 </dd>
+                {project.costEstimated ? (
+                  <dd className="text-muted-foreground text-xs">Estimated</dd>
+                ) : null}
               </div>
             </dl>
             <InvoiceStatus homeId={home.id} project={project} />
+            <PaymentStatus project={project} />
             {project.warnings.map((warning) => (
               <p
                 key={warning}
@@ -170,28 +185,63 @@ export function ProjectPage() {
           ) : null}
         </div>
 
-        <Panel title="Components">
-          {project.components.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No components recorded for this work.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {project.components.map((component) => (
-                <li key={component.id} className="flex items-center justify-between gap-2 text-sm">
-                  <Link
-                    to="/homes/$homeId/components/$componentId"
-                    params={{ homeId: home.id, componentId: component.id }}
-                    className="text-link font-medium hover:underline"
+        <div className="flex flex-col gap-6">
+          <Panel title="Components">
+            {project.components.length === 0 ? (
+              <p className="text-muted-foreground text-sm">No components recorded for this work.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {project.components.map((component) => (
+                  <li
+                    key={component.id}
+                    className="flex items-center justify-between gap-2 text-sm"
                   >
-                    {component.name}
-                  </Link>
-                  <span className="text-muted-foreground">
-                    {COMPONENT_ACTION_LABELS[component.action]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+                    <Link
+                      to="/homes/$homeId/components/$componentId"
+                      params={{ homeId: home.id, componentId: component.id }}
+                      className="text-link font-medium hover:underline"
+                    >
+                      {component.name}
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {COMPONENT_ACTION_LABELS[component.action]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+          <Panel title="Warranties">
+            {project.warranties.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                {project.warranty ?? 'No warranties recorded.'}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-3 text-sm">
+                {project.warranties.map((w) => (
+                  <li key={w.id} className="flex flex-col">
+                    <span className="flex justify-between gap-2">
+                      <span className="font-medium">
+                        {WARRANTY_KIND_LABELS[w.kind]}
+                        {w.component ? ` · ${w.component.name}` : ''}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {w.lifetime
+                          ? 'Lifetime'
+                          : w.expiresOn
+                            ? `to ${formatDate(w.expiresOn)}`
+                            : ''}
+                      </span>
+                    </span>
+                    {w.note ? (
+                      <span className="text-muted-foreground text-xs">{w.note}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
       </div>
     </>
   );
@@ -230,6 +280,28 @@ function InvoiceStatus({ homeId, project }: { homeId: number; project: ProjectDe
       >
         Add its link
       </Link>
+    </p>
+  );
+}
+
+/** What was paid, how, and any balance still owed. */
+function PaymentStatus({ project }: { project: ProjectDetail }) {
+  const method = project.paymentMethod ? PAYMENT_METHOD_LABELS[project.paymentMethod] : null;
+  if (project.amountPaidCents === null && !method) return null;
+  const balance =
+    project.amountPaidCents !== null && project.costCents !== null
+      ? project.costCents - project.amountPaidCents
+      : 0;
+  return (
+    <p className="text-muted-foreground text-sm">
+      {project.amountPaidCents !== null ? `Paid ${formatMoney(project.amountPaidCents)}` : 'Paid'}
+      {method ? ` by ${method.toLowerCase()}` : ''}
+      {balance > 0 ? (
+        <span className="text-worn-foreground font-medium">
+          {' '}
+          · {formatMoney(balance)} still owed
+        </span>
+      ) : null}
     </p>
   );
 }

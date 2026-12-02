@@ -39,6 +39,14 @@
     "Vendor": {
       "model": "Vendor",
       "namespace": "public"
+    },
+    "VendorContact": {
+      "model": "VendorContact",
+      "namespace": "public"
+    },
+    "Warranty": {
+      "model": "Warranty",
+      "namespace": "public"
     }
   },
   "domain": {
@@ -189,6 +197,21 @@
                 },
                 "to": {
                   "model": "Room",
+                  "namespace": "public"
+                }
+              },
+              "warranties": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "Warranty",
                   "namespace": "public"
                 }
               },
@@ -671,6 +694,13 @@
           },
           "Project": {
             "fields": {
+              "amountPaidCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "category": {
                 "nullable": false,
                 "type": {
@@ -689,6 +719,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "costEstimated": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
               },
@@ -759,6 +796,13 @@
                 }
               },
               "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paymentMethod": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -882,10 +926,28 @@
                   "model": "Vendor",
                   "namespace": "public"
                 }
+              },
+              "warranties": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "projectId"
+                  ]
+                },
+                "to": {
+                  "model": "Warranty",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
+                "amountPaidCents": {
+                  "column": "amountPaidCents"
+                },
                 "category": {
                   "column": "category"
                 },
@@ -894,6 +956,9 @@
                 },
                 "costCents": {
                   "column": "costCents"
+                },
+                "costEstimated": {
+                  "column": "costEstimated"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -924,6 +989,9 @@
                 },
                 "notes": {
                   "column": "notes"
+                },
+                "paymentMethod": {
+                  "column": "paymentMethod"
                 },
                 "roomId": {
                   "column": "roomId"
@@ -1301,6 +1369,21 @@
               }
             },
             "relations": {
+              "contacts": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "vendorId"
+                  ]
+                },
+                "to": {
+                  "model": "VendorContact",
+                  "namespace": "public"
+                }
+              },
               "home": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1362,6 +1445,238 @@
               },
               "namespaceId": "public",
               "table": "Vendor"
+            }
+          },
+          "VendorContact": {
+            "fields": {
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "role": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "vendorId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "vendor": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "vendorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Vendor",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "phone": {
+                  "column": "phone"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "role": {
+                  "column": "role"
+                },
+                "vendorId": {
+                  "column": "vendorId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "VendorContact"
+            }
+          },
+          "Warranty": {
+            "fields": {
+              "componentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "expiresOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lifetime": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "projectId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "project": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "projectId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Project",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "componentId": {
+                  "column": "componentId"
+                },
+                "expiresOn": {
+                  "column": "expiresOn"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "lifetime": {
+                  "column": "lifetime"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "projectId": {
+                  "column": "projectId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Warranty"
             }
           }
         }
@@ -1829,6 +2144,11 @@
             },
             "Project": {
               "columns": {
+                "amountPaidCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "category": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1843,6 +2163,15 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": true
+                },
+                "costEstimated": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -1909,6 +2238,11 @@
                   "nullable": false
                 },
                 "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "paymentMethod": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -2425,6 +2759,228 @@
                   ]
                 }
               ]
+            },
+            "VendorContact": {
+              "columns": {
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "role": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "vendorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "VendorContact_vendorId_idx_95bbe6fd"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "vendorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "VendorContact"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Vendor"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "vendorId"
+                  ],
+                  "name": "VendorContact_vendorId_idx_95bbe6fd",
+                  "prefix": "VendorContact_vendorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "vendorId",
+                    "position"
+                  ],
+                  "name": "VendorContact_vendorId_position_idx_16843577",
+                  "prefix": "VendorContact_vendorId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Warranty": {
+              "columns": {
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "expiresOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lifetime": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "projectId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Warranty_projectId_idx_a96e4d92"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "projectId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Warranty"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Project"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Warranty_componentId_idx_34539a70"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Warranty"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "Warranty_componentId_idx_34539a70",
+                  "prefix": "Warranty_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "projectId"
+                  ],
+                  "name": "Warranty_projectId_idx_a96e4d92",
+                  "prefix": "Warranty_projectId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "projectId",
+                    "position"
+                  ],
+                  "name": "Warranty_projectId_position_idx_8e0c4225",
+                  "prefix": "Warranty_projectId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             }
           }
         },
@@ -2432,7 +2988,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2fb1563ad5d6f4152c00c8e00f430742a38160d01187aa3b1bcfca29ed39b3ad"
+    "storageHash": "6827346b9858d2bdde14e17de61f984dafedca282e23756c83f8eb87b0a31572"
   },
   "execution": {
     "executionHash": "2cf2ea28f1c29a45dbaf863c9905afaa7d5ca9dbe9adce79fbc4cdcd4ef62f0c",

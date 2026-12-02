@@ -36,7 +36,14 @@ export function ProjectFormContainer({
       onCancel={onCancel}
       onCreateRoom={(name) => createRoom.mutateAsync({ name, floor: null })}
       onCreateVendor={(name) =>
-        createVendor.mutateAsync({ name, phone: null, email: null, website: null, notes: null })
+        createVendor.mutateAsync({
+          name,
+          phone: null,
+          email: null,
+          website: null,
+          notes: null,
+          contacts: [],
+        })
       }
       onCreateComponent={(input) =>
         createComponent.mutateAsync({

@@ -30,12 +30,14 @@ export const HomeSummarySchema = z.object({
       percentUsed: z.number().int(),
     }),
   ),
-  /** Component warranties that end within the next year, soonest first. */
+  /** Warranties (of components and of jobs) that end within the next year, soonest first. */
   warrantiesEndingSoon: z.array(
     z.object({
-      componentId: z.number().int(),
+      /** What it covers: the component, or the job with the kind of warranty. */
       name: z.string(),
-      warrantyExpiresOn: z.iso.date(),
+      expiresOn: z.iso.date(),
+      componentId: z.number().int().nullable(),
+      projectId: z.number().int().nullable(),
     }),
   ),
 });

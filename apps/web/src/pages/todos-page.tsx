@@ -24,6 +24,7 @@ export function TodosPage() {
     componentsWithoutModel: components,
     projectsWithoutInvoice: projects,
     projectsWithMismatchedTotals: mismatched,
+    projectsWithBalance: balances,
   } = todos;
 
   return (
@@ -98,6 +99,47 @@ export function TodosPage() {
                       aria-label={`Fix ${project.title}`}
                     >
                       Fix
+                    </Link>
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {balances.length > 0 ? (
+        <Panel title={`Balances owed (${balances.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Jobs paid in part. When the rest is paid, update the amount paid on the job.
+          </p>
+          <ul className="divide-y">
+            {balances.map(({ project, balanceCents }) => (
+              <li key={project.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to="/homes/$homeId/projects/$projectId"
+                    params={{ homeId: home.id, projectId: project.id }}
+                    className="truncate font-semibold hover:underline"
+                  >
+                    {project.title}
+                  </Link>
+                  <span className="text-muted-foreground text-xs">
+                    {formatDate(project.completedOn)}
+                    {project.vendor ? ` · ${project.vendor.name}` : ''}
+                  </span>
+                </span>
+                <span className="text-sm tabular-nums">
+                  {formatMoney(balanceCents)} of {formatMoney(project.costCents)} owed
+                </span>
+                {editable ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link
+                      to="/homes/$homeId/projects/$projectId/edit"
+                      params={{ homeId: home.id, projectId: project.id }}
+                      aria-label={`Update payment for ${project.title}`}
+                    >
+                      Update
                     </Link>
                   </Button>
                 ) : null}

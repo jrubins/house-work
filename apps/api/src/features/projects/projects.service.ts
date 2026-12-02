@@ -4,6 +4,8 @@ import {
   CategorySchema,
   ComponentActionSchema,
   LineItemKindSchema,
+  PaymentMethodSchema,
+  WarrantyKindSchema,
   type ProjectDetail,
   type ProjectInvoiceInput,
   type LogProjectInput,
@@ -25,6 +27,9 @@ type ProjectRow = {
   dateApproximate: boolean;
   invoiceDate: string | null;
   costCents: number | null;
+  costEstimated: boolean;
+  amountPaidCents: number | null;
+  paymentMethod: string | null;
   invoiceNumber: string | null;
   invoiceUrl: string | null;
   noInvoice: boolean;
@@ -42,6 +47,9 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
   dateApproximate: row.dateApproximate,
   invoiceDate: row.invoiceDate,
   costCents: row.costCents,
+  costEstimated: row.costEstimated,
+  amountPaidCents: row.amountPaidCents,
+  paymentMethod: row.paymentMethod === null ? null : PaymentMethodSchema.parse(row.paymentMethod),
   invoiceNumber: row.invoiceNumber,
   invoiceUrl: row.invoiceUrl,
   noInvoice: row.noInvoice,
@@ -95,7 +103,10 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       const vendor = await db.orm.public.Vendor.where({ homeId, id: input.vendorId }).first();
       if (!vendor) throw invalidReference(`Vendor ${input.vendorId} not found in this home`);
     }
-    const ids = input.components.map((c) => c.componentId);
+    const ids = [
+      ...input.components.map((c) => c.componentId),
+      ...input.warranties.flatMap((w) => (w.componentId === null ? [] : [w.componentId])),
+    ];
     if (ids.length > 0) {
       const found = await db.orm.public.Component.where({ homeId })
         .where((c) => c.id.in(ids))
@@ -110,7 +121,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
 
   type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
-  /** Writes a project's components and line items, and moves install dates forward. */
+  /** Writes a project's components, line items and warranties, and moves install dates forward. */
   async function writeChildren(tx: Tx, projectId: number, input: ProjectInput): Promise<void> {
     for (const link of input.components) {
       await tx.orm.public.ProjectComponent.create({
@@ -135,6 +146,17 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         amountCents: item.amountCents,
       });
     }
+    for (const [position, warranty] of input.warranties.entries()) {
+      await tx.orm.public.Warranty.create({
+        projectId,
+        componentId: warranty.componentId,
+        position,
+        kind: warranty.kind,
+        expiresOn: warranty.expiresOn,
+        lifetime: warranty.lifetime,
+        note: warranty.note,
+      });
+    }
   }
 
   const fields = (input: ProjectInput) => ({
@@ -146,6 +168,9 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     roomId: input.roomId,
     vendorId: input.vendorId,
     costCents: input.costCents,
+    costEstimated: input.costEstimated,
+    amountPaidCents: input.amountPaidCents,
+    paymentMethod: input.paymentMethod,
     invoiceNumber: input.invoiceNumber,
     // A link means there is an invoice, whatever the checkbox says.
     invoiceUrl: input.invoiceUrl,
@@ -275,6 +300,11 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         .include('lineItems', (items) =>
           items.orderBy([(item) => item.position.asc(), (item) => item.id.asc()]),
         )
+        .include('warranties', (warranties) =>
+          warranties
+            .include('component', (component) => component.select('id', 'name'))
+            .orderBy([(w) => w.position.asc(), (w) => w.id.asc()]),
+        )
         .first();
       if (!row) throw notFound(`Project ${id} not found`);
       const lineItems = row.lineItems.map((item) => ({
@@ -288,6 +318,14 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         ...toSummary(row),
         notes: row.notes,
         lineItems,
+        warranties: row.warranties.map((w) => ({
+          id: w.id,
+          kind: WarrantyKindSchema.parse(w.kind),
+          expiresOn: w.expiresOn,
+          lifetime: w.lifetime,
+          note: w.note,
+          component: w.component,
+        })),
         warnings: totalsWarning(row.costCents, lineItems),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
@@ -299,14 +337,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
      * each is matched to an existing record or created, so a failure leaves nothing behind.
      * The same vendor's invoice number can't be logged twice unless allowDuplicate is set.
      */
-    async create(
-      userId: string,
-      homeId: number,
-      input: ProjectInput &
-        Partial<
-          Pick<LogProjectInput, 'roomName' | 'vendorName' | 'newComponents' | 'allowDuplicate'>
-        >,
-    ): Promise<ProjectDetail> {
+    async create(userId: string, homeId: number, input: LogProjectInput): Promise<ProjectDetail> {
       await requireAccess(userId, homeId, 'edit');
       await checkReferences(homeId, input);
       const id = await db.transaction(async (tx) => {
@@ -329,7 +360,19 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         }
         if (!input.allowDuplicate) await rejectDuplicate(tx, homeId, vendorId, input.invoiceNumber);
 
-        const resolved = { ...input, roomId, vendorId, components };
+        // A warranty may name the component it covers (including one created just above).
+        const homeComponents = input.warranties.some((w) => w.componentName)
+          ? await tx.orm.public.Component.where({ homeId }).select('id', 'name').all()
+          : [];
+        const warranties = input.warranties.map(({ componentName, ...warranty }) => {
+          if (warranty.componentId !== null || !componentName) return warranty;
+          const match = homeComponents.find((c) => matchName(componentName, c.name) === 'exact');
+          if (!match)
+            throw invalidReference(`No component called “${componentName}” for the warranty`);
+          return { ...warranty, componentId: match.id };
+        });
+
+        const resolved = { ...input, roomId, vendorId, components, warranties };
         const row = await tx.orm.public.Project.create({
           homeId,
           createdByUserId: userId,
@@ -357,9 +400,25 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         if (!row) throw notFound(`Project ${id} not found`);
         await tx.orm.public.ProjectComponent.where({ projectId: id }).deleteAll();
         await tx.orm.public.ProjectLineItem.where({ projectId: id }).deleteAll();
+        await tx.orm.public.Warranty.where({ projectId: id }).deleteAll();
         await writeChildren(tx, id, input);
       });
       return service.get(userId, homeId, id);
+    },
+
+    /** Projects paid in part (amount paid below the total), newest first. */
+    async balances(
+      userId: string,
+      homeId: number,
+    ): Promise<{ project: ProjectSummary; balanceCents: number }[]> {
+      const projects = await service.list(userId, homeId);
+      return projects.flatMap((project) =>
+        project.amountPaidCents !== null &&
+        project.costCents !== null &&
+        project.amountPaidCents < project.costCents
+          ? [{ project, balanceCents: project.costCents - project.amountPaidCents }]
+          : [],
+      );
     },
 
     /**

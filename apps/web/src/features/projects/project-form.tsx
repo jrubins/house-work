@@ -6,6 +6,10 @@ import {
   COMPONENT_ACTIONS,
   LINE_ITEM_KIND_LABELS,
   LINE_ITEM_KINDS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHODS,
+  WARRANTY_KIND_LABELS,
+  WARRANTY_KINDS,
   parseMoneyToCents,
   ProjectInputSchema,
   type Category,
@@ -60,6 +64,9 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       roomId: '',
       vendorId: '',
       costCents: '',
+      costEstimated: false,
+      amountPaidCents: '',
+      paymentMethod: '',
       invoiceNumber: '',
       invoiceUrl: '',
       noInvoice: false,
@@ -67,6 +74,7 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       notes: '',
       components: [],
       lineItems: [],
+      warranties: [],
     };
   }
   return {
@@ -78,6 +86,9 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
     roomId: project.room?.id ?? '',
     vendorId: project.vendor?.id ?? '',
     costCents: centsToMoneyInput(project.costCents),
+    costEstimated: project.costEstimated,
+    amountPaidCents: centsToMoneyInput(project.amountPaidCents),
+    paymentMethod: project.paymentMethod ?? '',
     invoiceNumber: project.invoiceNumber ?? '',
     invoiceUrl: project.invoiceUrl ?? '',
     noInvoice: project.noInvoice,
@@ -89,6 +100,13 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       description: item.description,
       quantity: item.quantity ?? '',
       amountCents: centsToMoneyInput(item.amountCents),
+    })),
+    warranties: project.warranties.map((w) => ({
+      kind: w.kind,
+      expiresOn: w.expiresOn ?? '',
+      lifetime: w.lifetime,
+      note: w.note ?? '',
+      componentId: w.component?.id ?? '',
     })),
   };
 }
@@ -275,6 +293,47 @@ export function ProjectForm({
           </form.Field>
         </div>
 
+        <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
+          <form.Field name="amountPaidCents">
+            {(field) => (
+              <TextField
+                field={field}
+                id="project-paid"
+                label="Amount paid"
+                inputMode="decimal"
+                hint="Leave empty if it was paid in full."
+              />
+            )}
+          </form.Field>
+          <form.Field name="paymentMethod">
+            {(field) => (
+              <SelectField
+                field={field}
+                id="project-payment-method"
+                label="Paid by"
+                className="sm:mb-5"
+              >
+                <option value="">Not recorded</option>
+                {PAYMENT_METHODS.map((method) => (
+                  <option key={method} value={method}>
+                    {PAYMENT_METHOD_LABELS[method]}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+          </form.Field>
+          <form.Field name="costEstimated">
+            {(field) => (
+              <CheckboxField
+                field={field}
+                id="project-cost-estimated"
+                label="Total is an estimate"
+                className="sm:mb-5"
+              />
+            )}
+          </form.Field>
+        </div>
+
         <form.Field name="lineItems" mode="array">
           {(items) => (
             <fieldset className="flex flex-col gap-2">
@@ -444,6 +503,108 @@ export function ProjectForm({
                   }}
                 />
               </div>
+            </div>
+          )}
+        </form.Field>
+      </Panel>
+
+      <Panel title="Warranties">
+        <form.Field name="warranties" mode="array">
+          {(warranties) => (
+            <div className="flex flex-col gap-3">
+              {(warranties.state.value ?? []).map((_warranty, index) => (
+                <div
+                  key={index}
+                  className="grid items-start gap-2 rounded-lg border p-3 sm:grid-cols-[8rem_10rem_auto_minmax(0,1fr)_auto]"
+                >
+                  <form.Field name={`warranties[${index}].kind`}>
+                    {(field) => (
+                      <SelectField
+                        field={field}
+                        id={`warranty-${index}-kind`}
+                        label={`Warranty ${index + 1}`}
+                      >
+                        {WARRANTY_KINDS.map((kind) => (
+                          <option key={kind} value={kind}>
+                            {WARRANTY_KIND_LABELS[kind]}
+                          </option>
+                        ))}
+                      </SelectField>
+                    )}
+                  </form.Field>
+                  <form.Field name={`warranties[${index}].expiresOn`}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        id={`warranty-${index}-ends`}
+                        label="Ends"
+                        type="date"
+                      />
+                    )}
+                  </form.Field>
+                  <form.Field name={`warranties[${index}].lifetime`}>
+                    {(field) => (
+                      <CheckboxField
+                        field={field}
+                        id={`warranty-${index}-lifetime`}
+                        label="Lifetime"
+                        className="sm:mt-5.5"
+                      />
+                    )}
+                  </form.Field>
+                  <form.Field name={`warranties[${index}].componentId`}>
+                    {(field) => (
+                      <SelectField field={field} id={`warranty-${index}-component`} label="Covers">
+                        <option value="">The whole job</option>
+                        {components.map((component) => (
+                          <option key={component.id} value={component.id}>
+                            {component.name}
+                          </option>
+                        ))}
+                      </SelectField>
+                    )}
+                  </form.Field>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="sm:mt-5.5"
+                    aria-label={`Remove warranty ${index + 1}`}
+                    onClick={() => warranties.removeValue(index)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                  <form.Field name={`warranties[${index}].note`}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        id={`warranty-${index}-note`}
+                        label="Note"
+                        placeholder="e.g. Registered with the manufacturer"
+                        className="sm:col-span-5"
+                      />
+                    )}
+                  </form.Field>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() =>
+                  warranties.pushValue({
+                    kind: 'parts',
+                    expiresOn: '',
+                    lifetime: false,
+                    note: '',
+                    componentId: '',
+                  })
+                }
+              >
+                <Plus aria-hidden />
+                Add a warranty
+              </Button>
             </div>
           )}
         </form.Field>

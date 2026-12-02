@@ -9,8 +9,24 @@ import { TimelineControls } from './timeline-controls';
 import { TimelineList } from './timeline-list';
 
 const vendors = [
-  { id: 1, name: 'Northside Heating & Air', phone: null, email: null, website: null, notes: null },
-  { id: 2, name: 'Brightline Plumbing', phone: null, email: null, website: null, notes: null },
+  {
+    id: 1,
+    name: 'Northside Heating & Air',
+    phone: null,
+    email: null,
+    website: null,
+    notes: null,
+    contacts: [],
+  },
+  {
+    id: 2,
+    name: 'Brightline Plumbing',
+    phone: null,
+    email: null,
+    website: null,
+    notes: null,
+    contacts: [],
+  },
 ];
 
 const meta = {
@@ -31,6 +47,7 @@ const meta = {
         email: null,
         website: null,
         notes: null,
+        contacts: [],
       }),
     ),
     onCreateComponent: fn(async () => sampleComponents[0] ?? Promise.reject(new Error('none'))),

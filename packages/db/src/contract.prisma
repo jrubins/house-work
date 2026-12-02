@@ -82,8 +82,24 @@ model Vendor {
   createdAt DateTime @default(now()) @onCreate(now())
 
   projects Project[]
+  contacts VendorContact[]
 
   @@unique([homeId, name])
+}
+
+// A person at a vendor: a sales rep, a technician, the office.
+model VendorContact {
+  id       Int     @id @default(autoincrement())
+  vendorId Int
+  vendor   Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  role     String?
+  phone    String?
+  email    String?
+  notes    String?
+
+  @@index([vendorId, position])
 }
 
 // A part of the house that gets replaced over time ("Water heater"), with what's there now.
@@ -107,7 +123,8 @@ model Component {
   createdAt         DateTime           @default(now()) @onCreate(now())
   updatedAt         temporal.UpdatedAt
 
-  work ProjectComponent[]
+  work       ProjectComponent[]
+  warranties Warranty[]
 
   @@index([homeId, name])
 }
@@ -129,6 +146,11 @@ model Project {
   // The date printed on the invoice, when it differs from when the work was done.
   invoiceDate     Date?
   costCents       Int?
+  // The total is a best recollection, not from an invoice.
+  costEstimated   Boolean            @default(false)
+  amountPaidCents Int?
+  // card | check | cash | transfer | financing | other
+  paymentMethod   String?
   invoiceNumber   String?
   // Where the invoice is kept (a Google Drive link, for now).
   invoiceUrl      String?
@@ -142,6 +164,7 @@ model Project {
 
   components ProjectComponent[]
   lineItems  ProjectLineItem[]
+  warranties Warranty[]
 
   @@index([homeId, completedOn])
 }
@@ -172,4 +195,23 @@ model ProjectLineItem {
   amountCents Int
 
   @@index([projectId, position])
+}
+
+// A warranty that came with a project, optionally covering one component.
+model Warranty {
+  id          Int        @id @default(autoincrement())
+  projectId   Int
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  componentId Int?
+  component   Component? @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  position    Int
+  // parts | labor | workmanship | manufacturer | other
+  kind        String
+  // Null with lifetime = true: never ends.
+  expiresOn   Date?
+  lifetime    Boolean    @default(false)
+  note        String?
+
+  @@index([projectId, position])
+  @@index([componentId])
 }

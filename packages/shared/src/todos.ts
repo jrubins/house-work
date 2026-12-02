@@ -15,6 +15,10 @@ export const TodosSchema = z.object({
   projectsWithMismatchedTotals: z.array(
     z.object({ project: ProjectSummarySchema, lineItemsTotalCents: z.number().int() }),
   ),
+  /** Projects paid in part: amount paid is less than the total. */
+  projectsWithBalance: z.array(
+    z.object({ project: ProjectSummarySchema, balanceCents: z.number().int() }),
+  ),
 });
 export type Todos = z.infer<typeof TodosSchema>;
 
@@ -22,4 +26,5 @@ export type Todos = z.infer<typeof TodosSchema>;
 export const countTodos = (todos: Todos) =>
   todos.componentsWithoutModel.length +
   todos.projectsWithoutInvoice.length +
-  todos.projectsWithMismatchedTotals.length;
+  todos.projectsWithMismatchedTotals.length +
+  todos.projectsWithBalance.length;

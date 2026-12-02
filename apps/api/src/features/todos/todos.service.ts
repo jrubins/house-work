@@ -11,15 +11,18 @@ export function createTodosService(components: ComponentsService, projects: Proj
   return {
     async list(userId: string, homeId: number): Promise<Todos> {
       // Both lists check that the user belongs to the home.
-      const [allComponents, allProjects, projectsWithMismatchedTotals] = await Promise.all([
-        components.list(userId, homeId),
-        projects.list(userId, homeId),
-        projects.mismatchedTotals(userId, homeId),
-      ]);
+      const [allComponents, allProjects, projectsWithMismatchedTotals, projectsWithBalance] =
+        await Promise.all([
+          components.list(userId, homeId),
+          projects.list(userId, homeId),
+          projects.mismatchedTotals(userId, homeId),
+          projects.balances(userId, homeId),
+        ]);
       return {
         componentsWithoutModel: allComponents.filter((c) => !c.model),
         projectsWithoutInvoice: allProjects.filter((p) => !p.invoiceUrl && !p.noInvoice),
         projectsWithMismatchedTotals,
+        projectsWithBalance,
       };
     },
   };

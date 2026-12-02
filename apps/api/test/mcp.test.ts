@@ -250,6 +250,7 @@ describe('MCP endpoint', () => {
       componentsWithoutModel: [],
       projectsWithoutInvoice: [],
       projectsWithMismatchedTotals: [],
+      projectsWithBalance: [],
     });
     await client.close();
   });

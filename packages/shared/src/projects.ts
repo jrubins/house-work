@@ -16,6 +16,44 @@ import { ComponentActionSchema } from './components.ts';
 
 const Ref = z.object({ id: z.number().int(), name: z.string() });
 
+/** Kinds of warranty: a job often has several (2-year labor, 10-year parts). */
+export const WARRANTY_KINDS = ['parts', 'labor', 'workmanship', 'manufacturer', 'other'] as const;
+export const WarrantyKindSchema = z.enum(WARRANTY_KINDS, 'Choose what the warranty covers');
+export type WarrantyKind = z.infer<typeof WarrantyKindSchema>;
+
+export const WARRANTY_KIND_LABELS: Record<WarrantyKind, string> = {
+  parts: 'Parts',
+  labor: 'Labor',
+  workmanship: 'Workmanship',
+  manufacturer: 'Manufacturer',
+  other: 'Other',
+};
+
+export const PAYMENT_METHODS = ['card', 'check', 'cash', 'transfer', 'financing', 'other'] as const;
+export const PaymentMethodSchema = z.enum(PAYMENT_METHODS, 'Choose how it was paid');
+export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  card: 'Card',
+  check: 'Check',
+  cash: 'Cash',
+  transfer: 'Bank transfer',
+  financing: 'Financing',
+  other: 'Other',
+};
+
+export const WarrantySchema = z.object({
+  id: z.number().int(),
+  kind: WarrantyKindSchema,
+  /** Null for a lifetime warranty. */
+  expiresOn: z.iso.date().nullable(),
+  lifetime: z.boolean(),
+  note: z.string().nullable(),
+  /** The component it covers, if it covers one in particular. */
+  component: Ref.nullable(),
+});
+export type Warranty = z.infer<typeof WarrantySchema>;
+
 /** A project as the timeline shows it. */
 export const ProjectSummarySchema = z.object({
   id: z.number().int(),
@@ -27,6 +65,10 @@ export const ProjectSummarySchema = z.object({
   /** The date on the invoice, when it differs from when the work was done. */
   invoiceDate: z.iso.date().nullable(),
   costCents: z.number().int().nullable(),
+  /** The total is a best recollection, not from an invoice. */
+  costEstimated: z.boolean(),
+  amountPaidCents: z.number().int().nullable(),
+  paymentMethod: PaymentMethodSchema.nullable(),
   invoiceNumber: z.string().nullable(),
   /** Where the invoice is kept (a Google Drive link, for now). */
   invoiceUrl: z.string().nullable(),
@@ -67,6 +109,7 @@ export type LineItem = z.infer<typeof LineItemSchema>;
 export const ProjectDetailSchema = ProjectSummarySchema.extend({
   notes: z.string().nullable(),
   lineItems: z.array(LineItemSchema),
+  warranties: z.array(WarrantySchema),
   /** Things that look wrong but were saved anyway, e.g. line items that don't add up. */
   warnings: z.array(z.string()),
   createdAt: z.iso.datetime(),
@@ -94,6 +137,38 @@ export const LineItemInputSchema = z
 export type LineItemInput = z.infer<typeof LineItemInputSchema>;
 export type LineItemInputForm = z.input<typeof LineItemInputSchema>;
 
+const warrantyFields = {
+  kind: WarrantyKindSchema,
+  expiresOn: optionalDate,
+  lifetime: z.boolean().default(false),
+  note: optionalText(200),
+  componentId: optionalId,
+};
+
+/** A warranty needs an end date unless it's for life (then it has none). */
+function warrantyRules<T extends { lifetime: boolean; expiresOn: string | null }>(
+  schema: z.ZodType<T>,
+) {
+  return schema
+    .refine((w) => w.lifetime || w.expiresOn !== null, {
+      message: 'Give the end date, or tick Lifetime',
+      path: ['expiresOn'],
+    })
+    .transform((w) => ({ ...w, expiresOn: w.lifetime ? null : w.expiresOn }));
+}
+
+export const WarrantyInputSchema = warrantyRules(z.object(warrantyFields));
+export type WarrantyInput = z.infer<typeof WarrantyInputSchema>;
+export type WarrantyInputForm = z.input<typeof WarrantyInputSchema>;
+
+/** A form select gives '' for "not given". */
+const optionalPaymentMethod = z
+  .preprocess(
+    (value) => (value === '' || value === undefined ? null : value),
+    PaymentMethodSchema.nullable(),
+  )
+  .default(null);
+
 /** A project's invoice: a link to it, or a note that there isn't one. A link wins. */
 const invoiceFields = {
   invoiceUrl: optionalUrl,
@@ -117,6 +192,9 @@ export const ProjectInputSchema = z.object({
   roomId: optionalId,
   vendorId: optionalId,
   costCents: optionalMoney,
+  costEstimated: z.boolean().default(false),
+  amountPaidCents: optionalMoney,
+  paymentMethod: optionalPaymentMethod,
   invoiceNumber: optionalText(80),
   ...invoiceFields,
   warranty: optionalText(200),
@@ -130,6 +208,7 @@ export const ProjectInputSchema = z.object({
       'List each component once',
     ),
   lineItems: z.array(LineItemInputSchema).max(100).default([]),
+  warranties: z.array(WarrantyInputSchema).max(20).default([]),
 });
 export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 export type ProjectInputForm = z.input<typeof ProjectInputSchema>;
@@ -158,6 +237,11 @@ export const LogProjectInputSchema = ProjectInputSchema.extend({
       }),
     )
     .max(50)
+    .default([]),
+  /** Warranties may name the component they cover (matched like newComponents). */
+  warranties: z
+    .array(warrantyRules(z.object({ ...warrantyFields, componentName: optionalText(120) })))
+    .max(20)
     .default([]),
   /** Log it even if the same vendor's invoice number is already logged. */
   allowDuplicate: z.boolean().default(false),

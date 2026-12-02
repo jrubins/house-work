@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ComponentSchema } from './components.ts';
 import { MaintenanceTaskSchema } from './maintenance.ts';
+import { PaymentSchema } from './payments.ts';
 import { ProjectSummarySchema } from './projects.ts';
 
 /**
@@ -24,6 +25,8 @@ export const TodosSchema = z.object({
   maintenanceDue: z.array(MaintenanceTaskSchema),
   /** Projects whose total is an estimate or whose date is approximate. */
   projectsToConfirm: z.array(ProjectSummarySchema),
+  /** Payments not matched to a job yet, oldest first. */
+  unmatchedPayments: z.array(PaymentSchema),
 });
 export type Todos = z.infer<typeof TodosSchema>;
 
@@ -34,4 +37,5 @@ export const countTodos = (todos: Todos) =>
   todos.projectsWithMismatchedTotals.length +
   todos.projectsWithBalance.length +
   todos.maintenanceDue.length +
-  todos.projectsToConfirm.length;
+  todos.projectsToConfirm.length +
+  todos.unmatchedPayments.length;

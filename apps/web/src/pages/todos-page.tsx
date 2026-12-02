@@ -6,6 +6,10 @@ import { EmptyState, PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
 import { MaintenanceList } from '@/features/maintenance/maintenance-list';
+import { MatchPayment } from '@/features/payments/match-payment';
+import { PaymentList } from '@/features/payments/payment-list';
+import { useUpdatePayment } from '@/features/payments/queries';
+import { projectsQueryOptions } from '@/features/projects/queries';
 import { useMarkMaintenanceDone } from '@/features/maintenance/queries';
 import { ComponentModelRow } from '@/features/todos/component-model-row';
 import { ProjectInvoiceRow } from '@/features/todos/project-invoice-row';
@@ -22,6 +26,8 @@ export function TodosPage() {
   const setModel = useSetComponentModel(home.id);
   const setInvoice = useSetProjectInvoice(home.id);
   const markDone = useMarkMaintenanceDone(home.id);
+  const { data: allProjects } = useSuspenseQuery(projectsQueryOptions(home.id));
+  const updatePayment = useUpdatePayment(home.id);
   const editable = canEdit(home.role);
   const {
     componentsWithoutModel: components,
@@ -30,6 +36,7 @@ export function TodosPage() {
     projectsWithBalance: balances,
     maintenanceDue,
     projectsToConfirm,
+    unmatchedPayments,
   } = todos;
 
   return (
@@ -132,10 +139,49 @@ export function TodosPage() {
         </Panel>
       ) : null}
 
+      {unmatchedPayments.length > 0 ? (
+        <Panel title={`Payments to match (${unmatchedPayments.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Payments not yet tied to a job, such as lines from a bank export. Match each to the job
+            it paid for so the job’s balance is right.
+          </p>
+          <PaymentList
+            payments={unmatchedPayments}
+            showVendor
+            actions={
+              editable
+                ? (payment) => (
+                    <MatchPayment
+                      payment={payment}
+                      projects={allProjects}
+                      onMatch={(p, projectId) =>
+                        updatePayment.mutateAsync({
+                          id: p.id,
+                          input: {
+                            paidOn: p.paidOn,
+                            amountCents: p.amountCents,
+                            method: p.method,
+                            methodDetail: p.methodDetail,
+                            account: p.account,
+                            reference: p.reference,
+                            note: p.note,
+                            vendorId: p.vendor?.id ?? null,
+                            projectId,
+                          },
+                        })
+                      }
+                    />
+                  )
+                : undefined
+            }
+          />
+        </Panel>
+      ) : null}
+
       {balances.length > 0 ? (
         <Panel title={`Balances owed (${balances.length})`}>
           <p className="text-muted-foreground -mt-2 text-sm">
-            Jobs paid in part. When the rest is paid, update the amount paid on the job.
+            Jobs paid in part. When the rest is paid, add the payment on the job.
           </p>
           <ul className="divide-y">
             {balances.map(({ project, balanceCents }) => (
@@ -159,11 +205,11 @@ export function TodosPage() {
                 {editable ? (
                   <Button variant="outline" size="sm" asChild>
                     <Link
-                      to="/homes/$homeId/projects/$projectId/edit"
+                      to="/homes/$homeId/projects/$projectId"
                       params={{ homeId: home.id, projectId: project.id }}
-                      aria-label={`Update payment for ${project.title}`}
+                      aria-label={`Add a payment for ${project.title}`}
                     >
-                      Update
+                      Add payment
                     </Link>
                   </Button>
                 ) : null}

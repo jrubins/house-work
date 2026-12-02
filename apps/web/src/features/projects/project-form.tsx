@@ -32,7 +32,7 @@ import {
 } from '@/components/form-field';
 import { Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { formatMoney, todayIso } from '@/lib/format';
+import { formatMoney, plural, todayIso } from '@/lib/format';
 import { asText } from '@/lib/form';
 import { QuickAdd } from './quick-add';
 
@@ -294,34 +294,43 @@ export function ProjectForm({
         </div>
 
         <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
-          <form.Field name="amountPaidCents">
-            {(field) => (
-              <TextField
-                field={field}
-                id="project-paid"
-                label="Amount paid"
-                inputMode="decimal"
-                hint="Leave empty if it was paid in full."
-              />
-            )}
-          </form.Field>
-          <form.Field name="paymentMethod">
-            {(field) => (
-              <SelectField
-                field={field}
-                id="project-payment-method"
-                label="Paid by"
-                className="sm:mb-5"
-              >
-                <option value="">Not recorded</option>
-                {PAYMENT_METHODS.map((method) => (
-                  <option key={method} value={method}>
-                    {PAYMENT_METHOD_LABELS[method]}
-                  </option>
-                ))}
-              </SelectField>
-            )}
-          </form.Field>
+          {project && project.paymentCount > 0 ? (
+            <p className="text-muted-foreground text-sm sm:col-span-2 sm:mb-5">
+              Paid {formatMoney(project.amountPaidCents)}, from{' '}
+              {plural(project.paymentCount, 'payment')} recorded on the job’s page.
+            </p>
+          ) : (
+            <>
+              <form.Field name="amountPaidCents">
+                {(field) => (
+                  <TextField
+                    field={field}
+                    id="project-paid"
+                    label="Amount paid"
+                    inputMode="decimal"
+                    hint="Leave empty if it was paid in full."
+                  />
+                )}
+              </form.Field>
+              <form.Field name="paymentMethod">
+                {(field) => (
+                  <SelectField
+                    field={field}
+                    id="project-payment-method"
+                    label="Paid by"
+                    className="sm:mb-5"
+                  >
+                    <option value="">Not recorded</option>
+                    {PAYMENT_METHODS.map((method) => (
+                      <option key={method} value={method}>
+                        {PAYMENT_METHOD_LABELS[method]}
+                      </option>
+                    ))}
+                  </SelectField>
+                )}
+              </form.Field>
+            </>
+          )}
           <form.Field name="costEstimated">
             {(field) => (
               <CheckboxField

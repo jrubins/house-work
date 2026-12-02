@@ -5,6 +5,7 @@ import {
   ComponentActionSchema,
   LineItemKindSchema,
   PaymentMethodSchema,
+  paymentTotals,
   WarrantyKindSchema,
   type ProjectDetail,
   type ProjectInvoiceInput,
@@ -17,6 +18,8 @@ import { conflict, invalidReference, notFound } from '../../lib/http-error.ts';
 import { matchName, normalizeInvoiceNumber } from '../../lib/names.ts';
 import { type NewUnit, replaceUnit } from '../components/units.ts';
 import type { RequireAccess } from '../homes/access.ts';
+import { toPayment } from '../payments/payments.service.ts';
+import { findOrCreateVendor } from '../vendors/find-or-create.ts';
 
 type Ref = { id: number; name: string } | null;
 
@@ -38,29 +41,43 @@ type ProjectRow = {
   room: Ref;
   vendor: Ref;
   components: { action: string; component: Ref }[];
+  payments: { id: number; paidOn: string; amountCents: number; method: string }[];
 };
 
-const toSummary = (row: ProjectRow): ProjectSummary => ({
-  id: row.id,
-  title: row.title,
-  category: CategorySchema.parse(row.category),
-  completedOn: row.completedOn,
-  dateApproximate: row.dateApproximate,
-  invoiceDate: row.invoiceDate,
-  costCents: row.costCents,
-  costEstimated: row.costEstimated,
-  amountPaidCents: row.amountPaidCents,
-  paymentMethod: row.paymentMethod === null ? null : PaymentMethodSchema.parse(row.paymentMethod),
-  invoiceNumber: row.invoiceNumber,
-  invoiceUrl: row.invoiceUrl,
-  noInvoice: row.noInvoice,
-  warranty: row.warranty,
-  room: row.room,
-  vendor: row.vendor,
-  components: row.components.flatMap((link) =>
-    link.component ? [{ ...link.component, action: ComponentActionSchema.parse(link.action) }] : [],
-  ),
-});
+const toSummary = (row: ProjectRow): ProjectSummary => {
+  const payments = row.payments.map((p) => ({ ...p, method: PaymentMethodSchema.parse(p.method) }));
+  const totals = paymentTotals(payments, row.costCents);
+  const itemized = payments.length > 0;
+  return {
+    id: row.id,
+    title: row.title,
+    category: CategorySchema.parse(row.category),
+    completedOn: row.completedOn,
+    dateApproximate: row.dateApproximate,
+    invoiceDate: row.invoiceDate,
+    costCents: row.costCents,
+    costEstimated: row.costEstimated,
+    amountPaidCents: itemized ? totals.paidCents : row.amountPaidCents,
+    paymentMethod: itemized
+      ? totals.method
+      : row.paymentMethod === null
+        ? null
+        : PaymentMethodSchema.parse(row.paymentMethod),
+    paymentCount: payments.length,
+    paidOffOn: totals.paidOffOn,
+    invoiceNumber: row.invoiceNumber,
+    invoiceUrl: row.invoiceUrl,
+    noInvoice: row.noInvoice,
+    warranty: row.warranty,
+    room: row.room,
+    vendor: row.vendor,
+    components: row.components.flatMap((link) =>
+      link.component
+        ? [{ ...link.component, action: ComponentActionSchema.parse(link.action) }]
+        : [],
+    ),
+  };
+};
 
 /** Formats cents for a warning: 467700 → "$4,677.00". */
 const dollars = (cents: number) =>
@@ -92,7 +109,8 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           .select('action')
           .include('component', (component) => component.select('id', 'name'))
           .orderBy((link) => link.id.asc()),
-      );
+      )
+      .include('payments', (payments) => payments.select('id', 'paidOn', 'amountCents', 'method'));
 
   /** Rejects a room, vendor or component that isn't in this home. */
   async function checkReferences(homeId: number, input: ProjectInput): Promise<void> {
@@ -186,22 +204,6 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     const match = rooms.find((room) => matchName(name, room.name) === 'exact');
     if (match) return match.id;
     return (await tx.orm.public.Room.create({ homeId, name: name.trim(), floor: null })).id;
-  }
-
-  /** The id of the home's vendor with this name (ignoring "LLC" and the like), or a new one. */
-  async function findOrCreateVendor(tx: Tx, homeId: number, name: string): Promise<number> {
-    const vendors = await tx.orm.public.Vendor.where({ homeId }).select('id', 'name').all();
-    const match = vendors.find((vendor) => matchName(name, vendor.name) === 'exact');
-    if (match) return match.id;
-    const created = await tx.orm.public.Vendor.create({
-      homeId,
-      name: name.trim(),
-      phone: null,
-      email: null,
-      website: null,
-      notes: null,
-    });
-    return created.id;
   }
 
   type NewComponent = NonNullable<LogProjectInput['newComponents']>[number];
@@ -308,6 +310,11 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         )
         .first();
       if (!row) throw notFound(`Project ${id} not found`);
+      const payments = await db.orm.public.Payment.where({ homeId, projectId: id })
+        .include('project', (project) => project.select('id', 'title'))
+        .include('vendor', (vendor) => vendor.select('id', 'name'))
+        .orderBy([(p) => p.paidOn.asc(), (p) => p.id.asc()])
+        .all();
       const lineItems = row.lineItems.map((item) => ({
         id: item.id,
         kind: LineItemKindSchema.parse(item.kind),
@@ -327,6 +334,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           note: w.note,
           component: w.component,
         })),
+        payments: payments.map(toPayment),
         warnings: totalsWarning(row.costCents, lineItems),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
@@ -398,6 +406,14 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           ...fields(resolved),
         });
         await writeChildren(tx, row.id, resolved);
+        for (const payment of input.payments) {
+          await tx.orm.public.Payment.create({
+            homeId,
+            projectId: row.id,
+            vendorId,
+            ...payment,
+          });
+        }
         return row.id;
       });
       // Custom metric (a no-op while Sentry is disabled).

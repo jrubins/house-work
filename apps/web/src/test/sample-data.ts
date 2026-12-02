@@ -66,6 +66,8 @@ const furnaceProject: ProjectSummary = {
   costEstimated: false,
   amountPaidCents: null,
   paymentMethod: null,
+  paymentCount: 0,
+  paidOffOn: null,
   invoiceNumber: 'NH-20931',
   invoiceUrl: 'https://drive.google.com/file/d/1AbCdEfGh/view',
   noInvoice: false,
@@ -91,6 +93,8 @@ export const sampleProjects: ProjectSummary[] = [
     costEstimated: false,
     amountPaidCents: null,
     paymentMethod: null,
+    paymentCount: 0,
+    paidOffOn: null,
     invoiceNumber: '4471',
     invoiceUrl: null,
     noInvoice: false,
@@ -110,6 +114,8 @@ export const sampleProjects: ProjectSummary[] = [
     costEstimated: false,
     amountPaidCents: null,
     paymentMethod: null,
+    paymentCount: 0,
+    paidOffOn: null,
     invoiceNumber: null,
     invoiceUrl: null,
     noInvoice: true,
@@ -122,6 +128,7 @@ export const sampleProjects: ProjectSummary[] = [
 
 export const sampleProject: ProjectDetail = {
   ...furnaceProject,
+  payments: [],
   notes: 'Compared three quotes. Filter size is now 16×25×4.',
   lineItems: [
     {

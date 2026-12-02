@@ -13,6 +13,7 @@ import {
   requiredText,
 } from './common.ts';
 import { ComponentActionSchema } from './components.ts';
+import { PaymentMethodSchema, PaymentSchema, paymentFields } from './payments.ts';
 
 const Ref = z.object({ id: z.number().int(), name: z.string() });
 
@@ -26,19 +27,6 @@ export const WARRANTY_KIND_LABELS: Record<WarrantyKind, string> = {
   labor: 'Labor',
   workmanship: 'Workmanship',
   manufacturer: 'Manufacturer',
-  other: 'Other',
-};
-
-export const PAYMENT_METHODS = ['card', 'check', 'cash', 'transfer', 'financing', 'other'] as const;
-export const PaymentMethodSchema = z.enum(PAYMENT_METHODS, 'Choose how it was paid');
-export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;
-
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  card: 'Card',
-  check: 'Check',
-  cash: 'Cash',
-  transfer: 'Bank transfer',
-  financing: 'Financing',
   other: 'Other',
 };
 
@@ -67,8 +55,14 @@ export const ProjectSummarySchema = z.object({
   costCents: z.number().int().nullable(),
   /** The total is a best recollection, not from an invoice. */
   costEstimated: z.boolean(),
+  /** What's been paid: the payments' total when any are recorded, else the amount given. */
   amountPaidCents: z.number().int().nullable(),
+  /** How it was paid: the payments' method when they share one, else the method given. */
   paymentMethod: PaymentMethodSchema.nullable(),
+  /** How many payments are recorded for it. */
+  paymentCount: z.number().int(),
+  /** When the recorded payments reached the total; null while there's a balance. */
+  paidOffOn: z.iso.date().nullable(),
   invoiceNumber: z.string().nullable(),
   /** Where the invoice is kept (a Google Drive link, for now). */
   invoiceUrl: z.string().nullable(),
@@ -110,6 +104,8 @@ export const ProjectDetailSchema = ProjectSummarySchema.extend({
   notes: z.string().nullable(),
   lineItems: z.array(LineItemSchema),
   warranties: z.array(WarrantySchema),
+  /** Oldest first. */
+  payments: z.array(PaymentSchema),
   /** Things that look wrong but were saved anyway, e.g. line items that don't add up. */
   warnings: z.array(z.string()),
   createdAt: z.iso.datetime(),
@@ -243,6 +239,8 @@ export const LogProjectInputSchema = ProjectInputSchema.extend({
     .array(warrantyRules(z.object({ ...warrantyFields, componentName: optionalText(120) })))
     .max(20)
     .default([]),
+  /** Payments made for the job (installments, deposits), each with its own date. */
+  payments: z.array(z.object(paymentFields)).max(50).default([]),
   /** Log it even if the same vendor's invoice number is already logged. */
   allowDuplicate: z.boolean().default(false),
 });

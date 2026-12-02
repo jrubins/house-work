@@ -10,6 +10,8 @@ const project = (over: Partial<ProjectSummary>): ProjectSummary => ({
   dateApproximate: false,
   invoiceDate: null,
   costCents: 0,
+  paymentCount: 0,
+  paidOffOn: null,
   costEstimated: false,
   amountPaidCents: null,
   paymentMethod: null,

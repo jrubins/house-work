@@ -17,6 +17,7 @@ model Home {
   members     HomeMember[]
   maintenance MaintenanceTask[]
   componentUnits ComponentUnit[]
+  payments       Payment[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -85,6 +86,7 @@ model Vendor {
 
   projects Project[]
   contacts VendorContact[]
+  payments Payment[]
 
   @@unique([homeId, name])
 }
@@ -188,6 +190,7 @@ model Project {
   components ProjectComponent[]
   lineItems  ProjectLineItem[]
   warranties Warranty[]
+  payments   Payment[]
 
   @@index([homeId, completedOn])
 }
@@ -255,4 +258,32 @@ model MaintenanceTask {
 
   @@index([homeId])
   @@index([componentId])
+}
+
+// Money paid out: one installment, check or card charge. Usually for a project; a payment
+// not yet matched to one keeps its vendor so it can be matched later.
+model Payment {
+  id           Int      @id @default(autoincrement())
+  homeId       Int
+  home         Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  projectId    Int?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  vendorId     Int?
+  vendor       Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  paidOn       Date
+  amountCents  Int
+  // card | check | cash | zelle | venmo | paypal | apple_pay | transfer | financing | other
+  method       String
+  // Which card ("Amex …1001"), a check number, or the service when method is other.
+  methodDetail String?
+  // Which account paid ("Joint checking …7586").
+  account      String?
+  // A confirmation or transaction number.
+  reference    String?
+  note         String?
+  createdAt    DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([projectId])
+  @@index([vendorId])
 }

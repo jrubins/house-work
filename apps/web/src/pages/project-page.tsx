@@ -14,8 +14,11 @@ import { FormError } from '@/components/form-field';
 import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
+import { PaymentForm } from '@/features/payments/payment-form';
+import { PaymentList } from '@/features/payments/payment-list';
+import { useAddPayments, useDeletePayment } from '@/features/payments/queries';
 import { projectQueryOptions, useDeleteProject } from '@/features/projects/queries';
-import { formatDate, formatMoney, formatWorkDate, plural } from '@/lib/format';
+import { formatDate, formatMoney, formatWorkDate, plural, todayIso } from '@/lib/format';
 
 const route = getRouteApi('/homes/$homeId/projects/$projectId/');
 
@@ -27,6 +30,10 @@ export function ProjectPage() {
   const navigate = useNavigate();
   const [error, setError] = useState<unknown>(null);
   const lineTotal = project.lineItems.reduce((sum, item) => sum + item.amountCents, 0);
+  const editable = canEdit(home.role);
+  const [addingPayment, setAddingPayment] = useState(false);
+  const addPayments = useAddPayments(home.id);
+  const deletePayment = useDeletePayment(home.id);
 
   return (
     <>
@@ -178,6 +185,49 @@ export function ProjectPage() {
             ) : null}
           </Panel>
 
+          <Panel
+            title="Payments"
+            action={
+              editable && !addingPayment ? (
+                <Button variant="outline" size="sm" onClick={() => setAddingPayment(true)}>
+                  Add payment
+                </Button>
+              ) : null
+            }
+          >
+            {addingPayment ? (
+              <PaymentForm
+                projectId={project.id}
+                today={todayIso()}
+                onSubmit={async (payment) => {
+                  // An entry typed in by hand is never skipped as a duplicate.
+                  await addPayments.mutateAsync({
+                    payments: [{ ...payment, vendorName: null }],
+                    allowDuplicate: true,
+                  });
+                  setAddingPayment(false);
+                }}
+                onCancel={() => setAddingPayment(false)}
+              />
+            ) : null}
+            {project.payments.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                No payments recorded. Add each installment with its date, method and reference.
+              </p>
+            ) : (
+              <PaymentList
+                payments={project.payments}
+                onDelete={
+                  editable
+                    ? (payment) => {
+                        if (window.confirm('Delete this payment?'))
+                          deletePayment.mutate(payment.id);
+                      }
+                    : undefined
+                }
+              />
+            )}
+          </Panel>
           {project.notes ? (
             <Panel title="Notes">
               <p className="text-sm leading-relaxed whitespace-pre-line">{project.notes}</p>
@@ -295,13 +345,15 @@ function PaymentStatus({ project }: { project: ProjectDetail }) {
   return (
     <p className="text-muted-foreground text-sm">
       {project.amountPaidCents !== null ? `Paid ${formatMoney(project.amountPaidCents)}` : 'Paid'}
-      {method ? ` by ${method.toLowerCase()}` : ''}
+      {method ? ` by ${method}` : ''}
+      {project.paymentCount > 1 ? ` in ${project.paymentCount} payments` : ''}
       {balance > 0 ? (
         <span className="text-worn-foreground font-medium">
           {' '}
           · {formatMoney(balance)} still owed
         </span>
       ) : null}
+      {project.paidOffOn ? ` · paid off ${formatDate(project.paidOffOn)}` : ''}
     </p>
   );
 }

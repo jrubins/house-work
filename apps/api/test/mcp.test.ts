@@ -59,6 +59,9 @@ describe('MCP endpoint', () => {
         'add_component',
         'list_rooms',
         'list_vendors',
+        'update_project',
+        'delete_project',
+        'update_component',
       ]),
     );
     await client.close();
@@ -117,6 +120,85 @@ describe('MCP endpoint', () => {
     await bob.close();
   });
 
+  it('corrects and deletes logged work, in the user’s own homes only', async () => {
+    const ownerId = uniqueUserId();
+    const house = houseApi(app, await bearer(ownerId));
+    const home = await house.home();
+    const attic = await house.component(home.id, { name: 'Attic insulation' });
+    const project = await house.project(home.id, {
+      title: 'Attic insulation',
+      costCents: '4,677.00',
+      invoiceNumber: unique('INV'),
+      components: [{ componentId: attic.id, action: 'installed' }],
+      lineItems: [
+        { description: 'Blown-in insulation', amountCents: '5,277.00' },
+        { description: 'Utility rebate (-$600.00)', amountCents: 0 },
+      ],
+    });
+    const owner = await connect(ownerId);
+    const stranger = await connect(uniqueUserId());
+
+    // The stranger can't change it.
+    const denied = await stranger.callTool({
+      name: 'delete_project',
+      arguments: { homeId: home.id, id: project.id },
+    });
+    expect(denied.isError).toBe(true);
+
+    // Correct the $0 placeholder into a real credit, keeping everything else.
+    const corrected = await owner.callTool({
+      name: 'update_project',
+      arguments: {
+        homeId: home.id,
+        id: project.id,
+        title: project.title,
+        category: project.category,
+        completedOn: project.completedOn,
+        costCents: project.costCents,
+        invoiceNumber: project.invoiceNumber,
+        components: project.components.map((c) => ({ componentId: c.id, action: c.action })),
+        lineItems: [
+          { description: 'Blown-in insulation', amountCents: 527700 },
+          { description: 'Utility rebate', amountCents: '-600.00' },
+        ],
+      },
+    });
+    expect(ProjectDetailSchema.parse(corrected.structuredContent)).toMatchObject({
+      costCents: 467700,
+      components: [{ id: attic.id, action: 'installed' }],
+      lineItems: [{ amountCents: 527700 }, { description: 'Utility rebate', amountCents: -60000 }],
+    });
+
+    const updated = await owner.callTool({
+      name: 'update_component',
+      arguments: {
+        homeId: home.id,
+        id: attic.id,
+        name: 'Attic insulation',
+        category: 'other',
+        expectedLifeYears: 30,
+      },
+    });
+    expect(ComponentDetailSchema.parse(updated.structuredContent).expectedLifeYears).toBe(30);
+
+    const deleted = await owner.callTool({
+      name: 'delete_project',
+      arguments: { homeId: home.id, id: project.id },
+    });
+    expect(deleted.isError).toBeFalsy();
+    const ProjectList = z.object({ projects: ProjectSummarySchema.array() });
+    const timeline = await owner.callTool({
+      name: 'list_projects',
+      arguments: { homeId: home.id },
+    });
+    expect(ProjectList.parse(timeline.structuredContent).projects.map((p) => p.id)).not.toContain(
+      project.id,
+    );
+
+    await owner.close();
+    await stranger.close();
+  });
+
   it('reports invalid tool input as an error result', async () => {
     const client = await connect(uniqueUserId());
     const result = await client.callTool({ name: 'add_room', arguments: { homeId: 1, name: '' } });
@@ -131,6 +213,15 @@ describe('MCP authorization', () => {
     expect(res.headers['www-authenticate']).toContain(
       'resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource/mcp"',
     );
+  });
+
+  it('rejects a token it cannot verify with an invalid_token challenge', async () => {
+    const res = await request(app)
+      .post('/mcp')
+      .set('Authorization', 'Bearer not-a-real-token')
+      .send({})
+      .expect(401);
+    expect(res.headers['www-authenticate']).toContain('error="invalid_token"');
   });
 
   it('publishes protected resource metadata naming AuthKit', async () => {

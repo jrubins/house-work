@@ -110,11 +110,40 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, any warranty, and each line as a line item; summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component's install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user.",
+        'Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, any warranty, and each line as a line item (a credit, rebate or discount is a line with a negative amount, such as "-600.00"); summarise the job in the title. Amounts are in cents (or a dollar string such as "1,250.00"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component\'s install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn\'t logged twice, and confirm anything you couldn\'t read with the user.',
       inputSchema: homeParams.extend(ProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
     async ({ homeId, ...input }) => result(await services.projects.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_project',
+    {
+      title: 'Correct logged work',
+      description:
+        'Correct a project that was logged wrongly. This REPLACES the whole project: call get_project first and send back every field, changing only what needs fixing. Lists are replaced too: send all of its components and line items, or they are removed. A field you leave out is cleared. Amounts follow log_project (a credit is a negative line item). Tell the user what you changed.',
+      inputSchema: HomeItemParamsSchema.extend(ProjectInputSchema.shape),
+      outputSchema: ProjectDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.projects.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_project',
+    {
+      title: 'Delete logged work',
+      description:
+        'Delete a project (for example one logged twice). It cannot be undone: confirm with the user first. Components it touched stay, without this entry in their history.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.projects.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted project ${id}` }] };
+    },
   );
 
   server.registerTool(
@@ -151,6 +180,20 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       outputSchema: ComponentDetailSchema,
     },
     async ({ homeId, ...input }) => result(await services.components.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_component',
+    {
+      title: 'Update a component',
+      description:
+        'Update what is installed for a component (make, model, serial number, install date, expected life, warranty, room, notes). This REPLACES its details: call get_component first and send back every field, changing only what is new. A field you leave out is cleared.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.update(userId, homeId, id, input)),
   );
 
   server.registerTool(

@@ -5,6 +5,8 @@ import {
 } from '@modelcontextprotocol/express';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import { OAuthError, OAuthErrorCode, type OAuthTokenVerifier } from '@modelcontextprotocol/server';
+import { decodeJwt } from 'jose';
+import type { Logger } from 'pino';
 import { isAllowedUser } from '../../auth/middleware.ts';
 import { InvalidTokenError, type TokenVerifier } from '../../auth/tokens.ts';
 import { HttpError } from '../../lib/http-error.ts';
@@ -16,6 +18,18 @@ export interface McpOptions {
   allowedUserIds: readonly string[];
   /** Public URL of the MCP endpoint (MCP_RESOURCE_URL). */
   resourceUrl: string;
+  /** Logs why a token was rejected, so a failing connector can be diagnosed. */
+  logger: Logger;
+}
+
+/** The claims that explain a rejection (never the token itself). */
+function tokenClaims(token: string) {
+  try {
+    const { iss, aud, sub_profile: subProfile } = decodeJwt(token);
+    return { issuer: iss, audience: aud, subProfile };
+  } catch {
+    return { malformed: true };
+  }
 }
 
 /** How long a fetched copy of AuthKit's metadata is reused. */
@@ -92,6 +106,10 @@ export function mcpHandlers(options: McpOptions): RequestHandler[] {
         };
       } catch (error) {
         if (error instanceof InvalidTokenError) {
+          options.logger.warn(
+            { reason: error.message, expectedAudience: options.resourceUrl, ...tokenClaims(token) },
+            'MCP token rejected',
+          );
           throw new OAuthError(OAuthErrorCode.InvalidToken, error.message);
         }
         throw error;

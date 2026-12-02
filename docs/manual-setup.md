@@ -44,8 +44,10 @@ tokens. Terraform (`infra/`) handles everything else.
       deployment of `main` in each project (Deployments → Create Deployment). Done
       2026-12-02; every later merge to `main` deploys by itself.
 - [ ] **WorkOS production settings** (section 3).
-- [ ] **Claude connector**: in [claude.ai Settings → Connectors](https://claude.ai/settings/connectors),
-      add a custom connector with the MCP URL (section 4). Sign in once.
+- [x] **Claude connector**: in [claude.ai Settings → Connectors](https://claude.ai/settings/connectors),
+      add a custom connector with the MCP URL (section 4). Sign in once. "Authorization with
+      this connector failed" means the WorkOS resource indicator is missing (section 3): add it,
+      then remove and re-add the connector. The API logs `MCP token rejected` with the reason.
 - [ ] **Keep strangers out**: household members join by invite link, so don't use
       `allowed_user_ids` (it would lock out everyone not listed). Instead restrict sign-up in
       WorkOS (section 3); anyone who does sign in sees only homes they were invited to.
@@ -94,9 +96,9 @@ other environment gives "redirect URI invalid" at sign-in.
 | Redirects → Redirect URI (production)                     | `https://house-work-web.vercel.app/api/auth/callback` (sign-in returns to the API, through the web app) | [x]  |
 | Redirects → Initiate login URI                            | `https://house-work-web.vercel.app/login`                                                               | [x]  |
 | Redirects → Sign-out redirect                             | `https://house-work-web.vercel.app` (sign-out fails without one)                                        | [x]  |
-| Client ID Metadata Document (search "Client ID Metadata") | Enabled (how Claude registers)                                                                          | [ ]  |
-| Dynamic Client Registration (search "Dynamic Client")     | Enabled (older MCP clients)                                                                             | [ ]  |
-| Resource Indicators                                       | `https://house-work-api.vercel.app/mcp`, set as default                                                 | [ ]  |
+| Client ID Metadata Document (search "Client ID Metadata") | Enabled (how Claude registers)                                                                          | [x]  |
+| Dynamic Client Registration (search "Dynamic Client")     | Enabled (older MCP clients)                                                                             | [x]  |
+| Resource Indicators                                       | `https://house-work-api.vercel.app/mcp`, set as default                                                 | [x]  |
 | Sign-up                                                   | Restricted (e.g. to your household's email domains), or left open: data is only visible by invite       | [ ]  |
 
 The browser never calls WorkOS directly (sign-in runs on the API), so WorkOS needs no CORS

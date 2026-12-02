@@ -127,6 +127,7 @@ export function createApp({
       services,
       allowedUserIds: config.ALLOWED_USER_IDS,
       resourceUrl: config.MCP_RESOURCE_URL,
+      logger,
     }),
   );
   // Stateless server: no server-initiated stream (GET) or session to end (DELETE).

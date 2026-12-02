@@ -720,6 +720,20 @@
                   "kind": "scalar"
                 }
               },
+              "invoiceUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "noInvoice": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "notes": {
                 "nullable": true,
                 "type": {
@@ -872,6 +886,12 @@
                 "invoiceNumber": {
                   "column": "invoiceNumber"
                 },
+                "invoiceUrl": {
+                  "column": "invoiceUrl"
+                },
+                "noInvoice": {
+                  "column": "noInvoice"
+                },
                 "notes": {
                   "column": "notes"
                 },
@@ -1002,6 +1022,13 @@
                   "kind": "scalar"
                 }
               },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "position": {
                 "nullable": false,
                 "type": {
@@ -1052,6 +1079,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
                 },
                 "position": {
                   "column": "position"
@@ -1815,6 +1845,20 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "invoiceUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "noInvoice": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "notes": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2075,6 +2119,15 @@
                   },
                   "nullable": false
                 },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "item"
+                  },
+                  "nullable": false
+                },
                 "position": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -2330,7 +2383,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0965e9bc46c738323fa475eddc9b08cd7dbe8229b2397cf7d253cf4f28921f70"
+    "storageHash": "e89356446fec54bcbb1c4dc6d4bb9fe4261832ff755be74607d07a26a10cfa1d"
   },
   "execution": {
     "executionHash": "2cf2ea28f1c29a45dbaf863c9905afaa7d5ca9dbe9adce79fbc4cdcd4ef62f0c",

@@ -17,6 +17,7 @@ import { Route as HomesHomeIdIndexRouteImport } from './routes/homes.$homeId.ind
 import { Route as HomesHomeIdHouseholdRouteImport } from './routes/homes.$homeId.household'
 import { Route as HomesHomeIdRoomsRouteImport } from './routes/homes.$homeId.rooms'
 import { Route as HomesHomeIdTimelineRouteImport } from './routes/homes.$homeId.timeline'
+import { Route as HomesHomeIdTodosRouteImport } from './routes/homes.$homeId.todos'
 import { Route as HomesHomeIdVendorsRouteImport } from './routes/homes.$homeId.vendors'
 import { Route as HomesHomeIdComponentsIndexRouteImport } from './routes/homes.$homeId.components.index'
 import { Route as HomesHomeIdComponentsComponentIdRouteImport } from './routes/homes.$homeId.components.$componentId'
@@ -64,6 +65,11 @@ const HomesHomeIdTimelineRoute = HomesHomeIdTimelineRouteImport.update({
   path: '/timeline',
   getParentRoute: () => HomesHomeIdRoute,
 } as any)
+const HomesHomeIdTodosRoute = HomesHomeIdTodosRouteImport.update({
+  id: '/todos',
+  path: '/todos',
+  getParentRoute: () => HomesHomeIdRoute,
+} as any)
 const HomesHomeIdVendorsRoute = HomesHomeIdVendorsRouteImport.update({
   id: '/vendors',
   path: '/vendors',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/homes/$homeId/household': typeof HomesHomeIdHouseholdRoute
   '/homes/$homeId/rooms': typeof HomesHomeIdRoomsRoute
   '/homes/$homeId/timeline': typeof HomesHomeIdTimelineRoute
+  '/homes/$homeId/todos': typeof HomesHomeIdTodosRoute
   '/homes/$homeId/vendors': typeof HomesHomeIdVendorsRoute
   '/homes/$homeId/': typeof HomesHomeIdIndexRoute
   '/homes/$homeId/components/$componentId': typeof HomesHomeIdComponentsComponentIdRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/homes/$homeId/household': typeof HomesHomeIdHouseholdRoute
   '/homes/$homeId/rooms': typeof HomesHomeIdRoomsRoute
   '/homes/$homeId/timeline': typeof HomesHomeIdTimelineRoute
+  '/homes/$homeId/todos': typeof HomesHomeIdTodosRoute
   '/homes/$homeId/vendors': typeof HomesHomeIdVendorsRoute
   '/homes/$homeId': typeof HomesHomeIdIndexRoute
   '/homes/$homeId/components/$componentId': typeof HomesHomeIdComponentsComponentIdRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/homes/$homeId/household': typeof HomesHomeIdHouseholdRoute
   '/homes/$homeId/rooms': typeof HomesHomeIdRoomsRoute
   '/homes/$homeId/timeline': typeof HomesHomeIdTimelineRoute
+  '/homes/$homeId/todos': typeof HomesHomeIdTodosRoute
   '/homes/$homeId/vendors': typeof HomesHomeIdVendorsRoute
   '/homes/$homeId/': typeof HomesHomeIdIndexRoute
   '/homes/$homeId/components/$componentId': typeof HomesHomeIdComponentsComponentIdRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/homes/$homeId/household'
     | '/homes/$homeId/rooms'
     | '/homes/$homeId/timeline'
+    | '/homes/$homeId/todos'
     | '/homes/$homeId/vendors'
     | '/homes/$homeId/'
     | '/homes/$homeId/components/$componentId'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/homes/$homeId/household'
     | '/homes/$homeId/rooms'
     | '/homes/$homeId/timeline'
+    | '/homes/$homeId/todos'
     | '/homes/$homeId/vendors'
     | '/homes/$homeId'
     | '/homes/$homeId/components/$componentId'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/homes/$homeId/household'
     | '/homes/$homeId/rooms'
     | '/homes/$homeId/timeline'
+    | '/homes/$homeId/todos'
     | '/homes/$homeId/vendors'
     | '/homes/$homeId/'
     | '/homes/$homeId/components/$componentId'
@@ -262,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomesHomeIdTimelineRouteImport
       parentRoute: typeof HomesHomeIdRoute
     }
+    '/homes/$homeId/todos': {
+      id: '/homes/$homeId/todos'
+      path: '/todos'
+      fullPath: '/homes/$homeId/todos'
+      preLoaderRoute: typeof HomesHomeIdTodosRouteImport
+      parentRoute: typeof HomesHomeIdRoute
+    }
     '/homes/$homeId/vendors': {
       id: '/homes/$homeId/vendors'
       path: '/vendors'
@@ -311,6 +330,7 @@ interface HomesHomeIdRouteChildren {
   HomesHomeIdHouseholdRoute: typeof HomesHomeIdHouseholdRoute
   HomesHomeIdRoomsRoute: typeof HomesHomeIdRoomsRoute
   HomesHomeIdTimelineRoute: typeof HomesHomeIdTimelineRoute
+  HomesHomeIdTodosRoute: typeof HomesHomeIdTodosRoute
   HomesHomeIdVendorsRoute: typeof HomesHomeIdVendorsRoute
   HomesHomeIdIndexRoute: typeof HomesHomeIdIndexRoute
   HomesHomeIdComponentsComponentIdRoute: typeof HomesHomeIdComponentsComponentIdRoute
@@ -324,6 +344,7 @@ const HomesHomeIdRouteChildren: HomesHomeIdRouteChildren = {
   HomesHomeIdHouseholdRoute: HomesHomeIdHouseholdRoute,
   HomesHomeIdRoomsRoute: HomesHomeIdRoomsRoute,
   HomesHomeIdTimelineRoute: HomesHomeIdTimelineRoute,
+  HomesHomeIdTodosRoute: HomesHomeIdTodosRoute,
   HomesHomeIdVendorsRoute: HomesHomeIdVendorsRoute,
   HomesHomeIdIndexRoute: HomesHomeIdIndexRoute,
   HomesHomeIdComponentsComponentIdRoute: HomesHomeIdComponentsComponentIdRoute,

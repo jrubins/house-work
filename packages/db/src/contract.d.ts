@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0965e9bc46c738323fa475eddc9b08cd7dbe8229b2397cf7d253cf4f28921f70'>;
+  StorageHashBase<'e89356446fec54bcbb1c4dc6d4bb9fe4261832ff755be74607d07a26a10cfa1d'>;
 export type ExecutionHash =
   ExecutionHashBase<'2cf2ea28f1c29a45dbaf863c9905afaa7d5ca9dbe9adce79fbc4cdcd4ef62f0c'>;
 export type ProfileHash =
@@ -379,6 +379,8 @@ export namespace Models {
     homeId: FieldOutputTypes['public']['Project']['homeId'];
     id: FieldOutputTypes['public']['Project']['id'];
     invoiceNumber: FieldOutputTypes['public']['Project']['invoiceNumber'];
+    invoiceUrl: FieldOutputTypes['public']['Project']['invoiceUrl'];
+    noInvoice: FieldOutputTypes['public']['Project']['noInvoice'];
     notes: FieldOutputTypes['public']['Project']['notes'];
     roomId: FieldOutputTypes['public']['Project']['roomId'];
     title: FieldOutputTypes['public']['Project']['title'];
@@ -405,6 +407,7 @@ export namespace Models {
     amountCents: FieldOutputTypes['public']['ProjectLineItem']['amountCents'];
     description: FieldOutputTypes['public']['ProjectLineItem']['description'];
     id: FieldOutputTypes['public']['ProjectLineItem']['id'];
+    kind: FieldOutputTypes['public']['ProjectLineItem']['kind'];
     position: FieldOutputTypes['public']['ProjectLineItem']['position'];
     projectId: FieldOutputTypes['public']['ProjectLineItem']['projectId'];
     quantity: FieldOutputTypes['public']['ProjectLineItem']['quantity'];
@@ -904,6 +907,22 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly invoiceUrl: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly noInvoice: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly notes: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1104,6 +1123,16 @@ type ContractBase = Omit<
                   readonly default: {
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly kind: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'item'>;
                   };
                   readonly many: false;
                 };
@@ -1757,6 +1786,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly invoiceUrl: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly noInvoice: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly notes: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1852,6 +1889,8 @@ type ContractBase = Omit<
                 readonly homeId: { readonly column: 'homeId' };
                 readonly id: { readonly column: 'id' };
                 readonly invoiceNumber: { readonly column: 'invoiceNumber' };
+                readonly invoiceUrl: { readonly column: 'invoiceUrl' };
+                readonly noInvoice: { readonly column: 'noInvoice' };
                 readonly notes: { readonly column: 'notes' };
                 readonly roomId: { readonly column: 'roomId' };
                 readonly title: { readonly column: 'title' };
@@ -1931,6 +1970,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly kind: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly position: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1965,6 +2008,7 @@ type ContractBase = Omit<
                 readonly amountCents: { readonly column: 'amountCents' };
                 readonly description: { readonly column: 'description' };
                 readonly id: { readonly column: 'id' };
+                readonly kind: { readonly column: 'kind' };
                 readonly position: { readonly column: 'position' };
                 readonly projectId: { readonly column: 'projectId' };
                 readonly quantity: { readonly column: 'quantity' };

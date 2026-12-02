@@ -124,6 +124,10 @@ model Project {
   completedOn     Date
   costCents       Int?
   invoiceNumber   String?
+  // Where the invoice is kept (a Google Drive link, for now).
+  invoiceUrl      String?
+  // True when the work came with no invoice (small contractors don't always give one).
+  noInvoice       Boolean            @default(false)
   warranty        String?
   notes           String?
   createdByUserId String
@@ -155,6 +159,8 @@ model ProjectLineItem {
   projectId   Int
   project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   position    Int
+  // item | tax | fee | discount | credit (discounts and credits are negative amounts)
+  kind        String  @default("item")
   description String
   quantity    String?
   amountCents Int

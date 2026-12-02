@@ -3,7 +3,9 @@ import type { Db } from '@app/db';
 import {
   CategorySchema,
   ComponentActionSchema,
+  LineItemKindSchema,
   type ProjectDetail,
+  type ProjectInvoiceInput,
   type ProjectInput,
   type ProjectListQuery,
   type ProjectSummary,
@@ -20,6 +22,8 @@ type ProjectRow = {
   completedOn: string;
   costCents: number | null;
   invoiceNumber: string | null;
+  invoiceUrl: string | null;
+  noInvoice: boolean;
   warranty: string | null;
   room: Ref;
   vendor: Ref;
@@ -33,6 +37,8 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
   completedOn: row.completedOn,
   costCents: row.costCents,
   invoiceNumber: row.invoiceNumber,
+  invoiceUrl: row.invoiceUrl,
+  noInvoice: row.noInvoice,
   warranty: row.warranty,
   room: row.room,
   vendor: row.vendor,
@@ -40,6 +46,18 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
     link.component ? [{ ...link.component, action: ComponentActionSchema.parse(link.action) }] : [],
   ),
 });
+
+/** Formats cents for a warning: 467700 → "$4,677.00". */
+const dollars = (cents: number) =>
+  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+/** A warning when a project's line items don't add up to its total. */
+function totalsWarning(costCents: number | null, lines: { amountCents: number }[]): string[] {
+  if (costCents === null || lines.length === 0) return [];
+  const sum = lines.reduce((total, line) => total + line.amountCents, 0);
+  if (sum === costCents) return [];
+  return [`The line items add up to ${dollars(sum)}, but the total is ${dollars(costCents)}.`];
+}
 
 /** Work that sets what's installed now: the component's install date follows it. */
 const INSTALLING_ACTIONS = new Set(['replaced', 'installed']);
@@ -105,6 +123,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       await tx.orm.public.ProjectLineItem.create({
         projectId,
         position,
+        kind: item.kind,
         description: item.description,
         quantity: item.quantity,
         amountCents: item.amountCents,
@@ -120,6 +139,9 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     vendorId: input.vendorId,
     costCents: input.costCents,
     invoiceNumber: input.invoiceNumber,
+    // A link means there is an invoice, whatever the checkbox says.
+    invoiceUrl: input.invoiceUrl,
+    noInvoice: input.invoiceUrl ? false : input.noInvoice,
     warranty: input.warranty,
     notes: input.notes,
   });
@@ -155,15 +177,18 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         )
         .first();
       if (!row) throw notFound(`Project ${id} not found`);
+      const lineItems = row.lineItems.map((item) => ({
+        id: item.id,
+        kind: LineItemKindSchema.parse(item.kind),
+        description: item.description,
+        quantity: item.quantity,
+        amountCents: item.amountCents,
+      }));
       return {
         ...toSummary(row),
         notes: row.notes,
-        lineItems: row.lineItems.map((item) => ({
-          id: item.id,
-          description: item.description,
-          quantity: item.quantity,
-          amountCents: item.amountCents,
-        })),
+        lineItems,
+        warnings: totalsWarning(row.costCents, lineItems),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       };
@@ -202,6 +227,44 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         await tx.orm.public.ProjectLineItem.where({ projectId: id }).deleteAll();
         await writeChildren(tx, id, input);
       });
+      return service.get(userId, homeId, id);
+    },
+
+    /**
+     * Projects whose line items don't add up to their total (projects with no total or no
+     * line items are left out), newest first.
+     */
+    async mismatchedTotals(
+      userId: string,
+      homeId: number,
+    ): Promise<{ project: ProjectSummary; lineItemsTotalCents: number }[]> {
+      const projects = await service.list(userId, homeId);
+      const ids = projects.map((p) => p.id);
+      if (ids.length === 0) return [];
+      const lines = await db.orm.public.ProjectLineItem.where((line) => line.projectId.in(ids))
+        .select('projectId', 'amountCents')
+        .all();
+      return projects.flatMap((project) => {
+        const own = lines.filter((line) => line.projectId === project.id);
+        if (project.costCents === null || own.length === 0) return [];
+        const lineItemsTotalCents = own.reduce((total, line) => total + line.amountCents, 0);
+        return lineItemsTotalCents === project.costCents ? [] : [{ project, lineItemsTotalCents }];
+      });
+    },
+
+    /** Records where the invoice is (or that there is none), leaving the rest as it is. */
+    async setInvoice(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: ProjectInvoiceInput,
+    ): Promise<ProjectDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Project.where({ homeId, id }).update({
+        invoiceUrl: input.invoiceUrl,
+        noInvoice: input.invoiceUrl ? false : input.noInvoice,
+      });
+      if (!row) throw notFound(`Project ${id} not found`);
       return service.get(userId, homeId, id);
     },
 

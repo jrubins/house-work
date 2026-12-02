@@ -3,6 +3,7 @@ import {
   HomeItemParamsSchema,
   HomeParamsSchema,
   ProjectInputSchema,
+  ProjectInvoiceInputSchema,
   ProjectListQuerySchema,
 } from '@app/shared';
 import { currentUserId } from '../../auth/middleware.ts';
@@ -34,6 +35,12 @@ export function projectsRouter(service: ProjectsService): Router {
     const { homeId, id } = validate(HomeItemParamsSchema, req.params);
     const input = validate(ProjectInputSchema, req.body);
     res.json(await service.update(currentUserId(req), homeId, id, input));
+  });
+
+  router.put('/:id/invoice', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(ProjectInvoiceInputSchema, req.body);
+    res.json(await service.setInvoice(currentUserId(req), homeId, id, input));
   });
 
   router.delete('/:id', async (req, res) => {

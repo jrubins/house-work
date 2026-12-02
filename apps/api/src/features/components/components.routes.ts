@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { HomeItemParamsSchema, HomeParamsSchema, ComponentInputSchema } from '@app/shared';
+import {
+  ComponentInputSchema,
+  ComponentModelInputSchema,
+  HomeItemParamsSchema,
+  HomeParamsSchema,
+} from '@app/shared';
 import { currentUserId } from '../../auth/middleware.ts';
 import { validate } from '../../lib/validate.ts';
 import type { ComponentsService } from './components.service.ts';
@@ -28,6 +33,12 @@ export function componentsRouter(service: ComponentsService): Router {
     const { homeId, id } = validate(HomeItemParamsSchema, req.params);
     const input = validate(ComponentInputSchema, req.body);
     res.json(await service.update(currentUserId(req), homeId, id, input));
+  });
+
+  router.put('/:id/model', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(ComponentModelInputSchema, req.body);
+    res.json(await service.setModel(currentUserId(req), homeId, id, input));
   });
 
   router.delete('/:id', async (req, res) => {

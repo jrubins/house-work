@@ -1,6 +1,7 @@
-import { COMPONENT_ACTION_LABELS } from '@app/shared';
+import { COMPONENT_ACTION_LABELS, LINE_ITEM_KIND_LABELS, type ProjectDetail } from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { ExternalLink, FileX, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { FormError } from '@/components/form-field';
@@ -96,6 +97,17 @@ export function ProjectPage() {
                 </dd>
               </div>
             </dl>
+            <InvoiceStatus homeId={home.id} project={project} />
+            {project.warnings.map((warning) => (
+              <p
+                key={warning}
+                role="note"
+                className="bg-ageing/10 text-foreground flex items-start gap-2 rounded-md px-3 py-2 text-sm"
+              >
+                <TriangleAlert aria-hidden className="text-ageing mt-0.5 size-4 shrink-0" />
+                {warning}
+              </p>
+            ))}
             {project.lineItems.length > 0 ? (
               <div className="overflow-x-auto rounded-md border">
                 <table className="w-full min-w-[28rem] text-sm">
@@ -116,7 +128,14 @@ export function ProjectPage() {
                   <tbody>
                     {project.lineItems.map((item) => (
                       <tr key={item.id} className="border-t">
-                        <td className="px-3 py-2">{item.description}</td>
+                        <td className="px-3 py-2">
+                          {item.kind !== 'item' ? (
+                            <span className="text-muted-foreground mr-1.5 text-xs font-semibold uppercase">
+                              {LINE_ITEM_KIND_LABELS[item.kind]}
+                            </span>
+                          ) : null}
+                          {item.description}
+                        </td>
                         <td className="px-3 py-2 text-right tabular-nums">{item.quantity ?? ''}</td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           {formatMoney(item.amountCents)}
@@ -170,5 +189,42 @@ export function ProjectPage() {
         </Panel>
       </div>
     </>
+  );
+}
+
+/** Where the invoice is kept, that there is none, or that it still needs filing. */
+function InvoiceStatus({ homeId, project }: { homeId: number; project: ProjectDetail }) {
+  if (project.invoiceUrl) {
+    return (
+      <a
+        href={project.invoiceUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="text-link inline-flex items-center gap-1.5 self-start text-sm font-semibold hover:underline"
+      >
+        <ExternalLink aria-hidden className="size-4" />
+        Open the invoice
+      </a>
+    );
+  }
+  if (project.noInvoice) {
+    return (
+      <p className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+        <FileX aria-hidden className="size-4" />
+        No invoice for this job
+      </p>
+    );
+  }
+  return (
+    <p className="text-muted-foreground text-sm">
+      No invoice on file yet.{' '}
+      <Link
+        to="/homes/$homeId/todos"
+        params={{ homeId }}
+        className="text-link font-medium hover:underline"
+      >
+        Add its link
+      </Link>
+    </p>
   );
 }

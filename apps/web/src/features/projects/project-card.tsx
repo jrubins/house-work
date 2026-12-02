@@ -60,7 +60,7 @@ export function ProjectCard({ homeId, project }: ProjectCardProps) {
         </ul>
       ) : null}
 
-      {project.vendor || project.invoiceNumber || project.warranty ? (
+      {project.vendor || project.invoiceNumber || project.invoiceUrl || project.warranty ? (
         <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs">
           {project.vendor ? (
             <span className="inline-flex items-center gap-1.5">
@@ -68,7 +68,17 @@ export function ProjectCard({ homeId, project }: ProjectCardProps) {
               {project.vendor.name}
             </span>
           ) : null}
-          {project.invoiceNumber ? (
+          {project.invoiceUrl ? (
+            <a
+              href={project.invoiceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-link inline-flex items-center gap-1.5 hover:underline"
+            >
+              <FileText aria-hidden className="size-3.5" />
+              {project.invoiceNumber ? `Invoice ${project.invoiceNumber}` : 'Invoice'}
+            </a>
+          ) : project.invoiceNumber ? (
             <span className="inline-flex items-center gap-1.5">
               <FileText aria-hidden className="size-3.5" />
               Invoice {project.invoiceNumber}

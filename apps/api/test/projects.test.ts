@@ -90,6 +90,39 @@ describe('projects', () => {
     expect(project.lineItems.map((item) => item.amountCents)).toEqual([527700, -60000]);
   });
 
+  it('stores line item kinds, keeps discounts negative and warns when lines miss the total', async () => {
+    const { house, home } = await setup();
+
+    const project = await house.project(home.id, {
+      costCents: '1,000.00',
+      lineItems: [
+        { kind: 'item', description: 'Install', amountCents: '1,000.00' },
+        { kind: 'tax', description: 'Sales tax', amountCents: '80.00' },
+        // Typed as a positive number: a discount is still stored as negative.
+        { kind: 'discount', description: 'Cash discount', amountCents: '50.00' },
+      ],
+    });
+
+    expect(project.lineItems.map((l) => [l.kind, l.amountCents])).toEqual([
+      ['item', 100000],
+      ['tax', 8000],
+      ['discount', -5000],
+    ]);
+    expect(project.warnings).toEqual([
+      'The line items add up to $1,030.00, but the total is $1,000.00.',
+    ]);
+
+    const balanced = await house.project(home.id, {
+      costCents: '1,030.00',
+      lineItems: project.lineItems.map(({ kind, description, amountCents }) => ({
+        kind,
+        description,
+        amountCents,
+      })),
+    });
+    expect(balanced.warnings).toEqual([]);
+  });
+
   it('records the install date and history of replaced components', async () => {
     const { auth, house, home } = await setup();
     const heater = await house.component(home.id, {

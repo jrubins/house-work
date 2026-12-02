@@ -5,6 +5,7 @@ import {
   type Component,
   type ComponentDetail,
   type ComponentInput,
+  type ComponentModelInput,
   type ComponentWork,
 } from '@app/shared';
 import { invalidReference, notFound } from '../../lib/http-error.ts';
@@ -130,6 +131,21 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       await requireAccess(userId, homeId, 'edit');
       await checkRoom(homeId, input.roomId);
       const row = await db.orm.public.Component.where({ homeId, id }).update(fields(input));
+      if (!row) throw notFound(`Component ${id} not found`);
+      return service.get(userId, homeId, id);
+    },
+
+    /** Fills in the model number, leaving the rest as it is. */
+    async setModel(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: ComponentModelInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Component.where({ homeId, id }).update({
+        model: input.model,
+      });
       if (!row) throw notFound(`Component ${id} not found`);
       return service.get(userId, homeId, id);
     },

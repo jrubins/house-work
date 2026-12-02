@@ -7,6 +7,7 @@ import {
   HomeSchema,
   ProjectDetailSchema,
   ProjectSummarySchema,
+  TodosSchema,
 } from '@app/shared';
 import express from 'express';
 import { pino } from 'pino';
@@ -62,6 +63,9 @@ describe('MCP endpoint', () => {
         'update_project',
         'delete_project',
         'update_component',
+        'list_todos',
+        'set_project_invoice',
+        'set_component_model',
       ]),
     );
     await client.close();
@@ -197,6 +201,49 @@ describe('MCP endpoint', () => {
 
     await owner.close();
     await stranger.close();
+  });
+
+  it('lists and fills in what is missing', async () => {
+    const userId = uniqueUserId();
+    const house = houseApi(app, await bearer(userId));
+    const home = await house.home();
+    const heater = await house.component(home.id, { name: unique('Water heater') });
+    const project = await house.project(home.id);
+    const client = await connect(userId);
+
+    const before = TodosSchema.parse(
+      (await client.callTool({ name: 'list_todos', arguments: { homeId: home.id } }))
+        .structuredContent,
+    );
+    expect(before.componentsWithoutModel.map((c) => c.id)).toEqual([heater.id]);
+    expect(before.projectsWithoutInvoice.map((p) => p.id)).toEqual([project.id]);
+
+    await client.callTool({
+      name: 'set_component_model',
+      arguments: { homeId: home.id, id: heater.id, model: 'XE50T10H45U0' },
+    });
+    const linked = await client.callTool({
+      name: 'set_project_invoice',
+      arguments: {
+        homeId: home.id,
+        id: project.id,
+        invoiceUrl: 'https://drive.google.com/file/d/1x/view',
+      },
+    });
+    expect(ProjectDetailSchema.parse(linked.structuredContent).invoiceUrl).toBe(
+      'https://drive.google.com/file/d/1x/view',
+    );
+
+    const after = TodosSchema.parse(
+      (await client.callTool({ name: 'list_todos', arguments: { homeId: home.id } }))
+        .structuredContent,
+    );
+    expect(after).toEqual({
+      componentsWithoutModel: [],
+      projectsWithoutInvoice: [],
+      projectsWithMismatchedTotals: [],
+    });
+    await client.close();
   });
 
   it('reports invalid tool input as an error result', async () => {

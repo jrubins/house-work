@@ -26,6 +26,8 @@ import { roomsRouter } from './features/rooms/rooms.routes.ts';
 import { createRoomsService } from './features/rooms/rooms.service.ts';
 import { summaryRouter } from './features/summary/summary.routes.ts';
 import { createSummaryService } from './features/summary/summary.service.ts';
+import { todosRouter } from './features/todos/todos.routes.ts';
+import { createTodosService } from './features/todos/todos.service.ts';
 import { vendorsRouter } from './features/vendors/vendors.routes.ts';
 import { createVendorsService } from './features/vendors/vendors.service.ts';
 import { mcpHandlers, mcpMetadataRouter } from './features/mcp/mcp.routes.ts';
@@ -85,13 +87,15 @@ export function createApp({
   const trustedOrigins = [...new Set([new URL(config.WEB_URL).origin, ...config.CORS_ORIGINS])];
   const requireAccess = createAccess(db);
   const projects = createProjectsService(db, requireAccess);
+  const components = createComponentsService(db, requireAccess);
   const services = {
     homes: createHomesService(db, requireAccess, config.WEB_URL),
     rooms: createRoomsService(db, requireAccess),
     vendors: createVendorsService(db, requireAccess),
-    components: createComponentsService(db, requireAccess),
+    components,
     projects,
     summary: createSummaryService(db, projects),
+    todos: createTodosService(components, projects),
   };
 
   app.disable('x-powered-by');
@@ -155,6 +159,7 @@ export function createApp({
   app.use('/homes/:homeId/components', componentsRouter(services.components));
   app.use('/homes/:homeId/projects', projectsRouter(services.projects));
   app.use('/homes/:homeId/summary', summaryRouter(services.summary));
+  app.use('/homes/:homeId/todos', todosRouter(services.todos));
   app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);

@@ -4,6 +4,8 @@ import {
   centsToMoneyInput,
   COMPONENT_ACTION_LABELS,
   COMPONENT_ACTIONS,
+  LINE_ITEM_KIND_LABELS,
+  LINE_ITEM_KINDS,
   parseMoneyToCents,
   ProjectInputSchema,
   type Category,
@@ -17,7 +19,13 @@ import {
 import { useForm } from '@tanstack/react-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { FormError, SelectField, TextareaField, TextField } from '@/components/form-field';
+import {
+  CheckboxField,
+  FormError,
+  SelectField,
+  TextareaField,
+  TextField,
+} from '@/components/form-field';
 import { Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { formatMoney, todayIso } from '@/lib/format';
@@ -51,6 +59,8 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       vendorId: '',
       costCents: '',
       invoiceNumber: '',
+      invoiceUrl: '',
+      noInvoice: false,
       warranty: '',
       notes: '',
       components: [],
@@ -65,10 +75,13 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
     vendorId: project.vendor?.id ?? '',
     costCents: centsToMoneyInput(project.costCents),
     invoiceNumber: project.invoiceNumber ?? '',
+    invoiceUrl: project.invoiceUrl ?? '',
+    noInvoice: project.noInvoice,
     warranty: project.warranty ?? '',
     notes: project.notes ?? '',
     components: project.components.map((c) => ({ componentId: c.id, action: c.action })),
     lineItems: project.lineItems.map((item) => ({
+      kind: item.kind,
       description: item.description,
       quantity: item.quantity ?? '',
       amountCents: centsToMoneyInput(item.amountCents),
@@ -203,16 +216,55 @@ export function ProjectForm({
             )}
           </form.Field>
         </div>
+        <div className="grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <form.Field name="invoiceUrl">
+            {(field) => (
+              <TextField
+                field={field}
+                id="project-invoice-url"
+                label="Invoice link"
+                type="url"
+                placeholder="https://drive.google.com/…"
+                hint="Where the invoice is kept, such as its Google Drive file."
+              />
+            )}
+          </form.Field>
+          <form.Field name="noInvoice">
+            {(field) => (
+              <CheckboxField
+                field={field}
+                id="project-no-invoice"
+                label="No invoice (the contractor didn’t give one)"
+                className="sm:mb-7"
+              />
+            )}
+          </form.Field>
+        </div>
 
         <form.Field name="lineItems" mode="array">
           {(items) => (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-medium">Line items (optional)</legend>
               <p className="text-muted-foreground -mt-1 mb-1 text-xs">
-                A credit, rebate or discount is a negative amount, such as -600.00.
+                Tax and fees add to the total; a discount or credit takes it off (enter the amount
+                as it’s printed).
               </p>
               {(items.state.value ?? []).map((_item, index) => (
-                <div key={index} className="grid grid-cols-[1fr_5rem_7rem_auto] items-start gap-2">
+                <div
+                  key={index}
+                  className="grid grid-cols-[7rem_minmax(0,1fr)_4.5rem_7rem_auto] items-start gap-2"
+                >
+                  <form.Field name={`lineItems[${index}].kind`}>
+                    {(field) => (
+                      <SelectField field={field} id={`line-${index}-kind`} label="Kind">
+                        {LINE_ITEM_KINDS.map((kind) => (
+                          <option key={kind} value={kind}>
+                            {LINE_ITEM_KIND_LABELS[kind]}
+                          </option>
+                        ))}
+                      </SelectField>
+                    )}
+                  </form.Field>
                   <form.Field name={`lineItems[${index}].description`}>
                     {(field) => (
                       <TextField
@@ -259,7 +311,9 @@ export function ProjectForm({
                 variant="outline"
                 size="sm"
                 className="self-start"
-                onClick={() => items.pushValue({ description: '', quantity: '', amountCents: '' })}
+                onClick={() =>
+                  items.pushValue({ kind: 'item', description: '', quantity: '', amountCents: '' })
+                }
               >
                 <Plus aria-hidden />
                 Add line item
@@ -397,10 +451,14 @@ function LineItemsTotal({
   lines,
   cost,
 }: {
-  lines: readonly { amountCents?: unknown }[];
+  lines: readonly { kind?: unknown; amountCents?: unknown }[];
   cost: unknown;
 }) {
-  const amounts = lines.map((line) => parseMoneyToCents(asText(line.amountCents)));
+  const amounts = lines.map((line) => {
+    const amount = parseMoneyToCents(asText(line.amountCents));
+    // Discounts and credits are saved as negative, however they were typed.
+    return line.kind === 'discount' || line.kind === 'credit' ? -Math.abs(amount) : amount;
+  });
   if (amounts.length === 0 || amounts.some((amount) => Number.isNaN(amount))) return null;
   const sum = amounts.reduce((a, b) => a + b, 0);
   const total = parseMoneyToCents(asText(cost));

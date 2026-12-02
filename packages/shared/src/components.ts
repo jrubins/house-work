@@ -69,3 +69,10 @@ export const ComponentInputSchema = z.object({
 });
 export type ComponentInput = z.infer<typeof ComponentInputSchema>;
 export type ComponentInputForm = z.input<typeof ComponentInputSchema>;
+
+/** PUT /homes/:homeId/components/:id/model: fill in a missing model number. */
+export const ComponentModelInputSchema = z.object({
+  model: requiredText(120, 'Enter the model number'),
+});
+export type ComponentModelInput = z.infer<typeof ComponentModelInputSchema>;
+export type ComponentModelInputForm = z.input<typeof ComponentModelInputSchema>;

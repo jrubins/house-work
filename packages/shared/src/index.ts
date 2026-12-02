@@ -7,4 +7,5 @@ export * from './homes.ts';
 export * from './projects.ts';
 export * from './rooms.ts';
 export * from './summary.ts';
+export * from './todos.ts';
 export * from './vendors.ts';

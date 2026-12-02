@@ -1,6 +1,7 @@
 import {
   ComponentDetailSchema,
   ComponentInputSchema,
+  ComponentModelInputSchema,
   ComponentSchema,
   HomeItemParamsSchema,
   HomeParamsSchema,
@@ -8,11 +9,13 @@ import {
   HomeSummarySchema,
   ProjectDetailSchema,
   ProjectInputSchema,
+  ProjectInvoiceInputSchema,
   ProjectListQuerySchema,
   ProjectSummarySchema,
   RoomInputSchema,
   RoomSchema,
   RoomSummarySchema,
+  TodosSchema,
   VendorInputSchema,
   VendorSchema,
   VendorSummarySchema,
@@ -24,6 +27,7 @@ import type { HomesService } from '../homes/homes.service.ts';
 import type { ProjectsService } from '../projects/projects.service.ts';
 import type { RoomsService } from '../rooms/rooms.service.ts';
 import type { SummaryService } from '../summary/summary.service.ts';
+import type { TodosService } from '../todos/todos.service.ts';
 import type { VendorsService } from '../vendors/vendors.service.ts';
 
 export interface McpServices {
@@ -33,6 +37,7 @@ export interface McpServices {
   components: ComponentsService;
   projects: ProjectsService;
   summary: SummaryService;
+  todos: TodosService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -110,7 +115,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        'Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, any warranty, and each line as a line item (a credit, rebate or discount is a line with a negative amount, such as "-600.00"); summarise the job in the title. Amounts are in cents (or a dollar string such as "1,250.00"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component\'s install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn\'t logged twice, and confirm anything you couldn\'t read with the user.',
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component's install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
       inputSchema: homeParams.extend(ProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
@@ -144,6 +149,54 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       await services.projects.remove(userId, homeId, id);
       return { content: [{ type: 'text', text: `Deleted project ${id}` }] };
     },
+  );
+
+  server.registerTool(
+    'list_todos',
+    {
+      title: 'List what is missing',
+      description:
+        'Records that are not complete yet: components without a model number (needed to look up manuals and parts) and projects with no invoice link and no note that there is no invoice. Fix them with set_component_model and set_project_invoice.',
+      inputSchema: homeParams,
+      outputSchema: TodosSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result(await services.todos.list(userId, homeId)),
+  );
+
+  server.registerTool(
+    'set_project_invoice',
+    {
+      title: 'Record where the invoice is',
+      description:
+        'Set where a project’s invoice is kept (invoiceUrl, a full https link such as its Google Drive file), or mark that there is no invoice (noInvoice: true) when the contractor gave none. Leaves the rest of the project as it is.',
+      inputSchema: HomeItemParamsSchema.extend(ProjectInvoiceInputSchema.in.shape),
+      outputSchema: ProjectDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(
+        await services.projects.setInvoice(
+          userId,
+          homeId,
+          id,
+          ProjectInvoiceInputSchema.parse(input),
+        ),
+      ),
+  );
+
+  server.registerTool(
+    'set_component_model',
+    {
+      title: 'Set a model number',
+      description:
+        'Fill in a component’s model number (from its label, manual or invoice), leaving the rest as it is.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentModelInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.setModel(userId, homeId, id, input)),
   );
 
   server.registerTool(

@@ -95,6 +95,8 @@ model Component {
   room              Room?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
   name              String
   category          String
+  // Where in the room it is ("basement utility closet").
+  location          String?
   make              String?
   model             String?
   serialNumber      String?
@@ -122,6 +124,10 @@ model Project {
   vendorId        Int?
   vendor          Vendor?            @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   completedOn     Date
+  // True when completedOn is a best guess ("around then").
+  dateApproximate Boolean            @default(false)
+  // The date printed on the invoice, when it differs from when the work was done.
+  invoiceDate     Date?
   costCents       Int?
   invoiceNumber   String?
   // Where the invoice is kept (a Google Drive link, for now).

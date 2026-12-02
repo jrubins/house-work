@@ -2,7 +2,9 @@ import { z } from 'zod';
 import {
   CategorySchema,
   IdSchema,
+  optionalDate,
   optionalId,
+  optionalInt,
   optionalMoney,
   optionalText,
   optionalUrl,
@@ -20,6 +22,10 @@ export const ProjectSummarySchema = z.object({
   title: z.string(),
   category: CategorySchema,
   completedOn: z.iso.date(),
+  /** completedOn is a best guess. */
+  dateApproximate: z.boolean(),
+  /** The date on the invoice, when it differs from when the work was done. */
+  invoiceDate: z.iso.date().nullable(),
   costCents: z.number().int().nullable(),
   invoiceNumber: z.string().nullable(),
   /** Where the invoice is kept (a Google Drive link, for now). */
@@ -106,6 +112,8 @@ export const ProjectInputSchema = z.object({
   title: requiredText(200, 'Say what was done'),
   category: CategorySchema,
   completedOn: requiredDate,
+  dateApproximate: z.boolean().default(false),
+  invoiceDate: optionalDate,
   roomId: optionalId,
   vendorId: optionalId,
   costCents: optionalMoney,
@@ -127,11 +135,42 @@ export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 export type ProjectInputForm = z.input<typeof ProjectInputSchema>;
 
 /** GET /homes/:homeId/projects filters (all optional). */
+/**
+ * Logging work in one call: like ProjectInputSchema, but the room, the vendor and new
+ * components may be given by name. Each name is matched to an existing record (ignoring case,
+ * punctuation and words like "LLC") or created, all in the same transaction as the project.
+ */
+export const LogProjectInputSchema = ProjectInputSchema.extend({
+  roomName: optionalText(80),
+  vendorName: optionalText(120),
+  /** Components to match by name or create, with what was done to each. */
+  newComponents: z
+    .array(
+      z.object({
+        name: requiredText(120, 'Name the component'),
+        category: CategorySchema.optional(),
+        action: ComponentActionSchema,
+        location: optionalText(120),
+        make: optionalText(120),
+        model: optionalText(120),
+        serialNumber: optionalText(120),
+        expectedLifeYears: optionalInt(1, 150),
+      }),
+    )
+    .max(50)
+    .default([]),
+  /** Log it even if the same vendor's invoice number is already logged. */
+  allowDuplicate: z.boolean().default(false),
+});
+export type LogProjectInput = z.infer<typeof LogProjectInputSchema>;
+
 export const ProjectListQuerySchema = z.object({
   category: CategorySchema.optional(),
   roomId: IdSchema.optional(),
   vendorId: IdSchema.optional(),
   componentId: IdSchema.optional(),
+  /** Matches the invoice number ignoring case, spaces and a leading "#". */
+  invoiceNumber: z.string().trim().min(1).max(80).optional(),
 });
 export type ProjectListQuery = z.infer<typeof ProjectListQuerySchema>;
 export type ProjectListQueryForm = z.input<typeof ProjectListQuerySchema>;

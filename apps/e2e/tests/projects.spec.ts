@@ -16,7 +16,7 @@ test('logs work and shows it on the timeline and the component’s history', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Log work' })).toBeVisible();
 
   await page.getByLabel('Title', { exact: true }).fill(title);
-  await page.getByLabel('Date').fill('2026-10-02');
+  await page.getByLabel('Date', { exact: true }).fill('2026-10-02');
   await page.getByLabel('Category').selectOption({ label: 'Plumbing' });
   await page.getByLabel('Room', { exact: true }).selectOption({ label: 'Basement' });
   await page.getByLabel('Vendor', { exact: true }).selectOption({ label: vendor.name });
@@ -113,4 +113,20 @@ test('groups and filters the timeline by room and category', async ({ page, hous
 
   await page.getByLabel('Room').selectOption({ label: 'Kitchen' });
   await expect(page.getByText('Nothing matches these filters.')).toBeVisible();
+});
+
+test('records an approximate date and the invoice date', async ({ page, house }) => {
+  const home = await house.home();
+  const title = unique('Fridge moved to the garage');
+
+  await page.goto(`/homes/${home.id}/projects/new`);
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  await page.getByLabel('Date', { exact: true }).fill('2024-06-01');
+  await page.getByRole('checkbox', { name: 'Approximate (a best guess)' }).check();
+  await page.getByLabel('Invoice date').fill('2024-05-20');
+  await page.getByRole('button', { name: 'Save to timeline' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(page.getByText('About Jun 2024').first()).toBeVisible();
+  await expect(page.getByText('Invoiced May 20, 2024')).toBeVisible();
 });

@@ -6,11 +6,13 @@ import {
   LineItemKindSchema,
   type ProjectDetail,
   type ProjectInvoiceInput,
+  type LogProjectInput,
   type ProjectInput,
   type ProjectListQuery,
   type ProjectSummary,
 } from '@app/shared';
-import { invalidReference, notFound } from '../../lib/http-error.ts';
+import { conflict, invalidReference, notFound } from '../../lib/http-error.ts';
+import { matchName, normalizeInvoiceNumber } from '../../lib/names.ts';
 import type { RequireAccess } from '../homes/access.ts';
 
 type Ref = { id: number; name: string } | null;
@@ -20,6 +22,8 @@ type ProjectRow = {
   title: string;
   category: string;
   completedOn: string;
+  dateApproximate: boolean;
+  invoiceDate: string | null;
   costCents: number | null;
   invoiceNumber: string | null;
   invoiceUrl: string | null;
@@ -35,6 +39,8 @@ const toSummary = (row: ProjectRow): ProjectSummary => ({
   title: row.title,
   category: CategorySchema.parse(row.category),
   completedOn: row.completedOn,
+  dateApproximate: row.dateApproximate,
+  invoiceDate: row.invoiceDate,
   costCents: row.costCents,
   invoiceNumber: row.invoiceNumber,
   invoiceUrl: row.invoiceUrl,
@@ -135,6 +141,8 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     title: input.title,
     category: input.category,
     completedOn: input.completedOn,
+    dateApproximate: input.dateApproximate,
+    invoiceDate: input.invoiceDate,
     roomId: input.roomId,
     vendorId: input.vendorId,
     costCents: input.costCents,
@@ -145,6 +153,91 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
     warranty: input.warranty,
     notes: input.notes,
   });
+
+  /** The id of the home's room with this name (ignoring case and punctuation), or a new room. */
+  async function findOrCreateRoom(tx: Tx, homeId: number, name: string): Promise<number> {
+    const rooms = await tx.orm.public.Room.where({ homeId }).select('id', 'name').all();
+    const match = rooms.find((room) => matchName(name, room.name) === 'exact');
+    if (match) return match.id;
+    return (await tx.orm.public.Room.create({ homeId, name: name.trim(), floor: null })).id;
+  }
+
+  /** The id of the home's vendor with this name (ignoring "LLC" and the like), or a new one. */
+  async function findOrCreateVendor(tx: Tx, homeId: number, name: string): Promise<number> {
+    const vendors = await tx.orm.public.Vendor.where({ homeId }).select('id', 'name').all();
+    const match = vendors.find((vendor) => matchName(name, vendor.name) === 'exact');
+    if (match) return match.id;
+    const created = await tx.orm.public.Vendor.create({
+      homeId,
+      name: name.trim(),
+      phone: null,
+      email: null,
+      website: null,
+      notes: null,
+    });
+    return created.id;
+  }
+
+  type NewComponent = NonNullable<LogProjectInput['newComponents']>[number];
+
+  /**
+   * The id of the home's component with this name (preferring one in the project's room), or
+   * a new component with the details given.
+   */
+  async function findOrCreateComponent(
+    tx: Tx,
+    homeId: number,
+    named: NewComponent,
+    defaults: { roomId: number | null; category: string },
+  ): Promise<number> {
+    const existing = await tx.orm.public.Component.where({ homeId })
+      .select('id', 'name', 'roomId')
+      .all();
+    const matches = existing.filter((c) => matchName(named.name, c.name) === 'exact');
+    const match = matches.find((c) => c.roomId === defaults.roomId) ?? matches[0];
+    if (match) return match.id;
+    const created = await tx.orm.public.Component.create({
+      homeId,
+      name: named.name,
+      category: defaults.category,
+      roomId: defaults.roomId,
+      location: named.location,
+      make: named.make,
+      model: named.model,
+      serialNumber: named.serialNumber,
+      installedOn: null,
+      expectedLifeYears: named.expectedLifeYears,
+      warrantyExpiresOn: null,
+      notes: null,
+    });
+    return created.id;
+  }
+
+  /** Refuses an invoice number already logged for the same vendor (or for no vendor). */
+  async function rejectDuplicate(
+    tx: Tx,
+    homeId: number,
+    vendorId: number | null,
+    invoiceNumber: string | null,
+  ): Promise<void> {
+    if (!invoiceNumber) return;
+    const wanted = normalizeInvoiceNumber(invoiceNumber);
+    const candidates = await tx.orm.public.Project.where({ homeId })
+      .where((p) => p.invoiceNumber.isNotNull())
+      .select('id', 'title', 'vendorId', 'invoiceNumber')
+      .all();
+    const duplicate = candidates.find(
+      (p) =>
+        p.vendorId === vendorId &&
+        p.invoiceNumber !== null &&
+        normalizeInvoiceNumber(p.invoiceNumber) === wanted,
+    );
+    if (duplicate) {
+      throw conflict(
+        `Invoice ${invoiceNumber} from this vendor is already logged as “${duplicate.title}” (project ${duplicate.id}).`,
+      );
+    }
+  }
 
   const service = {
     async list(
@@ -165,7 +258,14 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         .orderBy([(p) => p.completedOn.desc(), (p) => p.id.desc()])
         .limit(5000)
         .all();
-      return rows.map(toSummary);
+      const wanted = query.invoiceNumber ? normalizeInvoiceNumber(query.invoiceNumber) : null;
+      return rows
+        .filter(
+          (row) =>
+            wanted === null ||
+            (row.invoiceNumber !== null && normalizeInvoiceNumber(row.invoiceNumber) === wanted),
+        )
+        .map(toSummary);
     },
 
     async get(userId: string, homeId: number, id: number): Promise<ProjectDetail> {
@@ -194,16 +294,48 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       };
     },
 
-    async create(userId: string, homeId: number, input: ProjectInput): Promise<ProjectDetail> {
+    /**
+     * Logs work in one transaction. The room, vendor and new components may be given by name:
+     * each is matched to an existing record or created, so a failure leaves nothing behind.
+     * The same vendor's invoice number can't be logged twice unless allowDuplicate is set.
+     */
+    async create(
+      userId: string,
+      homeId: number,
+      input: ProjectInput &
+        Partial<
+          Pick<LogProjectInput, 'roomName' | 'vendorName' | 'newComponents' | 'allowDuplicate'>
+        >,
+    ): Promise<ProjectDetail> {
       await requireAccess(userId, homeId, 'edit');
       await checkReferences(homeId, input);
       const id = await db.transaction(async (tx) => {
+        const roomId =
+          input.roomId ??
+          (input.roomName ? await findOrCreateRoom(tx, homeId, input.roomName) : null);
+        const vendorId =
+          input.vendorId ??
+          (input.vendorName ? await findOrCreateVendor(tx, homeId, input.vendorName) : null);
+        const components = [...input.components];
+        for (const named of input.newComponents ?? []) {
+          const componentId = await findOrCreateComponent(tx, homeId, named, {
+            roomId,
+            category: named.category ?? input.category,
+          });
+          if (components.some((c) => c.componentId === componentId)) {
+            throw invalidReference(`“${named.name}” is listed twice`);
+          }
+          components.push({ componentId, action: named.action });
+        }
+        if (!input.allowDuplicate) await rejectDuplicate(tx, homeId, vendorId, input.invoiceNumber);
+
+        const resolved = { ...input, roomId, vendorId, components };
         const row = await tx.orm.public.Project.create({
           homeId,
           createdByUserId: userId,
-          ...fields(input),
+          ...fields(resolved),
         });
-        await writeChildren(tx, row.id, input);
+        await writeChildren(tx, row.id, resolved);
         return row.id;
       });
       // Custom metric (a no-op while Sentry is disabled).

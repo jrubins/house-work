@@ -16,6 +16,7 @@ type ComponentRow = {
   name: string;
   category: string;
   room: { id: number; name: string } | null;
+  location: string | null;
   make: string | null;
   model: string | null;
   serialNumber: string | null;
@@ -34,6 +35,7 @@ const toComponent = (row: ComponentRow): Component => ({
   name: row.name,
   category: CategorySchema.parse(row.category),
   room: row.room,
+  location: row.location,
   make: row.make,
   model: row.model,
   serialNumber: row.serialNumber,
@@ -63,6 +65,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
     name: input.name,
     category: input.category,
     roomId: input.roomId,
+    location: input.location,
     make: input.make,
     model: input.model,
     serialNumber: input.serialNumber,

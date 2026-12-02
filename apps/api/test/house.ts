@@ -5,6 +5,7 @@ import {
   RoomSchema,
   VendorSchema,
   type ComponentInputForm,
+  type LogProjectInput,
   type ProjectInputForm,
 } from '@app/shared';
 import type { Express } from 'express';
@@ -33,7 +34,10 @@ export function houseApi(app: Express, auth: string) {
       const body = { name: unique('Component'), category: 'plumbing', ...input };
       return ComponentDetailSchema.parse((await post(`/homes/${homeId}/components`, body)).body);
     },
-    async project(homeId: number, input: Partial<ProjectInputForm> = {}) {
+    async project(
+      homeId: number,
+      input: Partial<ProjectInputForm> & Partial<Pick<LogProjectInput, 'allowDuplicate'>> = {},
+    ) {
       const body = {
         title: unique('Project'),
         category: 'plumbing',

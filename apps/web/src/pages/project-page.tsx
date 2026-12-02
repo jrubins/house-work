@@ -9,7 +9,7 @@ import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
 import { projectQueryOptions, useDeleteProject } from '@/features/projects/queries';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatWorkDate } from '@/lib/format';
 
 const route = getRouteApi('/homes/$homeId/projects/$projectId/');
 
@@ -40,7 +40,7 @@ export function ProjectPage() {
           </p>
         }
         title={project.title}
-        description={formatDate(project.completedOn)}
+        description={formatWorkDate(project)}
         actions={
           canEdit(home.role) ? (
             <>
@@ -84,7 +84,12 @@ export function ProjectPage() {
               </div>
               <div>
                 <dt className="text-muted-foreground">Date</dt>
-                <dd className="font-medium">{formatDate(project.completedOn)}</dd>
+                <dd className="font-medium">{formatWorkDate(project)}</dd>
+                {project.invoiceDate && project.invoiceDate !== project.completedOn ? (
+                  <dd className="text-muted-foreground text-xs">
+                    Invoiced {formatDate(project.invoiceDate)}
+                  </dd>
+                ) : null}
               </div>
               <div>
                 <dt className="text-muted-foreground">Warranty</dt>

@@ -7,6 +7,8 @@ const project = (over: Partial<ProjectSummary>): ProjectSummary => ({
   title: 'Work',
   category: 'plumbing',
   completedOn: '2026-01-01',
+  dateApproximate: false,
+  invoiceDate: null,
   costCents: 0,
   invoiceNumber: null,
   invoiceUrl: null,

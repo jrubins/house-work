@@ -55,6 +55,8 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       title: '',
       category: 'other',
       completedOn: todayIso(),
+      dateApproximate: false,
+      invoiceDate: '',
       roomId: '',
       vendorId: '',
       costCents: '',
@@ -71,6 +73,8 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
     title: project.title,
     category: project.category,
     completedOn: project.completedOn,
+    dateApproximate: project.dateApproximate,
+    invoiceDate: project.invoiceDate ?? '',
     roomId: project.room?.id ?? '',
     vendorId: project.vendor?.id ?? '',
     costCents: centsToMoneyInput(project.costCents),
@@ -136,9 +140,28 @@ export function ProjectForm({
           )}
         </form.Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <form.Field name="completedOn">
-            {(field) => <TextField field={field} id="project-date" label="Date" type="date" />}
-          </form.Field>
+          <div className="flex flex-col gap-1">
+            <form.Field name="completedOn">
+              {(field) => (
+                <TextField
+                  field={field}
+                  id="project-date"
+                  label="Date"
+                  type="date"
+                  hint="When the work was done."
+                />
+              )}
+            </form.Field>
+            <form.Field name="dateApproximate">
+              {(field) => (
+                <CheckboxField
+                  field={field}
+                  id="project-date-approximate"
+                  label="Approximate (a best guess)"
+                />
+              )}
+            </form.Field>
+          </div>
           <form.Field name="category">
             {(field) => (
               <SelectField field={field} id="project-category" label="Category">
@@ -190,7 +213,7 @@ export function ProjectForm({
       </Panel>
 
       <Panel title="Cost and invoice">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <form.Field name="costCents">
             {(field) => (
               <TextField
@@ -204,6 +227,17 @@ export function ProjectForm({
           </form.Field>
           <form.Field name="invoiceNumber">
             {(field) => <TextField field={field} id="project-invoice" label="Invoice number" />}
+          </form.Field>
+          <form.Field name="invoiceDate">
+            {(field) => (
+              <TextField
+                field={field}
+                id="project-invoice-date"
+                label="Invoice date"
+                type="date"
+                hint="If it differs from the date of the work."
+              />
+            )}
           </form.Field>
           <form.Field name="warranty">
             {(field) => (

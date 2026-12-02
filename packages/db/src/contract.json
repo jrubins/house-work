@@ -92,6 +92,13 @@
                   "kind": "scalar"
                 }
               },
+              "location": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "make": {
                 "nullable": true,
                 "type": {
@@ -220,6 +227,9 @@
                 },
                 "installedOn": {
                   "column": "installedOn"
+                },
+                "location": {
+                  "column": "location"
                 },
                 "make": {
                   "column": "make"
@@ -699,6 +709,13 @@
                   "kind": "scalar"
                 }
               },
+              "dateApproximate": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "homeId": {
                 "nullable": false,
                 "type": {
@@ -710,6 +727,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "invoiceDate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
                   "kind": "scalar"
                 }
               },
@@ -877,11 +901,17 @@
                 "createdByUserId": {
                   "column": "createdByUserId"
                 },
+                "dateApproximate": {
+                  "column": "dateApproximate"
+                },
                 "homeId": {
                   "column": "homeId"
                 },
                 "id": {
                   "column": "id"
+                },
+                "invoiceDate": {
+                  "column": "invoiceDate"
                 },
                 "invoiceNumber": {
                   "column": "invoiceNumber"
@@ -1386,6 +1416,11 @@
                   "dataType": "pg/date",
                   "nullable": true
                 },
+                "location": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "make": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -1826,6 +1861,15 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "dateApproximate": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "homeId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -1839,6 +1883,11 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "invoiceDate": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
                 },
                 "invoiceNumber": {
                   "codecId": "pg/text@1",
@@ -2383,7 +2432,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e89356446fec54bcbb1c4dc6d4bb9fe4261832ff755be74607d07a26a10cfa1d"
+    "storageHash": "2fb1563ad5d6f4152c00c8e00f430742a38160d01187aa3b1bcfca29ed39b3ad"
   },
   "execution": {
     "executionHash": "2cf2ea28f1c29a45dbaf863c9905afaa7d5ca9dbe9adce79fbc4cdcd4ef62f0c",

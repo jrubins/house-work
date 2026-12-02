@@ -6,7 +6,9 @@ import {
   ComponentDetailSchema,
   HomeSchema,
   ProjectDetailSchema,
+  FindResultSchema,
   ProjectSummarySchema,
+  RoomSchema,
   TodosSchema,
 } from '@app/shared';
 import express from 'express';
@@ -66,6 +68,12 @@ describe('MCP endpoint', () => {
         'list_todos',
         'set_project_invoice',
         'set_component_model',
+        'add_rooms',
+        'update_room',
+        'delete_room',
+        'find_by_name',
+        'update_vendor',
+        'delete_vendor',
       ]),
     );
     await client.close();
@@ -243,6 +251,67 @@ describe('MCP endpoint', () => {
       projectsWithoutInvoice: [],
       projectsWithMismatchedTotals: [],
     });
+    await client.close();
+  });
+
+  it('logs an invoice in one call, by name, and tidies up duplicates', async () => {
+    const userId = uniqueUserId();
+    const home = await houseApi(app, await bearer(userId)).home();
+    const client = await connect(userId);
+
+    const rooms = await client.callTool({
+      name: 'add_rooms',
+      arguments: { homeId: home.id, rooms: [{ name: 'Office' }, { name: 'Main Office' }] },
+    });
+    const [office, mainOffice] = z
+      .object({ rooms: RoomSchema.array() })
+      .parse(rooms.structuredContent).rooms;
+    if (!office || !mainOffice) throw new Error('rooms not created');
+
+    const logged = await client.callTool({
+      name: 'log_project',
+      arguments: {
+        homeId: home.id,
+        title: 'Desk lamp circuit',
+        category: 'electrical',
+        completedOn: '2025-01-15',
+        roomName: 'Main Office',
+        vendorName: 'Volt Brothers Electric LLC',
+        invoiceNumber: '#77',
+        newComponents: [{ name: 'Office circuit', action: 'repaired' }],
+      },
+    });
+    const project = ProjectDetailSchema.parse(logged.structuredContent);
+    expect(project.room?.id).toBe(mainOffice.id);
+
+    const again = await client.callTool({
+      name: 'log_project',
+      arguments: {
+        homeId: home.id,
+        title: 'Same invoice',
+        category: 'electrical',
+        completedOn: '2025-01-15',
+        vendorName: 'volt brothers electric',
+        invoiceNumber: '77',
+      },
+    });
+    expect(again.isError).toBe(true);
+
+    const found = FindResultSchema.parse(
+      (
+        await client.callTool({
+          name: 'find_by_name',
+          arguments: { homeId: home.id, kind: 'room', name: 'office' },
+        })
+      ).structuredContent,
+    );
+    expect(found.matches.map((m) => m.id)).toEqual([office.id, mainOffice.id]);
+
+    const deleted = await client.callTool({
+      name: 'delete_room',
+      arguments: { homeId: home.id, id: office.id },
+    });
+    expect(deleted.isError).toBeFalsy();
     await client.close();
   });
 

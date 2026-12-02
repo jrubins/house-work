@@ -3,10 +3,13 @@ import {
   ComponentInputSchema,
   ComponentModelInputSchema,
   ComponentSchema,
+  FindQuerySchema,
+  FindResultSchema,
   HomeItemParamsSchema,
   HomeParamsSchema,
   HomeSchema,
   HomeSummarySchema,
+  LogProjectInputSchema,
   ProjectDetailSchema,
   ProjectInputSchema,
   ProjectInvoiceInputSchema,
@@ -15,6 +18,7 @@ import {
   RoomInputSchema,
   RoomSchema,
   RoomSummarySchema,
+  RoomsInputSchema,
   TodosSchema,
   VendorInputSchema,
   VendorSchema,
@@ -23,6 +27,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { ComponentsService } from '../components/components.service.ts';
+import type { FindService } from '../find/find.service.ts';
 import type { HomesService } from '../homes/homes.service.ts';
 import type { ProjectsService } from '../projects/projects.service.ts';
 import type { RoomsService } from '../rooms/rooms.service.ts';
@@ -38,6 +43,7 @@ export interface McpServices {
   projects: ProjectsService;
   summary: SummaryService;
   todos: TodosService;
+  find: FindService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -115,8 +121,8 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Look up room, vendor and component ids first with list_rooms, list_vendors and list_components, and add missing ones with add_room, add_vendor and add_component. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component's install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
-      inputSchema: homeParams.extend(ProjectInputSchema.shape),
+        'Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as "1,250.00"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like "LLC", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced: a replacement moves the component\'s install date. Before logging an invoice, check list_projects for one with the same invoice number so it isn\'t logged twice, and confirm anything you couldn\'t read with the user. If the result has warnings (such as line items that don\'t add up to the total), tell the user.',
+      inputSchema: homeParams.extend(LogProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
     async ({ homeId, ...input }) => result(await services.projects.create(userId, homeId, input)),
@@ -273,6 +279,60 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
   );
 
   server.registerTool(
+    'add_rooms',
+    {
+      title: 'Add several rooms',
+      description:
+        'Add several rooms in one step, e.g. when setting up a home. Refuses them all if a name already exists or repeats.',
+      inputSchema: homeParams.extend(RoomsInputSchema.shape),
+      outputSchema: z.object({ rooms: RoomSchema.array() }),
+    },
+    async ({ homeId, ...input }) =>
+      result({ rooms: await services.rooms.createMany(userId, homeId, input) }),
+  );
+
+  server.registerTool(
+    'update_room',
+    {
+      title: 'Rename a room',
+      description: 'Rename a room or change its floor or area. Send both name and floor.',
+      inputSchema: HomeItemParamsSchema.extend(RoomInputSchema.shape),
+      outputSchema: RoomSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.rooms.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_room',
+    {
+      title: 'Delete a room',
+      description:
+        'Delete a room (e.g. a duplicate). Its projects and components stay, without a room: to merge two rooms, move them with update_project and update_component first. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.rooms.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted room ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'find_by_name',
+    {
+      title: 'Find by name',
+      description:
+        'Look up a room, vendor or component by roughly its name: exact matches ignore case, punctuation and words like "LLC"; close matches catch typos and partial names. Use it to match an invoice to existing records.',
+      inputSchema: homeParams.extend(FindQuerySchema.shape),
+      outputSchema: FindResultSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, ...query }) => result(await services.find.find(userId, homeId, query)),
+  );
+
+  server.registerTool(
     'list_vendors',
     {
       title: 'List vendors',
@@ -293,6 +353,35 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       outputSchema: VendorSchema,
     },
     async ({ homeId, ...input }) => result(await services.vendors.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_vendor',
+    {
+      title: 'Update a vendor',
+      description:
+        'Rename a vendor or change its contact details. This replaces them: call list_vendors first and send back every field, changing only what is new.',
+      inputSchema: HomeItemParamsSchema.extend(VendorInputSchema.shape),
+      outputSchema: VendorSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.vendors.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_vendor',
+    {
+      title: 'Delete a vendor',
+      description:
+        'Delete a vendor (e.g. a duplicate). Its projects stay, without a vendor: move them to the right vendor with update_project first. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.vendors.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Deleted vendor ${id}` }] };
+    },
   );
 
   return server;

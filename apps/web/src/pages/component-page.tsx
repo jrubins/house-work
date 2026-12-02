@@ -35,6 +35,7 @@ export function ComponentPage() {
   const editable = canEdit(home.role);
 
   const details = [
+    ['Location', component.location],
     ['Make', component.make],
     ['Model', component.model],
     ['Serial number', component.serialNumber],

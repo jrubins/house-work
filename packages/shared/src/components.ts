@@ -9,7 +9,16 @@ import {
 } from './common.ts';
 
 /** How a project touched a component. */
-export const COMPONENT_ACTIONS = ['replaced', 'installed', 'repaired', 'serviced'] as const;
+export const COMPONENT_ACTIONS = [
+  'replaced',
+  'installed',
+  'repaired',
+  'serviced',
+  'inspected',
+  'moved',
+  'removed',
+  'retired',
+] as const;
 export const ComponentActionSchema = z.enum(COMPONENT_ACTIONS, 'Choose what was done');
 export type ComponentAction = z.infer<typeof ComponentActionSchema>;
 
@@ -18,6 +27,10 @@ export const COMPONENT_ACTION_LABELS: Record<ComponentAction, string> = {
   installed: 'Installed',
   repaired: 'Repaired',
   serviced: 'Serviced',
+  inspected: 'Inspected',
+  moved: 'Moved',
+  removed: 'Removed',
+  retired: 'Retired',
 };
 
 export const ComponentSchema = z.object({
@@ -25,6 +38,8 @@ export const ComponentSchema = z.object({
   name: z.string(),
   category: CategorySchema,
   room: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  /** Where in the room it is ("basement utility closet"). */
+  location: z.string().nullable(),
   make: z.string().nullable(),
   model: z.string().nullable(),
   serialNumber: z.string().nullable(),
@@ -59,6 +74,7 @@ export const ComponentInputSchema = z.object({
   name: requiredText(120, 'Give the component a name'),
   category: CategorySchema,
   roomId: optionalId,
+  location: optionalText(120),
   make: optionalText(120),
   model: optionalText(120),
   serialNumber: optionalText(120),

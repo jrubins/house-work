@@ -2,7 +2,7 @@ import { COMPONENT_ACTION_LABELS, type ProjectSummary } from '@app/shared';
 import { Link } from '@tanstack/react-router';
 import { FileText, ShieldCheck, Wrench } from 'lucide-react';
 import { CategoryLabel } from '@/components/category';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatMoney, formatWorkDate } from '@/lib/format';
 
 interface ProjectCardProps {
   homeId: number;
@@ -16,7 +16,7 @@ export function ProjectCard({ homeId, project }: ProjectCardProps) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
-            <span>{formatDate(project.completedOn)}</span>
+            <span>{formatWorkDate(project)}</span>
             <span aria-hidden>·</span>
             <CategoryLabel category={project.category} />
             {project.room ? (

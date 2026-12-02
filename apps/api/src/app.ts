@@ -17,6 +17,8 @@ import { healthRouter } from './features/health/health.routes.ts';
 import { createHealthService } from './features/health/health.service.ts';
 import { componentsRouter } from './features/components/components.routes.ts';
 import { createComponentsService } from './features/components/components.service.ts';
+import { findRouter } from './features/find/find.routes.ts';
+import { createFindService } from './features/find/find.service.ts';
 import { createAccess } from './features/homes/access.ts';
 import { homesRouter, invitesRouter } from './features/homes/homes.routes.ts';
 import { createHomesService } from './features/homes/homes.service.ts';
@@ -96,6 +98,7 @@ export function createApp({
     projects,
     summary: createSummaryService(db, projects),
     todos: createTodosService(components, projects),
+    find: createFindService(db, requireAccess),
   };
 
   app.disable('x-powered-by');
@@ -160,6 +163,7 @@ export function createApp({
   app.use('/homes/:homeId/projects', projectsRouter(services.projects));
   app.use('/homes/:homeId/summary', summaryRouter(services.summary));
   app.use('/homes/:homeId/todos', todosRouter(services.todos));
+  app.use('/homes/:homeId/find', findRouter(services.find));
   app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);

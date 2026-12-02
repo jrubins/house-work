@@ -26,6 +26,7 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
     name: component?.name ?? '',
     category: component?.category ?? 'other',
     roomId: component?.room?.id ?? '',
+    location: component?.location ?? '',
     make: component?.make ?? '',
     model: component?.model ?? '',
     serialNumber: component?.serialNumber ?? '',
@@ -90,6 +91,16 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
                 </option>
               ))}
             </SelectField>
+          )}
+        </form.Field>
+        <form.Field name="location">
+          {(field) => (
+            <TextField
+              field={field}
+              id={`${prefix}-location`}
+              label="Where in the room"
+              placeholder="e.g. Utility closet"
+            />
           )}
         </form.Field>
         <form.Field name="make">

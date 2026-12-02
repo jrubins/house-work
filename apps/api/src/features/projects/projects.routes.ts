@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   HomeItemParamsSchema,
   HomeParamsSchema,
+  LogProjectInputSchema,
   ProjectInputSchema,
   ProjectInvoiceInputSchema,
   ProjectListQuerySchema,
@@ -27,7 +28,7 @@ export function projectsRouter(service: ProjectsService): Router {
 
   router.post('/', async (req, res) => {
     const { homeId } = validate(HomeParamsSchema, req.params);
-    const input = validate(ProjectInputSchema, req.body);
+    const input = validate(LogProjectInputSchema, req.body);
     res.status(201).json(await service.create(currentUserId(req), homeId, input));
   });
 

@@ -53,7 +53,12 @@ export function ComponentList({ homeId, components, today }: ComponentListProps)
                     <CategoryLabel category={component.category} className="font-normal" />
                   </div>
                 </td>
-                <td className="px-4 py-3">{component.room?.name ?? '—'}</td>
+                <td className="px-4 py-3">
+                  {component.room?.name ?? '—'}
+                  {component.location ? (
+                    <div className="text-muted-foreground text-xs">{component.location}</div>
+                  ) : null}
+                </td>
                 <td className="px-4 py-3">
                   {component.installedOn ? formatDate(component.installedOn, 'monthYear') : '—'}
                 </td>

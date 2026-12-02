@@ -110,7 +110,27 @@ export function createApp({
   app.use(helmet());
   app.use(cors({ origin: config.CORS_ORIGINS }));
   app.use(express.json({ limit: '100kb' }));
-  app.use(pinoHttp({ logger }));
+  let coldStart = true;
+  app.use(
+    pinoHttp({
+      logger,
+      // One short line per request: no headers (they carry Vercel's tokens) or query strings.
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          path: req.url.split('?')[0],
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+      // Marks the first request an instance serves, to see what cold starts cost.
+      customProps: () => {
+        if (!coldStart) return {};
+        coldStart = false;
+        return { coldStart: true };
+      },
+    }),
+  );
 
   // On Vercel, keep the function alive until Sentry has sent this request's events.
   if (config.VERCEL && config.SENTRY_DSN) {

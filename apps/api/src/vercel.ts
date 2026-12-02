@@ -4,4 +4,8 @@
 await import('./instrument.ts');
 const { bootstrap } = await import('./bootstrap.ts');
 
-export default bootstrap().app;
+const { app, logger } = bootstrap();
+// How long this instance took to start (Node's clock starts with the process), for cold starts.
+logger.info({ bootMs: Math.round(performance.now()) }, 'API function started');
+
+export default app;

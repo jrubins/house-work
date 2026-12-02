@@ -38,8 +38,11 @@ tokens. Terraform (`infra/`) handles everything else.
       ([Actions variables](https://github.com/jrubins/house-work/settings/variables/actions)):
       `TF_STATE_BUCKET` = `terraform-state`, `CLOUDFLARE_ACCOUNT_ID` = your Cloudflare
       account ID.
-- [ ] **First apply**: [Actions → Infrastructure](https://github.com/jrubins/house-work/actions/workflows/infra.yml)
-      → **Run workflow** on `main`. Then redeploy both Vercel projects once.
+- [x] **First apply**: [Actions → Infrastructure](https://github.com/jrubins/house-work/actions/workflows/infra.yml)
+      → **Run workflow** on `main` (or merge to `main`). The first apply creates the Vercel
+      projects after the commit landed, so Vercel builds nothing: start one production
+      deployment of `main` in each project (Deployments → Create Deployment). Done
+      2026-12-02; every later merge to `main` deploys by itself.
 - [ ] **WorkOS production settings** (section 3).
 - [ ] **Claude connector**: in [claude.ai Settings → Connectors](https://claude.ai/settings/connectors),
       add a custom connector with the MCP URL (section 4). Sign in once.
@@ -86,12 +89,12 @@ other environment gives "redirect URI invalid" at sign-in.
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---- |
 | Client ID                                                 | `client_01M8V65RAZ7RESF91BJTNJQ20R`                                                                     | [x]  |
 | AuthKit domain                                            | `https://picturesque-view-85.authkit.app`                                                               | [x]  |
-| Authentication → sign-in methods                          | Turn on Magic Auth (or email + password): new environments may offer only SSO, which blocks sign-in     | [ ]  |
+| Authentication → sign-in methods                          | Turn on Magic Auth (or email + password): new environments may offer only SSO, which blocks sign-in     | [x]  |
 | Redirects → Redirect URI (local)                          | `http://localhost:5173/api/auth/callback`                                                               | [ ]  |
-| Redirects → Redirect URI (production)                     | `https://house-work-web.vercel.app/api/auth/callback` (sign-in returns to the API, through the web app) | [ ]  |
-| Redirects → Initiate login URI                            | `https://house-work-web.vercel.app/login`                                                               | [ ]  |
-| Redirects → Sign-out redirect                             | `https://house-work-web.vercel.app` (sign-out fails without one)                                        | [ ]  |
-| Client ID Metadata Document (search "Client ID Metadata") | Enabled (how Claude registers)                                                                          | [x]  |
+| Redirects → Redirect URI (production)                     | `https://house-work-web.vercel.app/api/auth/callback` (sign-in returns to the API, through the web app) | [x]  |
+| Redirects → Initiate login URI                            | `https://house-work-web.vercel.app/login`                                                               | [x]  |
+| Redirects → Sign-out redirect                             | `https://house-work-web.vercel.app` (sign-out fails without one)                                        | [x]  |
+| Client ID Metadata Document (search "Client ID Metadata") | Enabled (how Claude registers)                                                                          | [ ]  |
 | Dynamic Client Registration (search "Dynamic Client")     | Enabled (older MCP clients)                                                                             | [ ]  |
 | Resource Indicators                                       | `https://house-work-api.vercel.app/mcp`, set as default                                                 | [ ]  |
 | Sign-up                                                   | Restricted (e.g. to your household's email domains), or left open: data is only visible by invite       | [ ]  |
@@ -104,13 +107,13 @@ If Vercel assigned different URLs (the first apply prints `web_url`, `api_url` a
 
 ## 4. Live URLs
 
-Fill these in after the first apply.
+Filled in after the first apply (2026-12-02).
 
-| What                   | URL                            |
-| ---------------------- | ------------------------------ |
-| Web app                |                                |
-| API                    |                                |
-| MCP (Claude connector) |                                |
-| Neon project           |                                |
-| Sentry projects        |                                |
-| Terraform state        | `terraform-state` bucket in R2 |
+| What                   | URL                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| Web app                | https://house-work-web.vercel.app                                                     |
+| API                    | https://house-work-api.vercel.app (health: `/health`)                                 |
+| MCP (Claude connector) | https://house-work-api.vercel.app/mcp                                                 |
+| Neon project           | [`snowy-mode-26062774`](https://console.neon.tech/app/projects/snowy-mode-26062774)   |
+| Sentry projects        | `house-work-api` and `house-work-web` in [jonbox](https://jonbox.sentry.io/projects/) |
+| Terraform state        | `terraform-state` bucket in R2                                                        |

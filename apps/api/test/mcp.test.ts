@@ -133,6 +133,15 @@ describe('MCP authorization', () => {
     );
   });
 
+  it('rejects a token it cannot verify with an invalid_token challenge', async () => {
+    const res = await request(app)
+      .post('/mcp')
+      .set('Authorization', 'Bearer not-a-real-token')
+      .send({})
+      .expect(401);
+    expect(res.headers['www-authenticate']).toContain('error="invalid_token"');
+  });
+
   it('publishes protected resource metadata naming AuthKit', async () => {
     const res = await request(app).get('/.well-known/oauth-protected-resource/mcp').expect(200);
     expect(res.body).toMatchObject({

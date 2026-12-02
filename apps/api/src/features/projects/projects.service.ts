@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/node';
 import type { Db } from '@app/db';
 import {
   CategorySchema,
@@ -180,6 +181,8 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         await writeChildren(tx, row.id, input);
         return row.id;
       });
+      // Custom metric (a no-op while Sentry is disabled).
+      Sentry.metrics.count('projects.logged', 1);
       return service.get(userId, homeId, id);
     },
 

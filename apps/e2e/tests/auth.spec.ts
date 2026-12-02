@@ -14,17 +14,18 @@ test.describe('signed out', () => {
     await page.getByLabel('User ID').fill(`e2e-signin-${randomUUID()}`);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Set up your home' })).toBeVisible();
 
     // The session is an HttpOnly cookie on the web app's origin, so it survives a reload.
     const cookies = await page.context().cookies();
     expect(cookies.find((cookie) => cookie.name === 'app_dev_session')?.httpOnly).toBe(true);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Set up your home' })).toBeVisible();
   });
 });
 
-test('signs out', async ({ page, user }) => {
+test('signs out', async ({ page, user, house }) => {
+  await house.home();
   await page.goto('/');
   await expect(page.getByText(user.userId)).toBeVisible();
 
@@ -36,25 +37,28 @@ test('signs out', async ({ page, user }) => {
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 });
 
-test("doesn't show other users' items", async ({ page, api, playwright }) => {
-  // Another user's item, created through the API as that user.
+test("doesn't show other users' homes", async ({ page, api, house, playwright }) => {
+  // Another user's home, created through the API as that user.
   const other = await playwright.request.newContext({ baseURL: API_URL });
   const signIn = await other.post('/auth/dev-token', {
     data: { userId: `e2e-other-${randomUUID()}` },
   });
   const { token } = DevTokenResponseSchema.parse(await signIn.json());
-  const foreign = unique('Foreign');
-  await other.post('/items', {
-    data: { name: foreign },
+  const foreignName = unique('Foreign');
+  const foreign = await other.post('/homes', {
+    data: { name: foreignName, displayName: 'Them' },
     headers: { Authorization: `Bearer ${token}` },
   });
+  const { id: foreignId } = (await foreign.json()) as { id: number };
   await other.dispose();
-  // And one of our own, so the list isn't empty.
-  const mine = unique('Mine');
-  await api.post('/items', { data: { name: mine } });
+  const mine = await house.home();
 
-  await page.goto('/items');
-
-  await expect(page.getByText(mine)).toBeVisible();
-  await expect(page.getByText(foreign)).toHaveCount(0);
+  // Our own home opens, and theirs isn't offered.
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1, name: mine.name })).toBeVisible();
+  await page.getByRole('complementary', { name: 'Sidebar' }).getByText(mine.name).click();
+  await expect(page.getByRole('link', { name: 'Add a home' })).toBeVisible();
+  await expect(page.getByText(foreignName)).toHaveCount(0);
+  // Asking the API for it directly is a 404: it doesn't exist for us.
+  expect((await api.get(`/homes/${foreignId}`)).status()).toBe(404);
 });

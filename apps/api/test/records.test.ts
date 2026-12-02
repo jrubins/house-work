@@ -184,7 +184,9 @@ describe('components', () => {
       .get(`/homes/${home.id}/components`)
       .set('Authorization', auth)
       .expect(200);
-    expect(ComponentSchema.array().parse(res.body)).toContainEqual(ComponentSchema.parse(component));
+    expect(ComponentSchema.array().parse(res.body)).toContainEqual(
+      ComponentSchema.parse(component),
+    );
   });
 
   it("refuses a room from someone else's home", async () => {

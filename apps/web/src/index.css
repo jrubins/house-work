@@ -1,29 +1,62 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.646 0.222 41.116);
+  /* House Work palette: cool grey ground, navy sidebar, cobalt actions, marigold highlights. */
+  --background: #f2f3f6;
+  --foreground: #161b26;
+  --card: #ffffff;
+  --card-foreground: #161b26;
+  --popover: #ffffff;
+  --popover-foreground: #161b26;
+  --primary: #3451c6;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f5;
+  --secondary-foreground: #161b26;
+  --muted: #eef0f5;
+  --muted-foreground: #5a6273;
+  --accent: #eef1fb;
+  --accent-foreground: #1f3389;
+  --destructive: #a33a17;
+  --border: #e2e5eb;
+  --input: #d2d7e0;
+  --ring: #3451c6;
+  --chart-1: #3451c6;
+  --link: #2c46ae;
+  /* A component past most of its expected life; text shade passes 4.5:1 on white. */
+  --worn: #b4441e;
+  --worn-foreground: #9a3412;
+  --ageing: #b7791f;
+
+  --sidebar: #18213a;
+  --sidebar-foreground: #c9d0e0;
+  --sidebar-muted: #aeb7cc;
+  --sidebar-accent: #2b3758;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-primary: #f2b544;
+  --sidebar-primary-foreground: #161b26;
+  --sidebar-border: #2e3a5c;
+
+  /* Member avatars, told apart by lightness too. */
+  --avatar-1: #f2b544;
+  --avatar-2: #7fa7f5;
+  --avatar-3: #9ed3b5;
+  --avatar-4: #f0a8c0;
+
+  /* One colour per category, in a fixed order validated for colour-blind separation. Marks
+     only: category names always stay in the text colour beside them. */
+  --cat-plumbing: #257de0;
+  --cat-hvac: #f47230;
+  --cat-electrical: #00b894;
+  --cat-roof-exterior: #f2a600;
+  --cat-finishes: #ee7fac;
+  --cat-appliances: #008a17;
+  --cat-other: #6a4ce2;
 }
 
 .dark {
@@ -49,6 +82,24 @@
 }
 
 @theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, sans-serif;
+  --color-link: var(--link);
+  --color-worn: var(--worn);
+  --color-worn-foreground: var(--worn-foreground);
+  --color-ageing: var(--ageing);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -79,6 +130,11 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
 }

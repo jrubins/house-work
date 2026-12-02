@@ -1,7 +1,11 @@
-import type { Preview } from '@storybook/react-vite';
+import type { Decorator, Preview } from '@storybook/react-vite';
+import { InRouter } from './in-router';
 import '../src/index.css';
 
+const withRouter: Decorator = (Story) => <InRouter Story={Story} />;
+
 const preview: Preview = {
+  decorators: [withRouter],
   parameters: {
     layout: 'padded',
     controls: { expanded: true },

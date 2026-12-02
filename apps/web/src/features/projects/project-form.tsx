@@ -1,0 +1,410 @@
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  centsToMoneyInput,
+  COMPONENT_ACTION_LABELS,
+  COMPONENT_ACTIONS,
+  parseMoneyToCents,
+  ProjectInputSchema,
+  type Category,
+  type Component,
+  type ProjectDetail,
+  type ProjectInput,
+  type ProjectInputForm,
+  type Room,
+  type Vendor,
+} from '@app/shared';
+import { useForm } from '@tanstack/react-form';
+import { Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { FormError, SelectField, TextareaField, TextField } from '@/components/form-field';
+import { Panel } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { formatMoney, todayIso } from '@/lib/format';
+import { asText } from '@/lib/form';
+import { QuickAdd } from './quick-add';
+
+export interface ProjectFormProps {
+  /** The project being edited; omit to log new work. */
+  project?: ProjectDetail;
+  rooms: readonly Room[];
+  vendors: readonly Vendor[];
+  components: readonly Component[];
+  onSubmit: (values: ProjectInput) => Promise<unknown>;
+  onCancel: () => void;
+  onCreateRoom: (name: string) => Promise<Room>;
+  onCreateVendor: (name: string) => Promise<Vendor>;
+  onCreateComponent: (input: {
+    name: string;
+    category: Category;
+    roomId: number | null;
+  }) => Promise<Component>;
+}
+
+function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
+  if (!project) {
+    return {
+      title: '',
+      category: 'other',
+      completedOn: todayIso(),
+      roomId: '',
+      vendorId: '',
+      costCents: '',
+      invoiceNumber: '',
+      warranty: '',
+      notes: '',
+      components: [],
+      lineItems: [],
+    };
+  }
+  return {
+    title: project.title,
+    category: project.category,
+    completedOn: project.completedOn,
+    roomId: project.room?.id ?? '',
+    vendorId: project.vendor?.id ?? '',
+    costCents: centsToMoneyInput(project.costCents),
+    invoiceNumber: project.invoiceNumber ?? '',
+    warranty: project.warranty ?? '',
+    notes: project.notes ?? '',
+    components: project.components.map((c) => ({ componentId: c.id, action: c.action })),
+    lineItems: project.lineItems.map((item) => ({
+      description: item.description,
+      quantity: item.quantity ?? '',
+      amountCents: centsToMoneyInput(item.amountCents),
+    })),
+  };
+}
+
+/** Logs work or edits it: what, when, where, who, what it cost, and what it replaced. */
+export function ProjectForm({
+  project,
+  rooms,
+  vendors,
+  components,
+  onSubmit,
+  onCancel,
+  onCreateRoom,
+  onCreateVendor,
+  onCreateComponent,
+}: ProjectFormProps) {
+  const [submitError, setSubmitError] = useState<unknown>(null);
+  const form = useForm({
+    defaultValues: initialValues(project),
+    validators: { onSubmit: ProjectInputSchema },
+    onSubmit: async ({ value }) => {
+      setSubmitError(null);
+      try {
+        await onSubmit(ProjectInputSchema.parse(value));
+      } catch (error) {
+        setSubmitError(error);
+      }
+    },
+  });
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <Panel title="What was done">
+        <form.Field name="title">
+          {(field) => (
+            <TextField
+              field={field}
+              id="project-title"
+              label="Title"
+              placeholder="e.g. Replaced the water heater"
+            />
+          )}
+        </form.Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <form.Field name="completedOn">
+            {(field) => <TextField field={field} id="project-date" label="Date" type="date" />}
+          </form.Field>
+          <form.Field name="category">
+            {(field) => (
+              <SelectField field={field} id="project-category" label="Category">
+                {CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {CATEGORY_LABELS[category]}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+          </form.Field>
+          <form.Field name="roomId">
+            {(field) => (
+              <div className="flex flex-col gap-1.5">
+                <SelectField field={field} id="project-room" label="Room">
+                  <option value="">No particular room</option>
+                  {rooms.map((room) => (
+                    <option key={room.id} value={room.id}>
+                      {room.name}
+                    </option>
+                  ))}
+                </SelectField>
+                <QuickAdd
+                  noun="room"
+                  onAdd={async (name) => field.handleChange((await onCreateRoom(name)).id)}
+                />
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="vendorId">
+            {(field) => (
+              <div className="flex flex-col gap-1.5">
+                <SelectField field={field} id="project-vendor" label="Vendor">
+                  <option value="">None / did it ourselves</option>
+                  {vendors.map((vendor) => (
+                    <option key={vendor.id} value={vendor.id}>
+                      {vendor.name}
+                    </option>
+                  ))}
+                </SelectField>
+                <QuickAdd
+                  noun="vendor"
+                  onAdd={async (name) => field.handleChange((await onCreateVendor(name)).id)}
+                />
+              </div>
+            )}
+          </form.Field>
+        </div>
+      </Panel>
+
+      <Panel title="Cost and invoice">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <form.Field name="costCents">
+            {(field) => (
+              <TextField
+                field={field}
+                id="project-cost"
+                label="Total cost"
+                inputMode="decimal"
+                placeholder="0.00"
+              />
+            )}
+          </form.Field>
+          <form.Field name="invoiceNumber">
+            {(field) => <TextField field={field} id="project-invoice" label="Invoice number" />}
+          </form.Field>
+          <form.Field name="warranty">
+            {(field) => (
+              <TextField
+                field={field}
+                id="project-warranty"
+                label="Warranty"
+                placeholder="e.g. 10-year parts"
+              />
+            )}
+          </form.Field>
+        </div>
+
+        <form.Field name="lineItems" mode="array">
+          {(items) => (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-medium">Line items (optional)</legend>
+              {(items.state.value ?? []).map((_item, index) => (
+                <div key={index} className="grid grid-cols-[1fr_5rem_7rem_auto] items-start gap-2">
+                  <form.Field name={`lineItems[${index}].description`}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        id={`line-${index}-description`}
+                        label={`Line ${index + 1} description`}
+                      />
+                    )}
+                  </form.Field>
+                  <form.Field name={`lineItems[${index}].quantity`}>
+                    {(field) => (
+                      <TextField field={field} id={`line-${index}-quantity`} label="Qty" />
+                    )}
+                  </form.Field>
+                  <form.Field name={`lineItems[${index}].amountCents`}>
+                    {(field) => (
+                      <TextField
+                        field={field}
+                        id={`line-${index}-amount`}
+                        label="Amount"
+                        inputMode="decimal"
+                      />
+                    )}
+                  </form.Field>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="mt-5.5"
+                    aria-label={`Remove line ${index + 1}`}
+                    onClick={() => items.removeValue(index)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              ))}
+              <form.Subscribe
+                selector={(state) => [state.values.lineItems, state.values.costCents] as const}
+              >
+                {([lines, cost]) => <LineItemsTotal lines={lines ?? []} cost={cost} />}
+              </form.Subscribe>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => items.pushValue({ description: '', quantity: '', amountCents: '' })}
+              >
+                <Plus aria-hidden />
+                Add line item
+              </Button>
+            </fieldset>
+          )}
+        </form.Field>
+      </Panel>
+
+      <Panel title="Components">
+        <p className="text-muted-foreground -mt-2 text-sm">
+          The parts of the house this work replaced, installed, repaired or serviced. Each one keeps
+          its own history.
+        </p>
+        <form.Field name="components" mode="array">
+          {(links) => (
+            <div className="flex flex-col gap-2">
+              {(links.state.value ?? []).map((_link, index) => (
+                <div key={index} className="grid grid-cols-[1fr_9rem_auto] items-start gap-2">
+                  <form.Field name={`components[${index}].componentId`}>
+                    {(field) => (
+                      <SelectField
+                        field={field}
+                        id={`component-${index}`}
+                        label={`Component ${index + 1}`}
+                      >
+                        <option value="">Choose a component</option>
+                        {components.map((component) => (
+                          <option key={component.id} value={component.id}>
+                            {component.name}
+                            {component.room ? ` (${component.room.name})` : ''}
+                          </option>
+                        ))}
+                      </SelectField>
+                    )}
+                  </form.Field>
+                  <form.Field name={`components[${index}].action`}>
+                    {(field) => (
+                      <SelectField
+                        field={field}
+                        id={`component-${index}-action`}
+                        label="What was done"
+                      >
+                        {COMPONENT_ACTIONS.map((action) => (
+                          <option key={action} value={action}>
+                            {COMPONENT_ACTION_LABELS[action]}
+                          </option>
+                        ))}
+                      </SelectField>
+                    )}
+                  </form.Field>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="mt-5.5"
+                    aria-label={`Remove component ${index + 1}`}
+                    onClick={() => links.removeValue(index)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              ))}
+              <form.Subscribe
+                selector={(state) => (state.fieldMeta.components?.errors.length ?? 0) > 0}
+              >
+                {(hasError) =>
+                  hasError ? (
+                    <p className="text-destructive text-sm">List each component once</p>
+                  ) : null
+                }
+              </form.Subscribe>
+              <div className="flex flex-wrap items-center gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={components.length === 0}
+                  onClick={() => links.pushValue({ componentId: '', action: 'replaced' })}
+                >
+                  <Plus aria-hidden />
+                  Add a component
+                </Button>
+                <QuickAdd
+                  noun="component"
+                  onAdd={async (name) => {
+                    const { category, roomId } = form.state.values;
+                    const created = await onCreateComponent({
+                      name,
+                      category: CATEGORIES.find((c) => c === category) ?? 'other',
+                      roomId: typeof roomId === 'number' ? roomId : Number(roomId) || null,
+                    });
+                    links.pushValue({ componentId: created.id, action: 'replaced' });
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </form.Field>
+      </Panel>
+
+      <Panel title="Notes">
+        <form.Field name="notes">
+          {(field) => (
+            <TextareaField
+              field={field}
+              id="project-notes"
+              label="Notes (optional)"
+              hint="Quotes you compared, model numbers, things to remember next time."
+              rows={4}
+            />
+          )}
+        </form.Field>
+      </Panel>
+
+      <FormError error={submitError} />
+      <div className="flex gap-2">
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving…' : project ? 'Save changes' : 'Save to timeline'}
+            </Button>
+          )}
+        </form.Subscribe>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** "Line items add up to $1,234.50" (and whether that matches the total). */
+function LineItemsTotal({
+  lines,
+  cost,
+}: {
+  lines: readonly { amountCents?: unknown }[];
+  cost: unknown;
+}) {
+  const amounts = lines.map((line) => parseMoneyToCents(asText(line.amountCents)));
+  if (amounts.length === 0 || amounts.some((amount) => Number.isNaN(amount))) return null;
+  const sum = amounts.reduce((a, b) => a + b, 0);
+  const total = parseMoneyToCents(asText(cost));
+  return (
+    <p className="text-muted-foreground text-sm">
+      Line items add up to <strong className="text-foreground">{formatMoney(sum)}</strong>
+      {!Number.isNaN(total) && total !== sum ? ` (total cost is ${formatMoney(total)})` : null}
+    </p>
+  );
+}

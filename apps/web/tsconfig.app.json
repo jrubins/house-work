@@ -10,5 +10,5 @@
     "paths": { "@/*": ["./src/*"] },
     "tsBuildInfoFile": "../../node_modules/.tmp/web-app.tsbuildinfo"
   },
-  "include": ["src", ".storybook/preview.tsx"]
+  "include": ["src", ".storybook/preview.tsx", ".storybook/in-router.tsx"]
 }

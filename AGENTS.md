@@ -1,7 +1,8 @@
 # Agent guide
 
 Instructions for AI coding agents (and humans) working in this repo. Follow the existing
-patterns: the example `items` feature shows every layer, so copy its shape for new features.
+patterns: the `rooms` feature is the simplest one that shows every layer, so copy its shape for
+new features.
 The README explains the setup; this file is the working rules.
 
 ## Getting set up
@@ -34,7 +35,7 @@ A change is done when **`pnpm check` and `pnpm e2e` pass** and:
 ```sh
 pnpm check                                    # typecheck, lint, format, unit/API/story tests
 pnpm e2e                                      # end-to-end tests in a real browser
-pnpm e2e tests/items.spec.ts                  # one e2e file (run from apps/e2e)
+pnpm e2e tests/records.spec.ts                # one e2e file (run from apps/e2e)
 pnpm typecheck | pnpm lint | pnpm format | pnpm test
 pnpm --filter @app/api test                   # one package's tests
 pnpm --filter @app/db emit                    # after editing contract.prisma
@@ -105,14 +106,17 @@ Not enforced by tooling, so check yourself:
   validates input with `validate(Schema, input)`, the web validates responses via
   `apiRequest(path, Schema)` and forms via TanStack Form `validators: { onSubmit: Schema }`.
 - Expected failures throw `HttpError` (or `notFound()`); never send error JSON by hand.
-- **Data is per user.** Every table holding user data has `userId`. Services take the acting
-  user's ID as their first argument and filter every query by it; handlers get it from
-  `currentUserId(req)` (REST) or the MCP server's `userId`. Another user's row is a 404, never
-  a 403. Only `/health`, MCP discovery and dev sign-in are public.
+- **Data belongs to a home.** Every table holding house data has `homeId`; people reach a
+  home through `HomeMember` (user ID + role: `owner`, `editor`, `viewer`). Services take the
+  acting user's ID as their first argument, call `requireAccess(userId, homeId, need)`
+  (`features/homes/access.ts`) before anything else, and filter every query by `homeId`.
+  Handlers get the user from `currentUserId(req)` (REST) or the MCP server's `userId`. A home
+  the user isn't in is a 404, never a 403; a member whose role doesn't allow a change gets a 403. A row that refers to another (a project's room) must be in the same home: check it
+  (`invalid_reference`, 400). Only `/health`, MCP discovery and dev sign-in are public.
 - **MCP tools** mirror the REST API: same services, same shared schemas as `inputSchema`. A
   feature an AI assistant should use gets tools in `features/mcp/mcp.tools.ts` and tests in
   `apps/api/test/mcp.test.ts` (connect a real MCP client as a unique user).
-- Services return plain shared types (`Item`), converting dates with `toISOString()`.
+- Services return plain shared types (`Room`), converting dates with `toISOString()`.
 
 ## Adding a feature (end to end)
 
@@ -168,8 +172,8 @@ Not enforced by tooling, so check yourself:
 
 API tests share one database and **run in parallel, with no cleanup**. Every test must:
 
-- act as its own user: `uniqueUserId()` and `bearer(userId)` from `test/helpers.ts`, so
-  per-user data never collides
+- act as its own user with its own home: `asNewUser()` from `test/helpers.ts` and the
+  builders in `test/house.ts` (`houseApi(app, auth).home()`), so data never collides
 - create the rows it needs, with unique values: `unique('label')` from `test/helpers.ts`
 - assert only on rows it created (`toContainEqual(item)`, `not.toContain(id)`), never on
   whole lists, counts or empty tables
@@ -200,7 +204,7 @@ package) is deliberately declined: we host on Vercel and Neon, not Prisma's plat
 
 - **Prisma ORM 8 (RC)** is not Prisma 5/6/7. The schema is a "contract"
   (`contract.prisma`, first line `// use prisma-8`). Queries use the collection API:
-  `db.orm.public.Item.where({ id }).first()`, `.orderBy([(i) => i.createdAt.desc(), ...])`,
+  `db.orm.public.Room.where({ id }).first()`, `.orderBy([(r) => r.createdAt.desc(), ...])`,
   `.limit(n).all()`, `.create({...})`, `.where({ id }).delete()` (returns the row or `null`).
   Bulk deletes require an explicit filter: `.where((i) => i.id.gt(0)).deleteAll()`.
   There is no `findMany`/`findUnique`. Look at `node_modules/@prisma/orm-*` typings when

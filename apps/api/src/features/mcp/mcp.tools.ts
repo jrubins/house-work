@@ -114,8 +114,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       inputSchema: homeParams.extend(ProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
-    async ({ homeId, ...input }) =>
-      result(await services.projects.create(userId, homeId, input)),
+    async ({ homeId, ...input }) => result(await services.projects.create(userId, homeId, input)),
   );
 
   server.registerTool(

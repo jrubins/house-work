@@ -97,14 +97,19 @@ describe('MCP endpoint', () => {
     expect(project).toMatchObject({ costCents: 28500, components: [{ id: heater.id }] });
 
     const ProjectList = z.object({ projects: ProjectSummarySchema.array() });
-    const timeline = await alice.callTool({ name: 'list_projects', arguments: { homeId: home.id } });
+    const timeline = await alice.callTool({
+      name: 'list_projects',
+      arguments: { homeId: home.id },
+    });
     expect(ProjectList.parse(timeline.structuredContent).projects.map((p) => p.id)).toContain(
       project.id,
     );
 
     // Bob doesn't belong to Alice's home: it doesn't exist for him.
     const bobHomes = await bob.callTool({ name: 'list_homes', arguments: {} });
-    expect(HomeList.parse(bobHomes.structuredContent).homes.map((h) => h.id)).not.toContain(home.id);
+    expect(HomeList.parse(bobHomes.structuredContent).homes.map((h) => h.id)).not.toContain(
+      home.id,
+    );
     const denied = await bob.callTool({ name: 'list_projects', arguments: { homeId: home.id } });
     expect(denied.isError).toBe(true);
 

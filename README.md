@@ -1,9 +1,14 @@
-# Full-stack TypeScript monorepo template
+# House Work
 
-A starting point for web apps: a React frontend on Vercel's CDN, an Express API on Vercel
-Functions, Postgres on Neon, and Sentry for errors, tracing, logs and metrics.
-The example "items" feature runs through every layer, so the wiring is easy to follow.
-Replace it with your own features.
+A record of the work done on a house: every repair, replacement and upgrade, with the room
+it was in, the vendor who did it, what it cost, the invoice's line items and the components
+it replaced. A timeline shows it all by year, room or category; each component keeps its own
+history and shows how far through its expected life it is. Households share a home: owners
+invite people with a single-use link as an owner, editor or viewer.
+
+Built on a full-stack TypeScript template: a React frontend on Vercel's CDN, an Express API on
+Vercel Functions, Postgres on Neon, and Sentry for errors, tracing, logs and metrics. Claude
+can read and log work too, through the app's MCP server (`/mcp`).
 
 **Working with AI agents:** [`AGENTS.md`](AGENTS.md) holds the working rules: architecture,
 the add-a-feature checklist, testing rules and notes on library APIs newer than most models'
@@ -184,7 +189,7 @@ Sentry stays off until a DSN is set (`SENTRY_DSN` for the API, `VITE_SENTRY_DSN`
 
 - **API:** errors (5xx only), request tracing including Express middleware, `pg` and Prisma
   spans, pino logs sent to Sentry Logs, and custom metrics (`Sentry.metrics.count(...)`, see
-  the items service). `src/instrument.ts` must load before the app: both entry points import
+  the projects service). `src/instrument.ts` must load before the app: both entry points import
   it first and then load the app with a dynamic `import()`.
 - **Web:** errors (including React render errors), page-load and navigation tracing via the
   TanStack Router integration, and session replay. Replays are recorded only when an error
@@ -228,7 +233,7 @@ Vercel uses Node 26 from the `engines` field in each package.json.
    **Use this template**.
 2. In a new repo, rename the `@app/*` package scope if you like (search for `@app/`), update
    the root `package.json` name and the `<title>` in `apps/web/index.html`, and replace the
-   example `Item` model, routes, pages and stories.
+   house models, routes, pages and stories with your own.
 3. To deploy, fill in `infra/terraform.tfvars` and follow [`infra/README.md`](infra/README.md).
 
 ## Notes and caveats

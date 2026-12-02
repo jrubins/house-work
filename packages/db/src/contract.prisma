@@ -2,15 +2,162 @@
 
 // Data contract: the source of truth for the database schema.
 // After editing: `pnpm --filter @app/db emit`, then `pnpm --filter @app/db migration:plan`.
+//
+// Everything belongs to a Home. People reach a home through HomeMember (their WorkOS user ID
+// and role); services check membership before every read or write.
 
-// Example model, used by the example API routes and web page. Replace it with your own.
-model Item {
+model Home {
   id        Int                @id @default(autoincrement())
-  // Owner: the authenticated user's ID (WorkOS `sub`). Every query filters by it.
-  userId    String
   name      String
+  address   String?
+  yearBuilt Int?
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
-  @@index([userId, createdAt])
+  members    HomeMember[]
+  invites    HomeInvite[]
+  rooms      Room[]
+  vendors    Vendor[]
+  components Component[]
+  projects   Project[]
+}
+
+model HomeMember {
+  id          Int      @id @default(autoincrement())
+  homeId      Int
+  home        Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  // The member's user ID (WorkOS `sub`).
+  userId      String
+  // owner | editor | viewer
+  role        String
+  displayName String
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@unique([homeId, userId])
+  @@index([userId])
+}
+
+model HomeInvite {
+  id               Int       @id @default(autoincrement())
+  homeId           Int
+  home             Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  // SHA-256 of the invite link's secret token; the token itself is never stored.
+  tokenHash        String    @unique
+  role             String
+  // Who the owner meant it for (a note only: anyone holding the link can accept it).
+  label            String?
+  createdByUserId  String
+  createdAt        DateTime  @default(now()) @onCreate(now())
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  acceptedByUserId String?
+  revokedAt        DateTime?
+
+  @@index([homeId, createdAt])
+}
+
+model Room {
+  id        Int      @id @default(autoincrement())
+  homeId    Int
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  name      String
+  floor     String?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  components Component[]
+  projects   Project[]
+
+  @@unique([homeId, name])
+}
+
+model Vendor {
+  id        Int      @id @default(autoincrement())
+  homeId    Int
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  email     String?
+  website   String?
+  notes     String?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  projects Project[]
+
+  @@unique([homeId, name])
+}
+
+// A part of the house that gets replaced over time ("Water heater"), with what's there now.
+model Component {
+  id                Int                @id @default(autoincrement())
+  homeId            Int
+  home              Home               @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  roomId            Int?
+  room              Room?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  name              String
+  category          String
+  make              String?
+  model             String?
+  serialNumber      String?
+  installedOn       Date?
+  expectedLifeYears Int?
+  warrantyExpiresOn Date?
+  notes             String?
+  createdAt         DateTime           @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+
+  work ProjectComponent[]
+
+  @@index([homeId, name])
+}
+
+// One piece of work: a repair, replacement or upgrade, usually with one invoice.
+model Project {
+  id              Int                @id @default(autoincrement())
+  homeId          Int
+  home            Home               @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  title           String
+  category        String
+  roomId          Int?
+  room            Room?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  vendorId        Int?
+  vendor          Vendor?            @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  completedOn     Date
+  costCents       Int?
+  invoiceNumber   String?
+  warranty        String?
+  notes           String?
+  createdByUserId String
+  createdAt       DateTime           @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+
+  components ProjectComponent[]
+  lineItems  ProjectLineItem[]
+
+  @@index([homeId, completedOn])
+}
+
+// Which components a project touched, and how (replaced | installed | repaired | serviced).
+model ProjectComponent {
+  id          Int       @id @default(autoincrement())
+  projectId   Int
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  action      String
+
+  @@unique([projectId, componentId])
+  @@index([componentId])
+}
+
+// A line on the project's invoice.
+model ProjectLineItem {
+  id          Int     @id @default(autoincrement())
+  projectId   Int
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  position    Int
+  description String
+  quantity    String?
+  amountCents Int
+
+  @@index([projectId, position])
 }

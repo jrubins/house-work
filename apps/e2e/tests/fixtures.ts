@@ -1,7 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { DevTokenResponseSchema, type DevTokenResponse } from '@app/shared';
+import {
+  ComponentDetailSchema,
+  DevTokenResponseSchema,
+  HomeSchema,
+  ProjectDetailSchema,
+  RoomSchema,
+  VendorSchema,
+  type ComponentInputForm,
+  type DevTokenResponse,
+  type ProjectInputForm,
+} from '@app/shared';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL } from '../playwright.config.ts';
 
@@ -15,6 +25,8 @@ interface Fixtures {
   user: DevTokenResponse;
   /** HTTP client for the API, authorized as `user`: use it to set up data quickly. */
   api: APIRequestContext;
+  /** Builders for this user's house data through the API (fast setup; test through the UI). */
+  house: ReturnType<typeof houseBuilders>;
   /** Saves a full-page screenshot to apps/e2e/screenshots/<name>.png for visual review. */
   capture: (name: string) => Promise<void>;
 }
@@ -44,6 +56,10 @@ export const test = base.extend<Fixtures & Options>({
     });
     await use(http);
     await http.dispose();
+  },
+
+  house: async ({ api }, use) => {
+    await use(houseBuilders(api));
   },
 
   page: async ({ page, signedIn, user, baseURL }, use) => {
@@ -83,4 +99,37 @@ export function unique(label: string): string {
 
 function uniqueUserId(): string {
   return `e2e-${randomUUID()}`;
+}
+
+/** Creates house data as the `api` fixture's user. Every name is unique to the test. */
+function houseBuilders(api: APIRequestContext) {
+  async function post(path: string, data: object) {
+    const res = await api.post(path, { data });
+    expect(res.status(), `POST ${path}: ${await res.text()}`).toBe(201);
+    return res.json() as Promise<unknown>;
+  }
+  return {
+    async home(name = unique('Linden Lane')) {
+      return HomeSchema.parse(await post('/homes', { name, displayName: 'Jo' }));
+    },
+    async room(homeId: number, name = unique('Room')) {
+      return RoomSchema.parse(await post(`/homes/${homeId}/rooms`, { name }));
+    },
+    async vendor(homeId: number, name = unique('Vendor')) {
+      return VendorSchema.parse(await post(`/homes/${homeId}/vendors`, { name }));
+    },
+    async component(homeId: number, input: Partial<ComponentInputForm> = {}) {
+      const data = { name: unique('Component'), category: 'plumbing', ...input };
+      return ComponentDetailSchema.parse(await post(`/homes/${homeId}/components`, data));
+    },
+    async project(homeId: number, input: Partial<ProjectInputForm> = {}) {
+      const data = {
+        title: unique('Project'),
+        category: 'plumbing',
+        completedOn: '2025-05-17',
+        ...input,
+      };
+      return ProjectDetailSchema.parse(await post(`/homes/${homeId}/projects`, data));
+    },
+  };
 }

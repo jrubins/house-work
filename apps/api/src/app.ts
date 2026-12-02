@@ -15,8 +15,19 @@ import { devAuthRouter } from './features/auth/dev-auth.routes.ts';
 import { sessionRouter } from './features/auth/session.routes.ts';
 import { healthRouter } from './features/health/health.routes.ts';
 import { createHealthService } from './features/health/health.service.ts';
-import { createItemsService } from './features/items/items.service.ts';
-import { itemsRouter } from './features/items/items.routes.ts';
+import { componentsRouter } from './features/components/components.routes.ts';
+import { createComponentsService } from './features/components/components.service.ts';
+import { createAccess } from './features/homes/access.ts';
+import { homesRouter, invitesRouter } from './features/homes/homes.routes.ts';
+import { createHomesService } from './features/homes/homes.service.ts';
+import { projectsRouter } from './features/projects/projects.routes.ts';
+import { createProjectsService } from './features/projects/projects.service.ts';
+import { roomsRouter } from './features/rooms/rooms.routes.ts';
+import { createRoomsService } from './features/rooms/rooms.service.ts';
+import { summaryRouter } from './features/summary/summary.routes.ts';
+import { createSummaryService } from './features/summary/summary.service.ts';
+import { vendorsRouter } from './features/vendors/vendors.routes.ts';
+import { createVendorsService } from './features/vendors/vendors.service.ts';
 import { mcpHandlers, mcpMetadataRouter } from './features/mcp/mcp.routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.ts';
 
@@ -72,7 +83,16 @@ export function createApp({
   });
   // The web app's own origin, plus any configured for cross-origin API clients.
   const trustedOrigins = [...new Set([new URL(config.WEB_URL).origin, ...config.CORS_ORIGINS])];
-  const services = { items: createItemsService(db) };
+  const requireAccess = createAccess(db);
+  const projects = createProjectsService(db, requireAccess);
+  const services = {
+    homes: createHomesService(db, requireAccess, config.WEB_URL),
+    rooms: createRoomsService(db, requireAccess),
+    vendors: createVendorsService(db, requireAccess),
+    components: createComponentsService(db, requireAccess),
+    projects,
+    summary: createSummaryService(db, projects),
+  };
 
   app.disable('x-powered-by');
   app.set('trust proxy', true);
@@ -128,7 +148,13 @@ export function createApp({
       trustedOrigins,
     }),
   );
-  app.use('/items', itemsRouter(services.items));
+  app.use('/homes', homesRouter(services.homes));
+  app.use('/homes/:homeId/rooms', roomsRouter(services.rooms));
+  app.use('/homes/:homeId/vendors', vendorsRouter(services.vendors));
+  app.use('/homes/:homeId/components', componentsRouter(services.components));
+  app.use('/homes/:homeId/projects', projectsRouter(services.projects));
+  app.use('/homes/:homeId/summary', summaryRouter(services.summary));
+  app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);
   // Reports 5xx errors to Sentry (no-op while Sentry is disabled), then our JSON error handler.

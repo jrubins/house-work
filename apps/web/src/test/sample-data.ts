@@ -1,0 +1,235 @@
+import type {
+  Component,
+  ComponentDetail,
+  Home,
+  HomeSummary,
+  Member,
+  ProjectDetail,
+  ProjectSummary,
+  Room,
+  RoomSummary,
+  VendorSummary,
+} from '@app/shared';
+
+// Sample records for stories and component tests: one believable house.
+
+export const sampleHome: Home = {
+  id: 1,
+  name: '12 Linden Lane',
+  address: '12 Linden Lane',
+  yearBuilt: 1978,
+  role: 'owner',
+  createdAt: '2026-06-01T12:00:00.000Z',
+};
+
+export const sampleMembers: Member[] = [
+  {
+    id: 1,
+    displayName: 'Jo Rivera',
+    role: 'owner',
+    joinedAt: '2026-06-01T12:00:00.000Z',
+    isYou: true,
+  },
+  {
+    id: 2,
+    displayName: 'Sam Miller',
+    role: 'owner',
+    joinedAt: '2026-06-02T12:00:00.000Z',
+    isYou: false,
+  },
+  {
+    id: 3,
+    displayName: 'Alex',
+    role: 'editor',
+    joinedAt: '2026-10-12T12:00:00.000Z',
+    isYou: false,
+  },
+];
+
+const basement: Room = { id: 1, name: 'Basement', floor: 'Lower level' };
+const kitchen: Room = { id: 2, name: 'Kitchen', floor: 'Main floor' };
+
+export const sampleRooms: Room[] = [
+  basement,
+  kitchen,
+  { id: 3, name: 'Hall bathroom', floor: 'Upstairs' },
+];
+
+const furnaceProject: ProjectSummary = {
+  id: 1,
+  title: 'Furnace replaced – 96% AFUE',
+  category: 'hvac',
+  completedOn: '2026-11-14',
+  costCents: 685000,
+  invoiceNumber: 'NH-20931',
+  warranty: '10-year parts',
+  room: basement,
+  vendor: { id: 1, name: 'Northside Heating & Air' },
+  components: [
+    { id: 1, name: 'Furnace', action: 'replaced' },
+    { id: 2, name: 'Thermostat', action: 'installed' },
+  ],
+};
+
+export const sampleProjects: ProjectSummary[] = [
+  furnaceProject,
+  {
+    id: 2,
+    title: 'Kitchen faucet and disposal',
+    category: 'plumbing',
+    completedOn: '2026-09-03',
+    costCents: 114000,
+    invoiceNumber: '4471',
+    warranty: null,
+    room: kitchen,
+    vendor: { id: 2, name: 'Brightline Plumbing' },
+    components: [{ id: 3, name: 'Kitchen faucet', action: 'replaced' }],
+  },
+  {
+    id: 3,
+    title: 'Primary bedroom repaint',
+    category: 'finishes',
+    completedOn: '2025-06-21',
+    costCents: 73000,
+    invoiceNumber: null,
+    warranty: null,
+    room: null,
+    vendor: null,
+    components: [],
+  },
+];
+
+export const sampleProject: ProjectDetail = {
+  ...furnaceProject,
+  notes: 'Compared three quotes. Filter size is now 16×25×4.',
+  lineItems: [
+    { id: 1, description: 'Lennox 96% AFUE furnace', quantity: '1', amountCents: 438000 },
+    { id: 2, description: 'Labor – removal and install', quantity: '10 h', amountCents: 135000 },
+  ],
+  createdAt: '2026-11-14T18:00:00.000Z',
+  updatedAt: '2026-11-14T18:00:00.000Z',
+};
+
+const waterHeater: Component = {
+  id: 4,
+  name: 'Water heater',
+  category: 'plumbing',
+  room: basement,
+  make: 'Rheem',
+  model: 'Performance 50 gal',
+  serialNumber: 'Q011504812',
+  installedOn: '2015-03-12',
+  expectedLifeYears: 12,
+  warrantyExpiresOn: null,
+  notes: null,
+  lastWorkOn: '2025-02-01',
+};
+
+export const sampleComponents: Component[] = [
+  waterHeater,
+  {
+    id: 1,
+    name: 'Furnace',
+    category: 'hvac',
+    room: basement,
+    make: 'Lennox',
+    model: null,
+    serialNumber: null,
+    installedOn: '2026-11-14',
+    expectedLifeYears: 20,
+    warrantyExpiresOn: '2036-11-14',
+    notes: null,
+    lastWorkOn: '2026-11-14',
+  },
+  {
+    id: 5,
+    name: 'Roof',
+    category: 'roof_exterior',
+    room: null,
+    make: null,
+    model: null,
+    serialNumber: null,
+    installedOn: null,
+    expectedLifeYears: null,
+    warrantyExpiresOn: null,
+    notes: null,
+    lastWorkOn: null,
+  },
+];
+
+export const sampleComponent: ComponentDetail = {
+  ...waterHeater,
+  history: [
+    {
+      projectId: 9,
+      title: 'Anode rod replaced, tank flushed',
+      completedOn: '2025-02-01',
+      action: 'serviced',
+      vendorName: 'Brightline Plumbing',
+      costCents: 28500,
+      invoiceNumber: '3987',
+    },
+  ],
+};
+
+export const sampleRoomSummaries: RoomSummary[] = [
+  {
+    ...kitchen,
+    projectCount: 2,
+    totalCents: 1274000,
+    lastWorkOn: '2026-09-03',
+    spendByCategory: [
+      { category: 'finishes', costCents: 1160000 },
+      { category: 'plumbing', costCents: 114000 },
+    ],
+    componentNames: ['Countertops', 'Kitchen faucet', 'Dishwasher'],
+  },
+  {
+    id: 4,
+    name: 'Garage',
+    floor: null,
+    projectCount: 0,
+    totalCents: 0,
+    lastWorkOn: null,
+    spendByCategory: [],
+    componentNames: [],
+  },
+];
+
+export const sampleVendor: VendorSummary = {
+  id: 2,
+  name: 'Brightline Plumbing',
+  phone: '(555) 014-2290',
+  email: 'office@brightline.example',
+  website: 'brightline.example',
+  notes: 'Ask for Dana.',
+  projectCount: 6,
+  totalCents: 548000,
+  lastUsedOn: '2026-09-03',
+};
+
+export const sampleSummary: HomeSummary = {
+  totalCents: 4352000,
+  projectCount: 14,
+  componentCount: 9,
+  vendorCount: 5,
+  roomCount: 6,
+  spendByYear: [
+    { year: 2019, costCents: 980000, projectCount: 3, categories: ['roof_exterior', 'plumbing'] },
+    { year: 2021, costCents: 1460000, projectCount: 2, categories: ['finishes'] },
+    { year: 2023, costCents: 420000, projectCount: 4, categories: ['electrical'] },
+    { year: 2026, costCents: 1492000, projectCount: 5, categories: ['hvac', 'plumbing'] },
+  ],
+  recentProjects: sampleProjects,
+  lifespans: [
+    {
+      componentId: 4,
+      name: 'Water heater',
+      installedOn: '2015-03-12',
+      expectedLifeYears: 12,
+      ageYears: 11.7,
+      percentUsed: 97,
+    },
+  ],
+  warrantiesEndingSoon: [{ componentId: 6, name: 'Dishwasher', warrantyExpiresOn: '2027-03-01' }],
+};

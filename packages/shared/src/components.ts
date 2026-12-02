@@ -1,0 +1,71 @@
+import { z } from 'zod';
+import {
+  CategorySchema,
+  optionalDate,
+  optionalId,
+  optionalInt,
+  optionalText,
+  requiredText,
+} from './common.ts';
+
+/** How a project touched a component. */
+export const COMPONENT_ACTIONS = ['replaced', 'installed', 'repaired', 'serviced'] as const;
+export const ComponentActionSchema = z.enum(COMPONENT_ACTIONS, 'Choose what was done');
+export type ComponentAction = z.infer<typeof ComponentActionSchema>;
+
+export const COMPONENT_ACTION_LABELS: Record<ComponentAction, string> = {
+  replaced: 'Replaced',
+  installed: 'Installed',
+  repaired: 'Repaired',
+  serviced: 'Serviced',
+};
+
+export const ComponentSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  category: CategorySchema,
+  room: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  make: z.string().nullable(),
+  model: z.string().nullable(),
+  serialNumber: z.string().nullable(),
+  installedOn: z.iso.date().nullable(),
+  expectedLifeYears: z.number().int().nullable(),
+  warrantyExpiresOn: z.iso.date().nullable(),
+  notes: z.string().nullable(),
+  /** The date of the most recent project that touched it. */
+  lastWorkOn: z.iso.date().nullable(),
+});
+export type Component = z.infer<typeof ComponentSchema>;
+
+/** One entry in a component's history: a project that touched it. */
+export const ComponentWorkSchema = z.object({
+  projectId: z.number().int(),
+  title: z.string(),
+  completedOn: z.iso.date(),
+  action: ComponentActionSchema,
+  vendorName: z.string().nullable(),
+  costCents: z.number().int().nullable(),
+  invoiceNumber: z.string().nullable(),
+});
+export type ComponentWork = z.infer<typeof ComponentWorkSchema>;
+
+export const ComponentDetailSchema = ComponentSchema.extend({
+  /** Newest first. */
+  history: z.array(ComponentWorkSchema),
+});
+export type ComponentDetail = z.infer<typeof ComponentDetailSchema>;
+
+export const ComponentInputSchema = z.object({
+  name: requiredText(120, 'Give the component a name'),
+  category: CategorySchema,
+  roomId: optionalId,
+  make: optionalText(120),
+  model: optionalText(120),
+  serialNumber: optionalText(120),
+  installedOn: optionalDate,
+  expectedLifeYears: optionalInt(1, 150),
+  warrantyExpiresOn: optionalDate,
+  notes: optionalText(2000),
+});
+export type ComponentInput = z.infer<typeof ComponentInputSchema>;
+export type ComponentInputForm = z.input<typeof ComponentInputSchema>;

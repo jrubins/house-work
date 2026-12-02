@@ -184,7 +184,7 @@ export default defineConfig([
   },
   // Browser code (the Vite and Storybook config files run in Node, so they are not included).
   {
-    files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/.storybook/preview.tsx'],
+    files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/.storybook/{preview,in-router}.tsx'],
     rules: restrictImports(web),
   },
   { files: ['apps/web/src/routes/**/*.{ts,tsx}'], rules: restrictImports(webRoutes) },

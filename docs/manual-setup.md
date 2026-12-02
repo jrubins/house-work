@@ -15,7 +15,7 @@ tokens. Terraform (`infra/`) handles everything else.
 
 - [ ] **`main` branch** exists. Terraform makes it the
       default branch and protects it.
-- [ ] **WorkOS** account and AuthKit application created ([sign up](https://workos.com)) (see section 3 for its settings).
+- [x] **WorkOS** account and AuthKit application created ([sign up](https://workos.com)) (see section 3 for its settings).
 - [x] **Cloudflare R2** (state storage, free tier): [sign up](https://dash.cloudflare.com/sign-up),
       then open [R2](https://dash.cloudflare.com/?to=/:account/r2/overview) and enable it (it asks
       for a payment method even on the free tier). Create a bucket named `terraform-state`; one
@@ -32,7 +32,7 @@ tokens. Terraform (`infra/`) handles everything else.
 - [x] **Sentry**: [sign up](https://sentry.io/signup/), then copy the **Organization Slug** from
       [Settings → General Settings](https://sentry.io/settings/) into `sentry_organization` in
       `infra/terraform.tfvars`.
-- [ ] **Credentials**: create each one in section 2 and save it as a
+- [x] **Credentials**: create each one in section 2 and save it as a
       [repository secret](https://github.com/jrubins/house-work/settings/secrets/actions).
 - [x] **Repository variables**
       ([Actions variables](https://github.com/jrubins/house-work/settings/variables/actions)):
@@ -61,8 +61,8 @@ Terraform generates it and writes it straight to Vercel (bump `cookie_password_v
 | `VERCEL_API_TOKEN`        | Vercel access token                                                      | [Vercel → Account settings → Tokens](https://vercel.com/account/settings/tokens)                | Scope: your personal account (or the team)                                                                 |         | 2026-12-02 |
 | `NEON_API_KEY`            | Neon API key                                                             | [Neon → Account settings → API keys](https://console.neon.tech/app/settings/api-keys)           | Personal key (the whole account)                                                                           |         | 2026-12-02 |
 | `SENTRY_AUTH_TOKEN`       | Sentry personal token for Terraform                                      | [Sentry → User settings → Personal Tokens](https://sentry.io/settings/account/api/auth-tokens/) | `org:read`, `project:admin`, `team:admin`                                                                  |         | 2026-12-02 |
-| `INFRA_GITHUB_TOKEN`      | Fine-grained personal access token                                       | [GitHub → Fine-grained tokens → New](https://github.com/settings/personal-access-tokens/new)    | Only `jrubins/house-work`; Administration: RW                                                              |         |            |
-| `WORKOS_API_KEY`          | WorkOS API key: the API signs browsers in with it (server-side sessions) | [WorkOS → API Keys](https://dashboard.workos.com/api-keys)                                      | The same WorkOS environment as your client ID (Staging or Production)                                      |         |            |
+| `INFRA_GITHUB_TOKEN`      | Fine-grained personal access token                                       | [GitHub → Fine-grained tokens → New](https://github.com/settings/personal-access-tokens/new)    | Only `jrubins/house-work`; Administration: RW                                                              |         | 2026-12-02 |
+| `WORKOS_API_KEY`          | WorkOS API key: the API signs browsers in with it (server-side sessions) | [WorkOS → API Keys](https://dashboard.workos.com/api-keys)                                      | The same WorkOS environment as your client ID (Staging or Production)                                      |         | 2026-12-02 |
 | `SENTRY_SOURCEMAPS_TOKEN` | Optional: Sentry organization token (uploads)                            | [Sentry → Settings → Auth Tokens](https://sentry.io/settings/auth-tokens/)                      | Created with the default organization token scopes                                                         |         |            |
 
 Also set `sentry_sourcemaps_token_version = 1` in `infra/terraform.tfvars` if you add
@@ -84,14 +84,14 @@ other environment gives "redirect URI invalid" at sign-in.
 
 | Setting                                                   | Value                                                                                                   | Done |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---- |
-| Client ID                                                 | `client_...`                                                                                            | [ ]  |
-| AuthKit domain                                            | `https://<your-app>.authkit.app`                                                                        | [ ]  |
+| Client ID                                                 | `client_01M8V65RAZ7RESF91BJTNJQ20R`                                                                     | [x]  |
+| AuthKit domain                                            | `https://picturesque-view-85.authkit.app`                                                               | [x]  |
 | Authentication → sign-in methods                          | Turn on Magic Auth (or email + password): new environments may offer only SSO, which blocks sign-in     | [ ]  |
 | Redirects → Redirect URI (local)                          | `http://localhost:5173/api/auth/callback`                                                               | [ ]  |
 | Redirects → Redirect URI (production)                     | `https://house-work-web.vercel.app/api/auth/callback` (sign-in returns to the API, through the web app) | [ ]  |
 | Redirects → Initiate login URI                            | `https://house-work-web.vercel.app/login`                                                               | [ ]  |
 | Redirects → Sign-out redirect                             | `https://house-work-web.vercel.app` (sign-out fails without one)                                        | [ ]  |
-| Client ID Metadata Document (search "Client ID Metadata") | Enabled (how Claude registers)                                                                          | [ ]  |
+| Client ID Metadata Document (search "Client ID Metadata") | Enabled (how Claude registers)                                                                          | [x]  |
 | Dynamic Client Registration (search "Dynamic Client")     | Enabled (older MCP clients)                                                                             | [ ]  |
 | Resource Indicators                                       | `https://house-work-api.vercel.app/mcp`, set as default                                                 | [ ]  |
 | Sign-up                                                   | Restricted (e.g. to your household's email domains), or left open: data is only visible by invite       | [ ]  |

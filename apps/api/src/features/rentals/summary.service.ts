@@ -9,6 +9,7 @@ import {
   type RentKind,
 } from '@app/shared';
 import type { RequireAccess } from '../homes/access.ts';
+import type { LeasesService } from './leases.service.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -20,7 +21,11 @@ const daysBetween = (start: string, end: string) =>
  * A rental year for taxes: rent received, expenses by category (repair jobs, categorized
  * payments, broker fees) and improvements, counting only work done while the home was rented.
  */
-export function createRentalSummaryService(db: Db, requireAccess: RequireAccess) {
+export function createRentalSummaryService(
+  db: Db,
+  requireAccess: RequireAccess,
+  leases: LeasesService,
+) {
   return {
     async year(userId: string, homeId: number, year: number): Promise<RentalYearSummary> {
       await requireAccess(userId, homeId, 'view');
@@ -82,10 +87,20 @@ export function createRentalSummaryService(db: Db, requireAccess: RequireAccess)
         if (payment.expenseCategory === null || !inYear(payment.paidOn)) continue;
         add(ExpenseCategorySchema.parse(payment.expenseCategory), payment.amountCents);
       }
-      const leases = await db.orm.public.Lease.where({ homeId }).all();
-      for (const lease of leases) {
-        if (lease.brokerFeeCents && inYear(lease.startsOn))
-          add('commissions', lease.brokerFeeCents);
+      // Due against received for the year's months so far (December at most).
+      const thisMonth = new Date().toISOString().slice(0, 7);
+      const lastMonth = `${year}-12` < thisMonth ? `${year}-12` : thisMonth;
+      const schedules = await leases.schedules(userId, homeId, lastMonth);
+      const yearMonths = schedules.flatMap(({ lease, schedule }) =>
+        schedule
+          .filter((m) => m.month.startsWith(`${year}-`))
+          .map((m) => ({ ...m, leaseId: lease.id, tenantNames: lease.tenants.map((t) => t.name) })),
+      );
+      // A broker fee counts in the year its term started (a renewal fee, in the renewal's).
+      for (const { lease } of schedules) {
+        for (const term of lease.terms) {
+          if (term.brokerFeeCents && inYear(term.startsOn)) add('commissions', term.brokerFeeCents);
+        }
       }
 
       const expenseList = [...expenses].map(([category, cents]) => ({ category, cents }));
@@ -97,6 +112,8 @@ export function createRentalSummaryService(db: Db, requireAccess: RequireAccess)
         depositsCents: byKind.get('deposit') ?? 0,
         expenses: expenseList,
         expensesCents: expenseList.reduce((sum, e) => sum + e.cents, 0),
+        rentDueCents: yearMonths.reduce((sum, m) => sum + m.dueCents, 0),
+        shortMonths: yearMonths.filter((m) => m.receivedCents < m.dueCents),
         improvements: jobs.filter((j) => j.taxTreatment === 'improvement').map(ref),
         unclassified: jobs.filter((j) => j.taxTreatment === null).map(ref),
       };

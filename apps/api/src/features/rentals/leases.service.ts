@@ -6,6 +6,10 @@ import {
   RequestKindSchema,
   RequestStatusSchema,
   leaseStatus,
+  rentSchedule,
+  termFor,
+  type LeaseTerm,
+  type RentMonth,
   type AddRentPaymentsInput,
   type HomePeriod,
   type HomePeriodsInput,
@@ -92,25 +96,71 @@ type LeaseRow = {
   tenants: { id: number; name: string; email: string | null; phone: string | null }[];
   rent: { kind: string; amountCents: number }[];
   requests: { status: string }[];
+  terms: TermRow[];
 };
 
-const toLease = (row: LeaseRow, on: string = today()): Lease => ({
-  id: row.id,
-  startsOn: row.startsOn,
-  endsOn: row.endsOn,
-  movedOutOn: row.movedOutOn,
-  rentCents: row.rentCents,
-  depositCents: row.depositCents,
-  broker: row.broker,
-  brokerFeeCents: row.brokerFeeCents,
-  notes: row.notes,
-  tenants: row.tenants,
-  status: leaseStatus(row, on),
-  receivedCents: row.rent
-    .filter((r) => r.kind !== 'deposit')
-    .reduce((sum, r) => sum + r.amountCents, 0),
-  openRequests: row.requests.filter((r) => r.status === 'new' || r.status === 'scheduled').length,
-});
+type TermRow = {
+  startsOn: string;
+  endsOn: string | null;
+  rentCents: number | null;
+  signedOn: string | null;
+  brokerFeeCents: number | null;
+  document: { id: number; name: string; url: string } | null;
+  charges: { label: string; amountCents: number; months: string | null }[];
+};
+
+/** "6,7,8" to [6, 7, 8]; null (every month) to []. */
+const monthsOf = (months: string | null) => (months ? months.split(',').map(Number) : []);
+
+/**
+ * A lease's terms. One saved before terms existed has none stored, and reads as a single term
+ * from its own dates, rent and broker fee.
+ */
+export function termsOf(
+  row: Omit<LeaseRow, 'rent' | 'requests' | 'tenants' | 'broker'>,
+): LeaseTerm[] {
+  if (row.terms.length === 0) {
+    return [
+      {
+        startsOn: row.startsOn,
+        endsOn: row.endsOn,
+        rentCents: row.rentCents,
+        signedOn: null,
+        brokerFeeCents: row.brokerFeeCents,
+        document: null,
+        charges: [],
+      },
+    ];
+  }
+  return row.terms.map((term) => ({
+    ...term,
+    charges: term.charges.map((c) => ({ ...c, months: monthsOf(c.months) })),
+  }));
+}
+
+const toLease = (row: LeaseRow, on: string = today()): Lease => {
+  const terms = termsOf(row);
+  const current = termFor(terms, on.slice(0, 7)) ?? terms.at(-1);
+  const fees = terms.flatMap((t) => (t.brokerFeeCents === null ? [] : [t.brokerFeeCents]));
+  return {
+    id: row.id,
+    startsOn: terms[0]?.startsOn ?? row.startsOn,
+    endsOn: terms.at(-1)?.endsOn ?? null,
+    movedOutOn: row.movedOutOn,
+    rentCents: current?.rentCents ?? null,
+    depositCents: row.depositCents,
+    broker: row.broker,
+    brokerFeeCents: fees.length > 0 ? fees.reduce((sum, fee) => sum + fee, 0) : null,
+    notes: row.notes,
+    tenants: row.tenants,
+    terms,
+    status: leaseStatus(row, on),
+    receivedCents: row.rent
+      .filter((r) => r.kind !== 'deposit')
+      .reduce((sum, r) => sum + r.amountCents, 0),
+    openRequests: row.requests.filter((r) => r.status === 'new' || r.status === 'scheduled').length,
+  };
+};
 
 /**
  * A rental's history: when the home was lived in or rented out, and each set of tenants'
@@ -126,7 +176,18 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
           .orderBy([(t) => t.position.asc(), (t) => t.id.asc()]),
       )
       .include('rent', (rent) => rent.select('kind', 'amountCents'))
-      .include('requests', (requests) => requests.select('status'));
+      .include('requests', (requests) => requests.select('status'))
+      .include('terms', (terms) =>
+        terms
+          .select('startsOn', 'endsOn', 'rentCents', 'signedOn', 'brokerFeeCents')
+          .include('document', (document) => document.select('id', 'name', 'url'))
+          .include('charges', (charges) =>
+            charges
+              .select('label', 'amountCents', 'months')
+              .orderBy([(c) => c.position.asc(), (c) => c.id.asc()]),
+          )
+          .orderBy([(t) => t.position.asc(), (t) => t.id.asc()]),
+      );
 
   const requestsOf = (homeId: number) =>
     db.orm.public.TenantRequest.where({ homeId })
@@ -144,15 +205,33 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
     if (!lease) throw notFound(`Lease ${leaseId} not found`);
   }
 
-  const fields = (input: LeaseInput) => ({
-    startsOn: input.startsOn,
-    endsOn: input.endsOn,
-    movedOutOn: input.movedOutOn,
-    rentCents: input.rentCents,
-    depositCents: input.depositCents,
-    brokerFeeCents: input.brokerFeeCents,
-    notes: input.notes,
-  });
+  /** The lease's own dates and rent mirror its terms (first start, last end, latest rent). */
+  const fields = (input: LeaseInput) => {
+    const first = input.terms[0];
+    const last = input.terms.at(-1);
+    return {
+      startsOn: first?.startsOn ?? '',
+      endsOn: last?.endsOn ?? null,
+      movedOutOn: input.movedOutOn,
+      rentCents: last?.rentCents ?? null,
+      depositCents: input.depositCents,
+      brokerFeeCents: first?.brokerFeeCents ?? null,
+      notes: input.notes,
+    };
+  };
+
+  async function checkDocuments(homeId: number, input: LeaseInput) {
+    const ids = input.terms.flatMap((t) => (t.documentId === null ? [] : [t.documentId]));
+    if (ids.length === 0) return;
+    const found = await db.orm.public.HomeDocument.where({ homeId })
+      .where((d) => d.id.in(ids))
+      .select('id')
+      .all();
+    const missing = ids.filter((id) => !found.some((d) => d.id === id));
+    if (missing.length > 0) {
+      throw invalidReference(`Document ${missing.join(', ')} not found in this home`);
+    }
+  }
 
   type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -163,6 +242,22 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
       return input.brokerVendorId;
     }
     return input.brokerName ? findOrCreateVendor(tx, homeId, input.brokerName) : null;
+  }
+
+  async function writeTerms(tx: Tx, leaseId: number, input: LeaseInput) {
+    await tx.orm.public.LeaseTerm.where({ leaseId }).deleteAll();
+    for (const [position, { charges, ...term }] of input.terms.entries()) {
+      const row = await tx.orm.public.LeaseTerm.create({ leaseId, position, ...term });
+      for (const [index, charge] of charges.entries()) {
+        await tx.orm.public.LeaseCharge.create({
+          termId: row.id,
+          position: index,
+          label: charge.label,
+          amountCents: charge.amountCents,
+          months: charge.months.length > 0 ? charge.months.join(',') : null,
+        });
+      }
+    }
   }
 
   async function writeTenants(tx: Tx, leaseId: number, input: LeaseInput) {
@@ -228,20 +323,52 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
         .where({ leaseId: id })
         .orderBy([(r) => r.requestedOn.desc(), (r) => r.id.desc()])
         .all();
+      const lease = toLease(row);
+      const until = (
+        row.movedOutOn !== null && row.movedOutOn < today() ? row.movedOutOn : today()
+      ).slice(0, 7);
       return {
-        ...toLease(row),
+        ...lease,
+        schedule: rentSchedule(lease, received.map(toRentPayment), until),
         received: received.map(toRentPayment),
         payments: payments.map(toPayment),
         requests: requests.map(toRequest),
       };
     },
 
+    /**
+     * Each lease with what was due and received month by month through `until` ("YYYY-MM"),
+     * or through the move-out for tenants who left.
+     */
+    async schedules(
+      userId: string,
+      homeId: number,
+      until: string,
+    ): Promise<{ lease: Lease; schedule: RentMonth[]; hasRent: boolean }[]> {
+      const leases = await service.list(userId, homeId);
+      const received = (await db.orm.public.RentPayment.where({ homeId }).all()).map(toRentPayment);
+      return leases.map((lease) => {
+        const own = received.filter((r) => r.leaseId === lease.id);
+        const end =
+          lease.movedOutOn !== null && lease.movedOutOn.slice(0, 7) < until
+            ? lease.movedOutOn.slice(0, 7)
+            : until;
+        return {
+          lease,
+          schedule: rentSchedule(lease, own, end),
+          hasRent: own.some((r) => r.kind === 'rent'),
+        };
+      });
+    },
+
     async create(userId: string, homeId: number, input: LeaseInput): Promise<LeaseDetail> {
       await requireAccess(userId, homeId, 'edit');
+      await checkDocuments(homeId, input);
       const id = await db.transaction(async (tx) => {
         const brokerVendorId = await brokerId(tx, homeId, input);
         const row = await tx.orm.public.Lease.create({ homeId, brokerVendorId, ...fields(input) });
         await writeTenants(tx, row.id, input);
+        await writeTerms(tx, row.id, input);
         return row.id;
       });
       return service.get(userId, homeId, id);
@@ -254,6 +381,7 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
       input: LeaseInput,
     ): Promise<LeaseDetail> {
       await requireAccess(userId, homeId, 'edit');
+      await checkDocuments(homeId, input);
       await db.transaction(async (tx) => {
         const brokerVendorId = await brokerId(tx, homeId, input);
         const row = await tx.orm.public.Lease.where({ homeId, id }).update({
@@ -262,6 +390,7 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
         });
         if (!row) throw notFound(`Lease ${id} not found`);
         await writeTenants(tx, id, input);
+        await writeTerms(tx, id, input);
       });
       return service.get(userId, homeId, id);
     },

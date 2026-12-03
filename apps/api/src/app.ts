@@ -129,7 +129,7 @@ export function createApp({
     leases,
     requests,
     documents,
-    rentalSummary: createRentalSummaryService(db, requireAccess),
+    rentalSummary: createRentalSummaryService(db, requireAccess, leases),
     todos: createTodosService(components, projects, maintenance, payments, plans, {
       leases,
       requests,

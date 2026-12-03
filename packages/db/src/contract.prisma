@@ -432,6 +432,7 @@ model Lease {
   payments  Payment[]
   requests  TenantRequest[]
   documents HomeDocument[]
+  terms     LeaseTerm[]
 
   @@index([homeId, startsOn])
 }
@@ -511,5 +512,45 @@ model HomeDocument {
   note      String?
   createdAt DateTime @default(now()) @onCreate(now())
 
+
+  terms LeaseTerm[]
   @@index([homeId])
+}
+
+// One term of a lease: the original lease or a renewal, with its own dates and rent. A lease
+// saved before terms existed has none, and reads as one term from its own dates and rent.
+model LeaseTerm {
+  id             Int           @id @default(autoincrement())
+  leaseId        Int
+  lease          Lease         @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  position       Int
+  startsOn       Date
+  // Null for month-to-month.
+  endsOn         Date?
+  rentCents      Int?
+  // When this term was signed.
+  signedOn       Date?
+  // What the broker charged for this term (a renewal fee, for a renewal).
+  brokerFeeCents Int?
+  // The signed lease or renewal.
+  documentId     Int?
+  document       HomeDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  charges LeaseCharge[]
+
+  @@index([leaseId, position])
+}
+
+// A recurring charge on top of rent during a term, in some months or every month (parking).
+model LeaseCharge {
+  id          Int       @id @default(autoincrement())
+  termId      Int
+  term        LeaseTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  position    Int
+  label       String
+  amountCents Int
+  // Months it applies, as "6,7,8,9,10"; null for every month.
+  months      String?
+
+  @@index([termId, position])
 }

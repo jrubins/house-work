@@ -59,6 +59,23 @@ export function createTodosService(
               other.expiresOn > d.expiresOn,
           ),
       );
+      // Short months over the past year, before this one, for leases whose rent is recorded.
+      const thisMonth = today.slice(0, 7);
+      const yearAgo = `${Number(thisMonth.slice(0, 4)) - 1}${thisMonth.slice(4)}`;
+      const rentShortfalls = (await rentals.leases.schedules(userId, homeId, thisMonth)).flatMap(
+        ({ lease, schedule, hasRent }) =>
+          hasRent
+            ? schedule
+                .filter(
+                  (m) => m.month < thisMonth && m.month >= yearAgo && m.receivedCents < m.dueCents,
+                )
+                .map((m) => ({
+                  ...m,
+                  leaseId: lease.id,
+                  tenantNames: lease.tenants.map((t) => t.name),
+                }))
+            : [],
+      );
       const bySoonest = (a: Plan, b: Plan) => (a.renewsOn ?? '').localeCompare(b.renewsOn ?? '');
       return {
         componentsWithoutModel: allComponents.filter((c) => !c.model),
@@ -70,6 +87,7 @@ export function createTodosService(
         leasesEnding,
         openRequests,
         documentsExpiring,
+        rentShortfalls,
         jobsToClassify: allProjects.filter((p) => p.homeUse === 'rental' && !p.taxTreatment),
         unmatchedPayments,
         plansRenewing: active.filter((p) => within(p.renewsOn, 30)).toSorted(bySoonest),

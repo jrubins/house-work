@@ -758,7 +758,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Get a lease',
       description:
-        "One lease with the rent, deposits and fees received, payments made for it and its tenants' requests.",
+        "One lease with its terms, what was due and received month by month (schedule), the rent, deposits and fees received, payments made for it and its tenants' requests.",
       inputSchema: HomeItemParamsSchema,
       outputSchema: LeaseDetailSchema,
       annotations: { readOnlyHint: true },
@@ -771,7 +771,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Add a lease',
       description:
-        "Record a set of tenants' lease, e.g. from the signed lease the user shares: the tenants (names, emails, phones), start and end dates (endsOn is the current end after any renewal; empty for month-to-month), monthly rent and security deposit, and the broker who found them (brokerVendorId, or brokerName matched like log_project's) with their fee (brokerFeeCents; record it here, not as a payment). Set movedOutOn when tenants leave. Attach the lease document with add_documents (kind lease, leaseId).",
+        "Record a set of tenants' lease, e.g. from the signed lease the user shares. terms holds the original lease first and then each renewal, in order: each with its start and end (empty end for month-to-month), monthly rent, the date it was signed, the broker's fee for it (a renewal fee for a renewal), the signed document (documentId, from add_documents with kind lease), and any recurring charges on top of rent with the months they apply (e.g. Parking, $100, months [6,7,8,9,10] or \"6-10\"; empty months for every month). Rent due each month is worked out from the terms and charges and compared with rent received. Also give the tenants (names, emails, phones), the security deposit and the broker who found them (brokerVendorId, or brokerName matched like log_project's). Set movedOutOn when tenants leave.",
       inputSchema: homeParams.extend(LeaseInputSchema.shape),
       outputSchema: LeaseDetailSchema,
     },
@@ -784,7 +784,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Update a lease',
       description:
-        "Replace a lease's details (send every field, starting from get_lease; tenants is the full list). Use it to renew (a later endsOn), change the rent, or record that the tenants moved out (movedOutOn).",
+        "Replace a lease's details (send every field, starting from get_lease; terms and tenants are full lists). To renew, add a term after the last with its new dates, rent, signing date, renewal fee and charges; record a move-out with movedOutOn.",
       inputSchema: HomeItemParamsSchema.extend(LeaseInputSchema.shape),
       outputSchema: LeaseDetailSchema,
       annotations: { idempotentHint: true },

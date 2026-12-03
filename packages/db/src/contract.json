@@ -36,8 +36,16 @@
       "model": "Lease",
       "namespace": "public"
     },
+    "LeaseCharge": {
+      "model": "LeaseCharge",
+      "namespace": "public"
+    },
     "LeaseTenant": {
       "model": "LeaseTenant",
+      "namespace": "public"
+    },
+    "LeaseTerm": {
+      "model": "LeaseTerm",
       "namespace": "public"
     },
     "MaintenanceTask": {
@@ -932,6 +940,21 @@
                   "model": "Lease",
                   "namespace": "public"
                 }
+              },
+              "terms": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "documentId"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseTerm",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1490,6 +1513,21 @@
                   "model": "LeaseTenant",
                   "namespace": "public"
                 }
+              },
+              "terms": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseTerm",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1530,6 +1568,94 @@
               },
               "namespaceId": "public",
               "table": "Lease"
+            }
+          },
+          "LeaseCharge": {
+            "fields": {
+              "amountCents": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "label": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "months": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "termId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "term": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "termId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseTerm",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amountCents": {
+                  "column": "amountCents"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "label": {
+                  "column": "label"
+                },
+                "months": {
+                  "column": "months"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "termId": {
+                  "column": "termId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "LeaseCharge"
             }
           },
           "LeaseTenant": {
@@ -1618,6 +1744,155 @@
               },
               "namespaceId": "public",
               "table": "LeaseTenant"
+            }
+          },
+          "LeaseTerm": {
+            "fields": {
+              "brokerFeeCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "documentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "endsOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "rentCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "signedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "startsOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "charges": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "termId"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseCharge",
+                  "namespace": "public"
+                }
+              },
+              "document": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "documentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "HomeDocument",
+                  "namespace": "public"
+                }
+              },
+              "lease": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "brokerFeeCents": {
+                  "column": "brokerFeeCents"
+                },
+                "documentId": {
+                  "column": "documentId"
+                },
+                "endsOn": {
+                  "column": "endsOn"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "position": {
+                  "column": "position"
+                },
+                "rentCents": {
+                  "column": "rentCents"
+                },
+                "signedOn": {
+                  "column": "signedOn"
+                },
+                "startsOn": {
+                  "column": "startsOn"
+                }
+              },
+              "namespaceId": "public",
+              "table": "LeaseTerm"
             }
           },
           "MaintenanceTask": {
@@ -4951,6 +5226,91 @@
               },
               "uniques": []
             },
+            "LeaseCharge": {
+              "columns": {
+                "amountCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "label": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "months": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "termId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "LeaseCharge_termId_idx_1b74c9af"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "termId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LeaseCharge"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LeaseTerm"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "termId"
+                  ],
+                  "name": "LeaseCharge_termId_idx_1b74c9af",
+                  "prefix": "LeaseCharge_termId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "termId",
+                    "position"
+                  ],
+                  "name": "LeaseCharge_termId_position_idx_326d07ec",
+                  "prefix": "LeaseCharge_termId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "LeaseTenant": {
               "columns": {
                 "email": {
@@ -5026,6 +5386,134 @@
                   ],
                   "name": "LeaseTenant_leaseId_position_idx_60dcc931",
                   "prefix": "LeaseTenant_leaseId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "LeaseTerm": {
+              "columns": {
+                "brokerFeeCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "documentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "endsOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "rentCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "signedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "startsOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "LeaseTerm_leaseId_idx_f789d0e1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LeaseTerm"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "LeaseTerm_documentId_idx_825ef746"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "documentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LeaseTerm"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "HomeDocument"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "documentId"
+                  ],
+                  "name": "LeaseTerm_documentId_idx_825ef746",
+                  "prefix": "LeaseTerm_documentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "LeaseTerm_leaseId_idx_f789d0e1",
+                  "prefix": "LeaseTerm_leaseId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId",
+                    "position"
+                  ],
+                  "name": "LeaseTerm_leaseId_position_idx_60dcc931",
+                  "prefix": "LeaseTerm_leaseId_position_idx",
                   "unique": false
                 }
               ],
@@ -7063,7 +7551,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9ede6fa00faa066680080697e0f8defffa8cde2e57c69cb16cf5c47338974cbf"
+    "storageHash": "84362737597a13683a01c647c827c7ffc8dd400263c024494a7ec628da7a3c39"
   },
   "execution": {
     "executionHash": "2162c756b2333ea6779617991599e7acfc29652f8215881c196f9fd33b8046b6",

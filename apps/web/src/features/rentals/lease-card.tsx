@@ -2,6 +2,7 @@ import type { Lease } from '@app/shared';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { formatDate, formatMoney, plural } from '@/lib/format';
+import { monthsText } from './months';
 
 const STATUS_LABELS = { upcoming: 'Upcoming', current: 'Current', ended: 'Ended' } as const;
 
@@ -73,6 +74,44 @@ export function LeaseCard({ lease, actions, children }: LeaseCardProps) {
           <dd className="font-medium">{formatMoney(lease.receivedCents)}</dd>
         </div>
       </dl>
+      {lease.terms.length > 0 ? (
+        <ol aria-label="Terms" className="flex flex-col gap-1 text-sm">
+          {lease.terms.map((term, index) => (
+            <li key={term.startsOn} className="flex flex-col">
+              <span>
+                <span className="font-medium">{index === 0 ? 'Original lease' : 'Renewal'}</span>
+                {` · ${formatDate(term.startsOn)} – ${term.endsOn ? formatDate(term.endsOn) : 'month to month'}`}
+                {term.rentCents !== null ? ` · ${formatMoney(term.rentCents)} a month` : ''}
+              </span>
+              {term.charges.length > 0 || term.signedOn || term.brokerFeeCents !== null ? (
+                <span className="text-muted-foreground text-xs">
+                  {[
+                    ...term.charges.map(
+                      (c) => `+ ${c.label} ${formatMoney(c.amountCents)} (${monthsText(c.months)})`,
+                    ),
+                    term.signedOn ? `signed ${formatDate(term.signedOn)}` : null,
+                    term.brokerFeeCents !== null
+                      ? `broker fee ${formatMoney(term.brokerFeeCents)}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              ) : null}
+              {term.document ? (
+                <a
+                  href={term.document.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-link text-xs underline underline-offset-2"
+                >
+                  {term.document.name}
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
       {lease.openRequests > 0 ? (
         <p className="text-worn-foreground text-sm font-medium">
           {plural(lease.openRequests, 'open request')}

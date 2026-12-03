@@ -11,6 +11,7 @@ import { PaymentList } from '@/features/payments/payment-list';
 import { useUpdatePayment } from '@/features/payments/queries';
 import { projectsQueryOptions } from '@/features/projects/queries';
 import { useSetTaxTreatment } from '@/features/rentals/queries';
+import { monthLabel } from '@/features/rentals/months';
 import { RequestList } from '@/features/rentals/request-list';
 import { DocumentList } from '@/features/documents/document-list';
 import { useMarkMaintenanceDone } from '@/features/maintenance/queries';
@@ -47,6 +48,7 @@ export function TodosPage() {
     openRequests,
     documentsExpiring,
     jobsToClassify,
+    rentShortfalls,
   } = todos;
 
   return (
@@ -163,6 +165,34 @@ export function TodosPage() {
             .
           </p>
           <RequestList homeId={home.id} requests={openRequests} />
+        </Panel>
+      ) : null}
+
+      {rentShortfalls.length > 0 ? (
+        <Panel title={`Rent short (${rentShortfalls.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Months in the past year where less came in than the lease’s rent and charges. Record the
+            missing rent, or check with the tenants.
+          </p>
+          <ul className="divide-y">
+            {rentShortfalls.map((m) => (
+              <li
+                key={`${m.leaseId}-${m.month}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+              >
+                <Link
+                  to="/homes/$homeId/rental"
+                  params={{ homeId: home.id }}
+                  className="flex-1 font-semibold hover:underline"
+                >
+                  {monthLabel(m.month)} · {m.tenantNames.join(', ')}
+                </Link>
+                <span className="text-sm tabular-nums">
+                  {formatMoney(m.receivedCents)} of {formatMoney(m.dueCents)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </Panel>
       ) : null}
 

@@ -7,6 +7,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatMoney } from '@/lib/format';
+import { monthLabel } from './months';
 
 interface TaxSummaryProps {
   homeId: number;
@@ -79,6 +80,26 @@ export function TaxSummary({ homeId, summary, onClassify }: TaxSummaryProps) {
           )}
         </section>
       </div>
+
+      {summary.rentDueCents > 0 ? (
+        <section aria-label="Rent due">
+          <h4 className="mb-1 font-semibold">Rent due and received</h4>
+          <p>
+            {formatMoney(summary.rentDueCents)} due from the leases’ terms and charges so far
+            {summary.shortMonths.length === 0 ? ', all received.' : '.'}
+          </p>
+          {summary.shortMonths.length > 0 ? (
+            <ul className="text-worn-foreground mt-1">
+              {summary.shortMonths.map((m) => (
+                <li key={`${m.leaseId}-${m.month}`}>
+                  {monthLabel(m.month)}: {formatMoney(m.receivedCents)} of {formatMoney(m.dueCents)}{' '}
+                  received ({m.tenantNames.join(', ')})
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       {summary.improvements.length > 0 ? (
         <section aria-label="Improvements">

@@ -29,6 +29,9 @@ import {
   useDeleteMaintenance,
   useMarkMaintenanceDone,
 } from '@/features/maintenance/queries';
+import { PhotoForm } from '@/features/photos/photo-form';
+import { PhotoList } from '@/features/photos/photo-list';
+import { useAddComponentPhotos, useDeleteComponentPhoto } from '@/features/photos/queries';
 import { roomsQueryOptions } from '@/features/rooms/queries';
 import { formatDate, formatMoney, todayIso } from '@/lib/format';
 
@@ -43,6 +46,9 @@ export function ComponentPage() {
   const deleteComponent = useDeleteComponent(home.id);
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [addingPhoto, setAddingPhoto] = useState(false);
+  const addPhotos = useAddComponentPhotos(home.id, componentId);
+  const deletePhoto = useDeleteComponentPhoto(home.id, componentId);
   const [replacing, setReplacing] = useState(false);
   const replaceUnit = useReplaceComponentUnit(home.id);
   const [addingMaintenance, setAddingMaintenance] = useState(false);
@@ -60,6 +66,7 @@ export function ComponentPage() {
     ['Make', component.make],
     ['Model', component.model],
     ['Serial number', component.serialNumber],
+    ['Manufactured', component.manufacturedOn ? formatDate(component.manufacturedOn) : null],
     ['Installed', component.installedOn ? formatDate(component.installedOn) : null],
     ['Expected life', component.expectedLifeYears ? `${component.expectedLifeYears} years` : null],
     ['Warranty ends', component.warrantyExpiresOn ? formatDate(component.warrantyExpiresOn) : null],
@@ -197,6 +204,44 @@ export function ComponentPage() {
           ))}
         </Panel>
       )}
+
+      <Panel
+        title="Photos"
+        action={
+          editable && !addingPhoto ? (
+            <Button variant="outline" size="sm" onClick={() => setAddingPhoto(true)}>
+              Add photo
+            </Button>
+          ) : null
+        }
+      >
+        {addingPhoto ? (
+          <PhotoForm
+            onSubmit={async (photo) => {
+              await addPhotos.mutateAsync({ photos: [photo], nameplate: null });
+              setAddingPhoto(false);
+            }}
+            onCancel={() => setAddingPhoto(false)}
+          />
+        ) : null}
+        {component.photos.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            No photos yet. A photo of the nameplate (the rating label) keeps the model and serial
+            number at hand; share it with Claude to fill them in.
+          </p>
+        ) : (
+          <PhotoList
+            photos={component.photos}
+            onDelete={
+              editable
+                ? (photo) => {
+                    if (window.confirm('Remove this photo?')) deletePhoto.mutate(photo.id);
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Panel>
 
       <Panel
         title="Maintenance"

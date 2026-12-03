@@ -49,6 +49,7 @@ export function TodosPage() {
     documentsExpiring,
     jobsToClassify,
     rentShortfalls,
+    componentsWithoutNameplate,
   } = todos;
 
   return (
@@ -385,6 +386,29 @@ export function TodosPage() {
                 : undefined
             }
           />
+        </Panel>
+      ) : null}
+
+      {componentsWithoutNameplate.length > 0 ? (
+        <Panel title={`Nameplate photos to take (${componentsWithoutNameplate.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Major equipment without a photo of its nameplate (the rating label with model and serial
+            number). Share the photo with Claude to attach it and fill in the details.
+          </p>
+          <ul className="divide-y">
+            {componentsWithoutNameplate.map((component) => (
+              <li key={component.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <Link
+                  to="/homes/$homeId/components/$componentId"
+                  params={{ homeId: home.id, componentId: component.id }}
+                  className="flex-1 font-semibold hover:underline"
+                >
+                  {component.name}
+                </Link>
+                <span className="text-muted-foreground text-sm">{component.room?.name ?? ''}</span>
+              </li>
+            ))}
+          </ul>
         </Panel>
       ) : null}
 

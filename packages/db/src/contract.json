@@ -12,6 +12,10 @@
       "model": "Component",
       "namespace": "public"
     },
+    "ComponentPhoto": {
+      "model": "ComponentPhoto",
+      "namespace": "public"
+    },
     "ComponentUnit": {
       "model": "ComponentUnit",
       "namespace": "public"
@@ -262,6 +266,13 @@
                   "kind": "scalar"
                 }
               },
+              "manufacturedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "model": {
                 "nullable": true,
                 "type": {
@@ -344,6 +355,21 @@
                 },
                 "to": {
                   "model": "MaintenanceTask",
+                  "namespace": "public"
+                }
+              },
+              "photos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhoto",
                   "namespace": "public"
                 }
               },
@@ -453,6 +479,9 @@
                 "make": {
                   "column": "make"
                 },
+                "manufacturedOn": {
+                  "column": "manufacturedOn"
+                },
                 "model": {
                   "column": "model"
                 },
@@ -477,6 +506,159 @@
               },
               "namespaceId": "public",
               "table": "Component"
+            }
+          },
+          "ComponentPhoto": {
+            "fields": {
+              "caption": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "componentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "takenOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "unitId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "unit": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "unitId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentUnit",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "caption": {
+                  "column": "caption"
+                },
+                "componentId": {
+                  "column": "componentId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "takenOn": {
+                  "column": "takenOn"
+                },
+                "unitId": {
+                  "column": "unitId"
+                },
+                "url": {
+                  "column": "url"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ComponentPhoto"
             }
           },
           "ComponentUnit": {
@@ -523,6 +705,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "manufacturedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
                   "kind": "scalar"
                 }
               },
@@ -580,6 +769,21 @@
                   "model": "Home",
                   "namespace": "public"
                 }
+              },
+              "photos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "unitId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhoto",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -601,6 +805,9 @@
                 },
                 "make": {
                   "column": "make"
+                },
+                "manufacturedOn": {
+                  "column": "manufacturedOn"
                 },
                 "model": {
                   "column": "model"
@@ -695,6 +902,21 @@
                 },
                 "to": {
                   "model": "ChecklistAnswer",
+                  "namespace": "public"
+                }
+              },
+              "componentPhotos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhoto",
                   "namespace": "public"
                 }
               },
@@ -4538,6 +4760,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "manufacturedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
                 "model": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4653,6 +4880,160 @@
               },
               "uniques": []
             },
+            "ComponentPhoto": {
+              "columns": {
+                "caption": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "takenOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "unitId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ComponentPhoto_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhoto"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ComponentPhoto_componentId_idx_34539a70"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhoto"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ComponentPhoto_unitId_idx_be785412"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "unitId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhoto"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentUnit"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "ComponentPhoto_componentId_idx_34539a70",
+                  "prefix": "ComponentPhoto_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "ComponentPhoto_homeId_idx_b04ce4f0",
+                  "prefix": "ComponentPhoto_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "unitId"
+                  ],
+                  "name": "ComponentPhoto_unitId_idx_be785412",
+                  "prefix": "ComponentPhoto_unitId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "ComponentUnit": {
               "columns": {
                 "componentId": {
@@ -4694,6 +5075,11 @@
                 "make": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": true
+                },
+                "manufacturedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
                   "nullable": true
                 },
                 "model": {
@@ -7753,10 +8139,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9ad38fac3468aceedb16c3cc59e3192cb108a3412bce41abf398ef7272d3a95b"
+    "storageHash": "367f52499573d51f017438bbff033a3f0ef2f7f927ae19aa4a9f87df1c691920"
   },
   "execution": {
-    "executionHash": "30e3bd11854ee668081a2d447673f1d1ed176f3bab8ca88b86b73f0987a786cd",
+    "executionHash": "7e2b3e26c3e56e5f674656a6c02ea7a68b61c1ba8bca2908406c5e758d63498b",
     "mutations": {
       "defaults": [
         {
@@ -7805,6 +8191,20 @@
           "ref": {
             "entry": "Component",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ComponentPhoto",
+            "field": "createdAt",
             "namespace": "public"
           }
         },

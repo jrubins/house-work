@@ -40,6 +40,8 @@ export const TodosSchema = z.object({
   openRequests: z.array(TenantRequestSchema),
   /** Documents expiring within 30 days or expired, unless a newer one of the kind replaced it. */
   documentsExpiring: z.array(HomeDocumentSchema),
+  /** Major equipment (furnace, water heater, appliances…) with no nameplate photo yet. */
+  componentsWithoutNameplate: z.array(ComponentSchema),
   /** Months in the past year whose rent came in short (for leases whose rent is recorded). */
   rentShortfalls: z.array(
     RentMonthSchema.extend({ leaseId: z.number().int(), tenantNames: z.array(z.string()) }),
@@ -64,4 +66,5 @@ export const countTodos = (todos: Todos) =>
   todos.openRequests.length +
   todos.documentsExpiring.length +
   todos.jobsToClassify.length +
-  todos.rentShortfalls.length;
+  todos.rentShortfalls.length +
+  todos.componentsWithoutNameplate.length;

@@ -1,4 +1,6 @@
 import {
+  AddComponentPhotosInputSchema,
+  ComponentPhotoParamsSchema,
   ChecklistSchema,
   CatalogKeySchema,
   AddHomeInputSchema,
@@ -243,7 +245,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'List what is missing',
       description:
-        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, projects with an estimated total or approximate date to confirm, payments not matched to a job, service plans renewing within 30 days, plans with included visits still unused in a term ending within 90 days, leases ending within 60 days, open tenant requests, home documents expiring within 30 days, and jobs done while rented that aren’t yet marked repair or improvement. Fix them with set_component_model, set_project_invoice, update_project, mark_maintenance_done and update_payment.',
+        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, major equipment with no nameplate photo, projects with an estimated total or approximate date to confirm, payments not matched to a job, service plans renewing within 30 days, plans with included visits still unused in a term ending within 90 days, leases ending within 60 days, open tenant requests, home documents expiring within 30 days, and jobs done while rented that aren’t yet marked repair or improvement. Fix them with set_component_model, set_project_invoice, update_project, mark_maintenance_done and update_payment.',
       inputSchema: homeParams,
       outputSchema: TodosSchema,
       annotations: { readOnlyHint: true },
@@ -951,6 +953,34 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       outputSchema: ChecklistSchema,
     },
     async ({ homeId, answers }) => result(await services.checklist.answer(userId, homeId, answers)),
+  );
+
+  server.registerTool(
+    'add_component_photos',
+    {
+      title: 'Add photos of a component',
+      description:
+        "Attach photos to a component as links (e.g. Google Drive files the user shares), each marked nameplate (the rating label or data plate), overview (the whole unit), location (where it is) or issue (a problem worth recording), with a short caption and the date taken if known. When a photo shows the nameplate, read it and pass what it says in nameplate: make, model, serialNumber and manufacturedOn (the manufacture date; many serial numbers encode it, so decode it when the maker's format is clear and say how). Only legible values are filled in; leave the rest null. Find the component first (list_components, find_by_name, or get_checklist for the item), or add it with add_component. Photos belong to the unit installed now; when it's replaced they move with it into its history.",
+      inputSchema: HomeItemParamsSchema.extend(AddComponentPhotosInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.addPhotos(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_component_photo',
+    {
+      title: 'Remove a component photo',
+      description:
+        'Remove a photo from a component (only the link here; the file stays where it is). Confirm with the user.',
+      inputSchema: ComponentPhotoParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id, photoId }) => {
+      await services.components.removePhoto(userId, homeId, id, photoId);
+      return { content: [{ type: 'text', text: `Removed photo ${photoId}` }] };
+    },
   );
 
   return server;

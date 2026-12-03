@@ -9,6 +9,7 @@ import {
   requiredText,
 } from './common.ts';
 import { CATALOG } from './checklist.ts';
+import { ComponentPhotoSchema } from './photos.ts';
 
 /** How a project touched a component. */
 export const COMPONENT_ACTIONS = [
@@ -47,6 +48,8 @@ export const ComponentSchema = z.object({
   make: z.string().nullable(),
   model: z.string().nullable(),
   serialNumber: z.string().nullable(),
+  /** From the nameplate: when the unit was made. */
+  manufacturedOn: z.iso.date().nullable(),
   installedOn: z.iso.date().nullable(),
   expectedLifeYears: z.number().int().nullable(),
   warrantyExpiresOn: z.iso.date().nullable(),
@@ -76,14 +79,19 @@ export const ComponentUnitSchema = z.object({
   make: z.string().nullable(),
   model: z.string().nullable(),
   serialNumber: z.string().nullable(),
+  manufacturedOn: z.iso.date().nullable(),
   installedOn: z.iso.date().nullable(),
   removedOn: z.iso.date(),
+  /** Its photos, kept with it when it was replaced (nameplate first). */
+  photos: z.array(ComponentPhotoSchema),
 });
 export type ComponentUnit = z.infer<typeof ComponentUnitSchema>;
 
 export const ComponentDetailSchema = ComponentSchema.extend({
   /** Newest first. */
   history: z.array(ComponentWorkSchema),
+  /** Photos of the unit installed now, nameplate first. */
+  photos: z.array(ComponentPhotoSchema),
   /** Units it replaced, most recently removed first. */
   previousUnits: z.array(ComponentUnitSchema),
   /** Active service plans covering it, with when each renews or ends. */
@@ -112,6 +120,7 @@ export const ComponentInputSchema = z.object({
   make: optionalText(120),
   model: optionalText(120),
   serialNumber: optionalText(120),
+  manufacturedOn: optionalDate,
   installedOn: optionalDate,
   expectedLifeYears: optionalInt(1, 150),
   warrantyExpiresOn: optionalDate,

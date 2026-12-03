@@ -32,6 +32,7 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
     make: component?.make ?? '',
     model: component?.model ?? '',
     serialNumber: component?.serialNumber ?? '',
+    manufacturedOn: component?.manufacturedOn ?? '',
     installedOn: component?.installedOn ?? '',
     expectedLifeYears: component?.expectedLifeYears ?? '',
     warrantyExpiresOn: component?.warrantyExpiresOn ?? '',
@@ -115,6 +116,17 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
         </form.Field>
         <form.Field name="serialNumber">
           {(field) => <TextField field={field} id={`${prefix}-serial`} label="Serial number" />}
+        </form.Field>
+        <form.Field name="manufacturedOn">
+          {(field) => (
+            <TextField
+              field={field}
+              id={`${prefix}-manufactured`}
+              label="Manufactured"
+              type="date"
+              hint="From the nameplate."
+            />
+          )}
         </form.Field>
         <form.Field name="installedOn">
           {(field) => (

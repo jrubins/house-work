@@ -1,0 +1,66 @@
+import { z } from 'zod';
+import { optionalDate, optionalText, optionalUrl } from './common.ts';
+
+/** What a component photo shows. */
+export const PHOTO_KINDS = ['nameplate', 'overview', 'location', 'issue'] as const;
+export const PhotoKindSchema = z.enum(PHOTO_KINDS, 'Choose what the photo shows');
+export type PhotoKind = z.infer<typeof PhotoKindSchema>;
+
+export const PHOTO_KIND_LABELS: Record<PhotoKind, string> = {
+  nameplate: 'Nameplate',
+  overview: 'Overview',
+  location: 'Location',
+  issue: 'Issue',
+};
+
+/** A photo of a component, kept elsewhere (a Google Drive link) and listed here. */
+export const ComponentPhotoSchema = z.object({
+  id: z.number().int(),
+  kind: PhotoKindSchema,
+  url: z.string(),
+  caption: z.string().nullable(),
+  takenOn: z.iso.date().nullable(),
+});
+export type ComponentPhoto = z.infer<typeof ComponentPhotoSchema>;
+
+export const ComponentPhotoInputSchema = z.object({
+  kind: PhotoKindSchema.default('overview'),
+  url: optionalUrl
+    .refine((value) => value !== null, 'Paste the photo’s link')
+    .transform((value) => value ?? ''),
+  caption: optionalText(300),
+  takenOn: optionalDate,
+});
+export type ComponentPhotoInput = z.infer<typeof ComponentPhotoInputSchema>;
+export type ComponentPhotoInputForm = z.input<typeof ComponentPhotoInputSchema>;
+
+/**
+ * POST /homes/:homeId/components/:id/photos: one or more photos of the unit installed now. A
+ * link already attached is skipped. `nameplate` fills in what was read off the nameplate.
+ */
+export const AddComponentPhotosInputSchema = z.object({
+  photos: z.array(ComponentPhotoInputSchema).min(1, 'Add at least one photo').max(30),
+  nameplate: z
+    .object({
+      make: optionalText(120),
+      model: optionalText(120),
+      serialNumber: optionalText(120),
+      manufacturedOn: optionalDate,
+    })
+    .nullable()
+    .default(null),
+});
+export type AddComponentPhotosInput = z.infer<typeof AddComponentPhotosInputSchema>;
+
+/** /homes/:homeId/components/:id/photos/:photoId */
+export const ComponentPhotoParamsSchema = z.object({
+  homeId: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive(),
+  photoId: z.coerce.number().int().positive(),
+});
+
+/** Nameplate first, then overview, location and issue; in the order added within a kind. */
+export const sortPhotos = <T extends Pick<ComponentPhoto, 'kind' | 'id'>>(photos: readonly T[]) =>
+  photos.toSorted(
+    (a, b) => PHOTO_KINDS.indexOf(a.kind) - PHOTO_KINDS.indexOf(b.kind) || a.id - b.id,
+  );

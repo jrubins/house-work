@@ -25,6 +25,7 @@ model Home {
   rentPayments   RentPayment[]
   tenantRequests TenantRequest[]
   documents      HomeDocument[]
+  checklist      ChecklistAnswer[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -126,6 +127,8 @@ model Component {
   category          String
   // Where in the room it is ("basement utility closet").
   location          String?
+  // The home checklist item it is (e.g. "furnace"); null when it isn't on the checklist.
+  catalogKey        String?
   make              String?
   model             String?
   serialNumber      String?
@@ -553,4 +556,17 @@ model LeaseCharge {
   months      String?
 
   @@index([termId, position])
+}
+
+// An answer on the home checklist that isn't a component: the home doesn't have the item.
+// (Items it has are components with that catalogKey.)
+model ChecklistAnswer {
+  id        Int      @id @default(autoincrement())
+  homeId    Int
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  key       String
+  has       Boolean
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId, key])
 }

@@ -1,0 +1,259 @@
+[
+  {
+    "id": "table.ChecklistAnswer",
+    "label": "Create table \"ChecklistAnswer\"",
+    "summary": "Creates table \"ChecklistAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ChecklistAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ChecklistAnswer\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ChecklistAnswer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ChecklistAnswer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ChecklistAnswer\"",
+        "sql": "CREATE TABLE \"public\".\"ChecklistAnswer\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"has\" bool NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"key\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ChecklistAnswer\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ChecklistAnswer\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ChecklistAnswer\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Component.catalogKey",
+    "label": "Add column \"catalogKey\" to \"Component\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "catalogKey",
+        "table": "Component"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"catalogKey\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "catalogKey"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"catalogKey\" on \"Component\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"catalogKey\"",
+        "sql": "ALTER TABLE \"public\".\"Component\" ADD COLUMN \"catalogKey\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"catalogKey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "catalogKey"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"catalogKey\" on \"Component\""
+        }
+      },
+      {
+        "description": "verify column \"catalogKey\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "catalogKey",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ChecklistAnswer.ChecklistAnswer_homeId_idx_b04ce4f0",
+    "label": "Create index \"ChecklistAnswer_homeId_idx_b04ce4f0\" on \"ChecklistAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ChecklistAnswer_homeId_idx_b04ce4f0",
+        "table": "ChecklistAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ChecklistAnswer_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ChecklistAnswer_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ChecklistAnswer_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ChecklistAnswer_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ChecklistAnswer_homeId_idx_b04ce4f0\" ON \"public\".\"ChecklistAnswer\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ChecklistAnswer_homeId_idx_b04ce4f0\" exists on \"ChecklistAnswer\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ChecklistAnswer_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ChecklistAnswer\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ChecklistAnswer.ChecklistAnswer_homeId_key_idx_871031ec",
+    "label": "Create index \"ChecklistAnswer_homeId_key_idx_871031ec\" on \"ChecklistAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ChecklistAnswer_homeId_key_idx_871031ec",
+        "table": "ChecklistAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ChecklistAnswer_homeId_key_idx_871031ec\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ChecklistAnswer_homeId_key_idx_871031ec\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ChecklistAnswer_homeId_key_idx_871031ec\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ChecklistAnswer_homeId_key_idx_871031ec\"",
+        "sql": "CREATE INDEX \"ChecklistAnswer_homeId_key_idx_871031ec\" ON \"public\".\"ChecklistAnswer\" (\"homeId\", \"key\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ChecklistAnswer_homeId_key_idx_871031ec\" exists on \"ChecklistAnswer\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ChecklistAnswer_homeId_key_idx_871031ec\"",
+          "i",
+          "I",
+          "\"public\".\"ChecklistAnswer\"",
+          "btree",
+          "[\"homeId\",\"key\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ChecklistAnswer.ChecklistAnswer_homeId_fkey",
+    "label": "Add foreign key \"ChecklistAnswer_homeId_fkey\" on \"ChecklistAnswer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ChecklistAnswer_homeId_fkey",
+        "table": "ChecklistAnswer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ChecklistAnswer_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ChecklistAnswer_homeId_fkey",
+          "public",
+          "\"public\".\"ChecklistAnswer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ChecklistAnswer_homeId_fkey\" on \"ChecklistAnswer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ChecklistAnswer_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ChecklistAnswer\"\nADD CONSTRAINT \"ChecklistAnswer_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ChecklistAnswer_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ChecklistAnswer_homeId_fkey",
+          "public",
+          "\"public\".\"ChecklistAnswer\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

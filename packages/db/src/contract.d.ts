@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'84362737597a13683a01c647c827c7ffc8dd400263c024494a7ec628da7a3c39'>;
+  StorageHashBase<'9ad38fac3468aceedb16c3cc59e3192cb108a3412bce41abf398ef7272d3a95b'>;
 export type ExecutionHash =
-  ExecutionHashBase<'2162c756b2333ea6779617991599e7acfc29652f8215881c196f9fd33b8046b6'>;
+  ExecutionHashBase<'30e3bd11854ee668081a2d447673f1d1ed176f3bab8ca88b86b73f0987a786cd'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -309,7 +309,17 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_ChecklistAnswer = {
+    createdAt: FieldOutputTypes['public']['ChecklistAnswer']['createdAt'];
+    has: FieldOutputTypes['public']['ChecklistAnswer']['has'];
+    homeId: FieldOutputTypes['public']['ChecklistAnswer']['homeId'];
+    id: FieldOutputTypes['public']['ChecklistAnswer']['id'];
+    key: FieldOutputTypes['public']['ChecklistAnswer']['key'];
+    home: public_Home;
+    readonly [RelationKeys]?: 'home';
+  };
   export type public_Component = {
+    catalogKey: FieldOutputTypes['public']['Component']['catalogKey'];
     category: FieldOutputTypes['public']['Component']['category'];
     createdAt: FieldOutputTypes['public']['Component']['createdAt'];
     expectedLifeYears: FieldOutputTypes['public']['Component']['expectedLifeYears'];
@@ -357,6 +367,7 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Home']['updatedAt'];
     yearBuilt: FieldOutputTypes['public']['Home']['yearBuilt'];
     attachments: public_ProjectAttachment[];
+    checklist: public_ChecklistAnswer[];
     componentUnits: public_ComponentUnit[];
     components: public_Component[];
     documents: public_HomeDocument[];
@@ -374,6 +385,7 @@ export namespace Models {
     vendors: public_Vendor[];
     readonly [RelationKeys]?:
       | 'attachments'
+      | 'checklist'
       | 'componentUnits'
       | 'components'
       | 'documents'
@@ -747,6 +759,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    ChecklistAnswer: Models.public_ChecklistAnswer;
     Component: Models.public_Component;
     ComponentUnit: Models.public_ComponentUnit;
     Home: Models.public_Home;
@@ -793,8 +806,84 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly ChecklistAnswer: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly has: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ChecklistAnswer_homeId_idx_b04ce4f0';
+                  readonly prefix: 'ChecklistAnswer_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ChecklistAnswer_homeId_key_idx_871031ec';
+                  readonly prefix: 'ChecklistAnswer_homeId_key_idx';
+                  readonly columns: readonly ['homeId', 'key'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ChecklistAnswer';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Component: {
               columns: {
+                readonly catalogKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly category: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -3568,6 +3657,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly ChecklistAnswer: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ChecklistAnswer';
+    };
     readonly Component: { readonly namespace: 'public' & NamespaceId; readonly model: 'Component' };
     readonly ComponentUnit: {
       readonly namespace: 'public' & NamespaceId;
@@ -3646,8 +3739,62 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly ChecklistAnswer: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly has: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ChecklistAnswer';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly has: { readonly column: 'has' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly key: { readonly column: 'key' };
+              };
+            };
+          };
           readonly Component: {
             readonly fields: {
+              readonly catalogKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly category: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3796,6 +3943,7 @@ type ContractBase = Omit<
               readonly table: 'Component';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly catalogKey: { readonly column: 'catalogKey' };
                 readonly category: { readonly column: 'category' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly expectedLifeYears: { readonly column: 'expectedLifeYears' };
@@ -3936,6 +4084,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ProjectAttachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
+              readonly checklist: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ChecklistAnswer';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -6261,6 +6420,18 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ChecklistAnswer';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: {
             readonly id: 'timestampNow';

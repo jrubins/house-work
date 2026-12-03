@@ -1,4 +1,6 @@
 import {
+  ChecklistSchema,
+  CatalogKeySchema,
   AddHomeInputSchema,
   UpdateHomeSchema,
   TaxTreatmentInputSchema,
@@ -58,6 +60,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { AttachmentsService } from '../attachments/attachments.service.ts';
+import type { ChecklistService } from '../checklist/checklist.service.ts';
 import type { ComponentsService } from '../components/components.service.ts';
 import type { DocumentsService } from '../documents/documents.service.ts';
 import type { LeasesService } from '../rentals/leases.service.ts';
@@ -91,6 +94,7 @@ export interface McpServices {
   requests: RequestsService;
   rentalSummary: RentalSummaryService;
   documents: DocumentsService;
+  checklist: ChecklistService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -911,6 +915,42 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       await services.documents.remove(userId, homeId, id);
       return { content: [{ type: 'text', text: `Removed document ${id}` }] };
     },
+  );
+
+  server.registerTool(
+    'get_checklist',
+    {
+      title: 'Home checklist',
+      description:
+        "The home checklist: about 50 things most houses have (furnace, water heater, sump pump, roof, appliances…), each with its key, category and typical life, and whether this home has it (with its components and rooms), doesn't, or hasn't said yet. Components added before are recognised by name. Use it to fill in a complete picture of the house: walk the user through the unanswered items a category at a time and record the answers with answer_checklist.",
+      inputSchema: homeParams,
+      outputSchema: ChecklistSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result(await services.checklist.get(userId, homeId)),
+  );
+
+  server.registerTool(
+    'answer_checklist',
+    {
+      title: 'Answer the home checklist',
+      description:
+        "Record answers on the home checklist, many at once. For an item the home has, give the rooms it's in by name (rooms are matched, or created): one component is added per room, named after the item, with its typical life, unless one is already in that room. For several in one room (e.g. two water heaters), add the second with add_component and its catalogKey. For an item the home doesn't have, set has false. Then fill in makes and models with update_component as the user finds them.",
+      inputSchema: homeParams.extend({
+        answers: z
+          .array(
+            z.object({
+              key: CatalogKeySchema,
+              has: z.boolean(),
+              rooms: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+            }),
+          )
+          .min(1)
+          .max(80),
+      }),
+      outputSchema: ChecklistSchema,
+    },
+    async ({ homeId, answers }) => result(await services.checklist.answer(userId, homeId, answers)),
   );
 
   return server;

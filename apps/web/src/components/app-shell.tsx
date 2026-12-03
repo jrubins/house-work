@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import {
   Boxes,
   ChevronDown,
+  ClipboardCheck,
   DoorOpen,
   FolderOpen,
   History,
@@ -59,6 +60,7 @@ export function AppShell({
     { to: '/homes/$homeId/timeline', label: 'Timeline', icon: History },
     { to: '/homes/$homeId/rooms', label: 'Rooms', icon: DoorOpen },
     { to: '/homes/$homeId/components', label: 'Components', icon: Boxes },
+    { to: '/homes/$homeId/checklist', label: 'Checklist', icon: ClipboardCheck },
     { to: '/homes/$homeId/vendors', label: 'Vendors', icon: Wrench },
     { to: '/homes/$homeId/plans', label: 'Plans', icon: ShieldCheck },
     { to: '/homes/$homeId/rental', label: 'Rental', icon: KeyRound },

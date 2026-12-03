@@ -38,6 +38,8 @@ import { attachmentsRouter } from './features/attachments/attachments.routes.ts'
 import { createAttachmentsService } from './features/attachments/attachments.service.ts';
 import { documentsRouter } from './features/documents/documents.routes.ts';
 import { createDocumentsService } from './features/documents/documents.service.ts';
+import { checklistRouter } from './features/checklist/checklist.routes.ts';
+import { createChecklistService } from './features/checklist/checklist.service.ts';
 import { paymentsRouter } from './features/payments/payments.routes.ts';
 import { createLeasesService } from './features/rentals/leases.service.ts';
 import {
@@ -129,6 +131,7 @@ export function createApp({
     leases,
     requests,
     documents,
+    checklist: createChecklistService(db, requireAccess),
     rentalSummary: createRentalSummaryService(db, requireAccess, leases),
     todos: createTodosService(components, projects, maintenance, payments, plans, {
       leases,
@@ -233,6 +236,7 @@ export function createApp({
   app.use('/homes/:homeId/requests', requestsRouter(services.requests));
   app.use('/homes/:homeId/rental-summary', rentalSummaryRouter(services.rentalSummary));
   app.use('/homes/:homeId/documents', documentsRouter(services.documents));
+  app.use('/homes/:homeId/checklist', checklistRouter(services.checklist));
   app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);

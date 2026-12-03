@@ -24,6 +24,7 @@ type ComponentRow = {
   category: string;
   room: { id: number; name: string } | null;
   location: string | null;
+  catalogKey: string | null;
   make: string | null;
   model: string | null;
   serialNumber: string | null;
@@ -43,6 +44,7 @@ const toComponent = (row: ComponentRow): Component => ({
   category: CategorySchema.parse(row.category),
   room: row.room,
   location: row.location,
+  catalogKey: row.catalogKey,
   make: row.make,
   model: row.model,
   serialNumber: row.serialNumber,
@@ -73,6 +75,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
     category: input.category,
     roomId: input.roomId,
     location: input.location,
+    catalogKey: input.catalogKey,
     make: input.make,
     model: input.model,
     serialNumber: input.serialNumber,
@@ -171,7 +174,11 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
     ): Promise<ComponentDetail> {
       await requireAccess(userId, homeId, 'edit');
       await checkRoom(homeId, input.roomId);
-      const row = await db.orm.public.Component.where({ homeId, id }).update(fields(input));
+      const row = await db.orm.public.Component.where({ homeId, id }).update({
+        ...fields(input),
+        // A component stays on the checklist unless it's given another item.
+        catalogKey: input.catalogKey ?? undefined,
+      });
       if (!row) throw notFound(`Component ${id} not found`);
       return service.get(userId, homeId, id);
     },

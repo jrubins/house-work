@@ -1,19 +1,29 @@
-import { COMPONENT_ACTION_LABELS } from '@app/shared';
+import { COMPONENT_ACTION_LABELS, isPanel, type Circuit, type CircuitInput } from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { cn } from 'cn';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { FormError } from '@/components/form-field';
 import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { CircuitForm } from '@/features/circuits/circuit-form';
+import { PanelGrid } from '@/features/circuits/panel-grid';
+import {
+  panelDirectoryQueryOptions,
+  useAddCircuits,
+  useDeleteCircuit,
+  useUpdateCircuit,
+} from '@/features/circuits/queries';
+import { circuitRating } from '@/features/circuits/rating';
 import { ComponentForm } from '@/features/home-components/component-form';
 import { formatAge, lifespan } from '@/features/home-components/lifespan';
 import { LifespanBar } from '@/features/home-components/lifespan-bar';
 import { PreviousUnits } from '@/features/home-components/previous-units';
 import {
   componentQueryOptions,
+  componentsQueryOptions,
   useDeleteComponent,
   useReplaceComponentUnit,
   useUpdateComponent,
@@ -33,9 +43,136 @@ import { PhotoForm } from '@/features/photos/photo-form';
 import { PhotoList } from '@/features/photos/photo-list';
 import { useAddComponentPhotos, useDeleteComponentPhoto } from '@/features/photos/queries';
 import { roomsQueryOptions } from '@/features/rooms/queries';
-import { formatDate, formatMoney, todayIso } from '@/lib/format';
+import { formatDate, formatMoney, plural, todayIso } from '@/lib/format';
 
 const route = getRouteApi('/homes/$homeId/components/$componentId');
+
+/** What a saved breaker would be sent back as. */
+const circuitInput = (circuit: Circuit): CircuitInput => ({
+  slot: circuit.slot,
+  poles: circuit.poles === 2 ? 2 : 1,
+  tandem: circuit.tandem,
+  amps: circuit.amps,
+  breakerType: circuit.breakerType,
+  label: circuit.label,
+  notes: circuit.notes,
+  testedOn: circuit.testedOn,
+  roomIds: circuit.rooms.map((r) => r.id),
+  componentIds: circuit.components.map((c) => c.id),
+});
+
+/** A panel's circuit directory: its breakers laid out as in the panel, to add, edit and test. */
+function CircuitDirectory({
+  homeId,
+  panelId,
+  editable,
+}: {
+  homeId: number;
+  panelId: number;
+  editable: boolean;
+}) {
+  const { data: directory } = useSuspenseQuery(panelDirectoryQueryOptions(homeId, panelId));
+  const { data: rooms } = useSuspenseQuery(roomsQueryOptions(homeId));
+  const { data: components } = useSuspenseQuery(componentsQueryOptions(homeId));
+  const addCircuits = useAddCircuits(homeId, panelId);
+  const updateCircuit = useUpdateCircuit(homeId);
+  const deleteCircuit = useDeleteCircuit(homeId);
+  const [form, setForm] = useState<'new' | Circuit | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const others = components.filter((c) => c.id !== panelId);
+  const { fedBy } = directory;
+
+  return (
+    <Panel
+      title="Circuit directory"
+      action={
+        editable && form === null ? (
+          <Button variant="outline" size="sm" onClick={() => setForm('new')}>
+            Add breaker
+          </Button>
+        ) : null
+      }
+    >
+      {fedBy ? (
+        <p className="text-sm">
+          <Zap aria-hidden className="text-primary mr-1.5 inline size-4 align-text-bottom" />
+          Fed by breaker {fedBy.position} in{' '}
+          <Link
+            to="/homes/$homeId/components/$componentId"
+            params={{ homeId, componentId: fedBy.panel.id }}
+            className="text-link underline underline-offset-2"
+          >
+            {fedBy.panel.name}
+          </Link>
+          {circuitRating(fedBy) ? ` (${circuitRating(fedBy)})` : ''}
+        </p>
+      ) : null}
+      {form !== null ? (
+        <>
+          <CircuitForm
+            key={form === 'new' ? 'new' : form.id}
+            circuit={form === 'new' ? undefined : form}
+            rooms={rooms}
+            components={others}
+            onSubmit={async (input) => {
+              if (form === 'new') await addCircuits.mutateAsync({ circuits: [input] });
+              else await updateCircuit.mutateAsync({ id: form.id, input });
+              setForm(null);
+            }}
+            onCancel={() => setForm(null)}
+          />
+          {form !== 'new' ? (
+            <Button
+              variant="link"
+              size="sm"
+              className="text-destructive h-auto self-start p-0"
+              onClick={() => {
+                if (!window.confirm(`Remove breaker ${form.position} (${form.label})?`)) return;
+                deleteCircuit
+                  .mutateAsync(form.id)
+                  .then(() => setForm(null))
+                  .catch(setError);
+              }}
+            >
+              Remove breaker
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+      <FormError error={error} />
+      {directory.circuits.length === 0 ? (
+        <p className="text-muted-foreground text-sm">
+          No breakers listed yet. Add them from the label on the panel door, or share a photo of it
+          with Claude.
+        </p>
+      ) : (
+        <>
+          <p className="text-muted-foreground text-sm">
+            {directory.untested === 0
+              ? 'Every breaker has been tested.'
+              : `${plural(directory.untested, 'breaker')} not tested yet: switch one off to confirm what it powers.`}
+          </p>
+          <PanelGrid
+            homeId={homeId}
+            circuits={directory.circuits}
+            onEdit={editable ? setForm : undefined}
+            onMarkTested={
+              editable
+                ? (circuit) =>
+                    void updateCircuit
+                      .mutateAsync({
+                        id: circuit.id,
+                        input: { ...circuitInput(circuit), testedOn: todayIso() },
+                      })
+                      .catch(setError)
+                : undefined
+            }
+          />
+        </>
+      )}
+    </Panel>
+  );
+}
 
 export function ComponentPage() {
   const home = useCurrentHome();
@@ -202,8 +339,27 @@ export function ComponentPage() {
                 : ''}
             </p>
           ))}
+          {component.poweredBy.map((circuit) => (
+            <p key={circuit.id} className="text-sm">
+              <Zap aria-hidden className="text-primary mr-1.5 inline size-4 align-text-bottom" />
+              Breaker {circuit.position} in{' '}
+              <Link
+                to="/homes/$homeId/components/$componentId"
+                params={{ homeId: home.id, componentId: circuit.panel.id }}
+                className="text-link underline underline-offset-2"
+              >
+                {circuit.panel.name}
+              </Link>
+              : {circuit.label}
+              {circuitRating(circuit) ? ` (${circuitRating(circuit)})` : ''}
+            </p>
+          ))}
         </Panel>
       )}
+
+      {isPanel(component) ? (
+        <CircuitDirectory homeId={home.id} panelId={component.id} editable={editable} />
+      ) : null}
 
       <Panel
         title="Photos"

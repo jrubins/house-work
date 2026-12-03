@@ -8,6 +8,18 @@
       "model": "ChecklistAnswer",
       "namespace": "public"
     },
+    "Circuit": {
+      "model": "Circuit",
+      "namespace": "public"
+    },
+    "CircuitComponent": {
+      "model": "CircuitComponent",
+      "namespace": "public"
+    },
+    "CircuitRoom": {
+      "model": "CircuitRoom",
+      "namespace": "public"
+    },
     "Component": {
       "model": "Component",
       "namespace": "public"
@@ -198,6 +210,351 @@
               "table": "ChecklistAnswer"
             }
           },
+          "Circuit": {
+            "fields": {
+              "amps": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "breakerType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "label": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "panelId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "poles": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "slot": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tandem": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "testedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "components": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "circuitId"
+                  ]
+                },
+                "to": {
+                  "model": "CircuitComponent",
+                  "namespace": "public"
+                }
+              },
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "panel": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "panelId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "rooms": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "circuitId"
+                  ]
+                },
+                "to": {
+                  "model": "CircuitRoom",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amps": {
+                  "column": "amps"
+                },
+                "breakerType": {
+                  "column": "breakerType"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "label": {
+                  "column": "label"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "panelId": {
+                  "column": "panelId"
+                },
+                "poles": {
+                  "column": "poles"
+                },
+                "slot": {
+                  "column": "slot"
+                },
+                "tandem": {
+                  "column": "tandem"
+                },
+                "testedOn": {
+                  "column": "testedOn"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Circuit"
+            }
+          },
+          "CircuitComponent": {
+            "fields": {
+              "circuitId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "componentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "circuit": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "circuitId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Circuit",
+                  "namespace": "public"
+                }
+              },
+              "component": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "circuitId": {
+                  "column": "circuitId"
+                },
+                "componentId": {
+                  "column": "componentId"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CircuitComponent"
+            }
+          },
+          "CircuitRoom": {
+            "fields": {
+              "circuitId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "roomId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "circuit": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "circuitId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Circuit",
+                  "namespace": "public"
+                }
+              },
+              "room": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "roomId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Room",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "circuitId": {
+                  "column": "circuitId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "roomId": {
+                  "column": "roomId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CircuitRoom"
+            }
+          },
           "Component": {
             "fields": {
               "catalogKey": {
@@ -327,6 +684,21 @@
               }
             },
             "relations": {
+              "circuits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "panelId"
+                  ]
+                },
+                "to": {
+                  "model": "Circuit",
+                  "namespace": "public"
+                }
+              },
               "home": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -370,6 +742,21 @@
                 },
                 "to": {
                   "model": "ComponentPhoto",
+                  "namespace": "public"
+                }
+              },
+              "poweredBy": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "CircuitComponent",
                   "namespace": "public"
                 }
               },
@@ -902,6 +1289,21 @@
                 },
                 "to": {
                   "model": "ChecklistAnswer",
+                  "namespace": "public"
+                }
+              },
+              "circuits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "Circuit",
                   "namespace": "public"
                 }
               },
@@ -3555,6 +3957,21 @@
               }
             },
             "relations": {
+              "circuits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "roomId"
+                  ]
+                },
+                "to": {
+                  "model": "CircuitRoom",
+                  "namespace": "public"
+                }
+              },
               "components": {
                 "cardinality": "1:N",
                 "on": {
@@ -4692,6 +5109,325 @@
                   ],
                   "name": "ChecklistAnswer_homeId_key_idx_871031ec",
                   "prefix": "ChecklistAnswer_homeId_key_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Circuit": {
+              "columns": {
+                "amps": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "breakerType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "label": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "panelId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "poles": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "slot": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "tandem": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "testedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Circuit_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Circuit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Circuit_panelId_idx_84183224"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "panelId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Circuit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "Circuit_homeId_idx_b04ce4f0",
+                  "prefix": "Circuit_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "panelId"
+                  ],
+                  "name": "Circuit_panelId_idx_84183224",
+                  "prefix": "Circuit_panelId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "CircuitComponent": {
+              "columns": {
+                "circuitId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "CircuitComponent_circuitId_idx_d63ab61f"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "circuitId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CircuitComponent"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Circuit"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "CircuitComponent_componentId_idx_34539a70"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CircuitComponent"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "circuitId"
+                  ],
+                  "name": "CircuitComponent_circuitId_idx_d63ab61f",
+                  "prefix": "CircuitComponent_circuitId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "CircuitComponent_componentId_idx_34539a70",
+                  "prefix": "CircuitComponent_componentId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "CircuitRoom": {
+              "columns": {
+                "circuitId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "roomId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "CircuitRoom_circuitId_idx_d63ab61f"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "circuitId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CircuitRoom"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Circuit"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "CircuitRoom_roomId_idx_fe51d647"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "roomId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CircuitRoom"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Room"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "circuitId"
+                  ],
+                  "name": "CircuitRoom_circuitId_idx_d63ab61f",
+                  "prefix": "CircuitRoom_circuitId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "roomId"
+                  ],
+                  "name": "CircuitRoom_roomId_idx_fe51d647",
+                  "prefix": "CircuitRoom_roomId_idx",
                   "unique": false
                 }
               ],
@@ -8139,10 +8875,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "367f52499573d51f017438bbff033a3f0ef2f7f927ae19aa4a9f87df1c691920"
+    "storageHash": "d7c98ac993185975e8db7f76383bcc03d1e88536dcc56d2aac8f9188215fe180"
   },
   "execution": {
-    "executionHash": "7e2b3e26c3e56e5f674656a6c02ea7a68b61c1ba8bca2908406c5e758d63498b",
+    "executionHash": "ab0f1ea2ab54d860436a43003c3c120e05db964f44b08018656606d073d135ad",
     "mutations": {
       "defaults": [
         {
@@ -8155,6 +8891,20 @@
           },
           "ref": {
             "entry": "ChecklistAnswer",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Circuit",
             "field": "createdAt",
             "namespace": "public"
           }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PanelStatusSchema } from './circuits.ts';
 import { ComponentSchema } from './components.ts';
 import { MaintenanceTaskSchema } from './maintenance.ts';
 import { PaymentSchema } from './payments.ts';
@@ -48,6 +49,10 @@ export const TodosSchema = z.object({
   ),
   /** Jobs done while the home was rented, not yet marked repair or improvement. */
   jobsToClassify: z.array(ProjectSummarySchema),
+  /** Electrical panels with no breakers listed yet. */
+  panelsWithoutDirectory: z.array(PanelStatusSchema),
+  /** Panels with breakers copied from a label that no one has tested yet. */
+  panelsWithUntestedCircuits: z.array(PanelStatusSchema),
 });
 export type Todos = z.infer<typeof TodosSchema>;
 
@@ -67,4 +72,6 @@ export const countTodos = (todos: Todos) =>
   todos.documentsExpiring.length +
   todos.jobsToClassify.length +
   todos.rentShortfalls.length +
-  todos.componentsWithoutNameplate.length;
+  todos.componentsWithoutNameplate.length +
+  todos.panelsWithoutDirectory.length +
+  todos.panelsWithUntestedCircuits.length;

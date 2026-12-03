@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'367f52499573d51f017438bbff033a3f0ef2f7f927ae19aa4a9f87df1c691920'>;
+  StorageHashBase<'d7c98ac993185975e8db7f76383bcc03d1e88536dcc56d2aac8f9188215fe180'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7e2b3e26c3e56e5f674656a6c02ea7a68b61c1ba8bca2908406c5e758d63498b'>;
+  ExecutionHashBase<'ab0f1ea2ab54d860436a43003c3c120e05db964f44b08018656606d073d135ad'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -318,6 +318,41 @@ export namespace Models {
     home: public_Home;
     readonly [RelationKeys]?: 'home';
   };
+  export type public_Circuit = {
+    amps: FieldOutputTypes['public']['Circuit']['amps'];
+    breakerType: FieldOutputTypes['public']['Circuit']['breakerType'];
+    createdAt: FieldOutputTypes['public']['Circuit']['createdAt'];
+    homeId: FieldOutputTypes['public']['Circuit']['homeId'];
+    id: FieldOutputTypes['public']['Circuit']['id'];
+    label: FieldOutputTypes['public']['Circuit']['label'];
+    notes: FieldOutputTypes['public']['Circuit']['notes'];
+    panelId: FieldOutputTypes['public']['Circuit']['panelId'];
+    poles: FieldOutputTypes['public']['Circuit']['poles'];
+    slot: FieldOutputTypes['public']['Circuit']['slot'];
+    tandem: FieldOutputTypes['public']['Circuit']['tandem'];
+    testedOn: FieldOutputTypes['public']['Circuit']['testedOn'];
+    components: public_CircuitComponent[];
+    home: public_Home;
+    panel: public_Component;
+    rooms: public_CircuitRoom[];
+    readonly [RelationKeys]?: 'components' | 'home' | 'panel' | 'rooms';
+  };
+  export type public_CircuitComponent = {
+    circuitId: FieldOutputTypes['public']['CircuitComponent']['circuitId'];
+    componentId: FieldOutputTypes['public']['CircuitComponent']['componentId'];
+    id: FieldOutputTypes['public']['CircuitComponent']['id'];
+    circuit: public_Circuit;
+    component: public_Component;
+    readonly [RelationKeys]?: 'circuit' | 'component';
+  };
+  export type public_CircuitRoom = {
+    circuitId: FieldOutputTypes['public']['CircuitRoom']['circuitId'];
+    id: FieldOutputTypes['public']['CircuitRoom']['id'];
+    roomId: FieldOutputTypes['public']['CircuitRoom']['roomId'];
+    circuit: public_Circuit;
+    room: public_Room;
+    readonly [RelationKeys]?: 'circuit' | 'room';
+  };
   export type public_Component = {
     catalogKey: FieldOutputTypes['public']['Component']['catalogKey'];
     category: FieldOutputTypes['public']['Component']['category'];
@@ -336,18 +371,22 @@ export namespace Models {
     serialNumber: FieldOutputTypes['public']['Component']['serialNumber'];
     updatedAt: FieldOutputTypes['public']['Component']['updatedAt'];
     warrantyExpiresOn: FieldOutputTypes['public']['Component']['warrantyExpiresOn'];
+    circuits: public_Circuit[];
     home: public_Home;
     maintenance: public_MaintenanceTask[];
     photos: public_ComponentPhoto[];
+    poweredBy: public_CircuitComponent[];
     previousUnits: public_ComponentUnit[];
     room: public_Room | null;
     servicePlans: public_ServicePlanComponent[];
     warranties: public_Warranty[];
     work: public_ProjectComponent[];
     readonly [RelationKeys]?:
+      | 'circuits'
       | 'home'
       | 'maintenance'
       | 'photos'
+      | 'poweredBy'
       | 'previousUnits'
       | 'room'
       | 'servicePlans'
@@ -394,6 +433,7 @@ export namespace Models {
     yearBuilt: FieldOutputTypes['public']['Home']['yearBuilt'];
     attachments: public_ProjectAttachment[];
     checklist: public_ChecklistAnswer[];
+    circuits: public_Circuit[];
     componentPhotos: public_ComponentPhoto[];
     componentUnits: public_ComponentUnit[];
     components: public_Component[];
@@ -413,6 +453,7 @@ export namespace Models {
     readonly [RelationKeys]?:
       | 'attachments'
       | 'checklist'
+      | 'circuits'
       | 'componentPhotos'
       | 'componentUnits'
       | 'components'
@@ -679,10 +720,11 @@ export namespace Models {
     homeId: FieldOutputTypes['public']['Room']['homeId'];
     id: FieldOutputTypes['public']['Room']['id'];
     name: FieldOutputTypes['public']['Room']['name'];
+    circuits: public_CircuitRoom[];
     components: public_Component[];
     home: public_Home;
     projects: public_Project[];
-    readonly [RelationKeys]?: 'components' | 'home' | 'projects';
+    readonly [RelationKeys]?: 'circuits' | 'components' | 'home' | 'projects';
   };
   export type public_ServicePlan = {
     autoRenew: FieldOutputTypes['public']['ServicePlan']['autoRenew'];
@@ -788,6 +830,9 @@ export namespace Models {
 export declare const models: {
   public: {
     ChecklistAnswer: Models.public_ChecklistAnswer;
+    Circuit: Models.public_Circuit;
+    CircuitComponent: Models.public_CircuitComponent;
+    CircuitRoom: Models.public_CircuitRoom;
     Component: Models.public_Component;
     ComponentPhoto: Models.public_ComponentPhoto;
     ComponentUnit: Models.public_ComponentUnit;
@@ -900,6 +945,266 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Circuit: {
+              columns: {
+                readonly amps: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly breakerType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notes: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly panelId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly poles: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly slot: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly tandem: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly testedOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Circuit_homeId_idx_b04ce4f0';
+                  readonly prefix: 'Circuit_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Circuit_panelId_idx_84183224';
+                  readonly prefix: 'Circuit_panelId_idx';
+                  readonly columns: readonly ['panelId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Circuit';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Circuit';
+                    readonly columns: readonly ['panelId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly CircuitComponent: {
+              columns: {
+                readonly circuitId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly componentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'CircuitComponent_circuitId_idx_d63ab61f';
+                  readonly prefix: 'CircuitComponent_circuitId_idx';
+                  readonly columns: readonly ['circuitId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'CircuitComponent_componentId_idx_34539a70';
+                  readonly prefix: 'CircuitComponent_componentId_idx';
+                  readonly columns: readonly ['componentId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CircuitComponent';
+                    readonly columns: readonly ['circuitId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Circuit';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CircuitComponent';
+                    readonly columns: readonly ['componentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly CircuitRoom: {
+              columns: {
+                readonly circuitId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly roomId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'CircuitRoom_circuitId_idx_d63ab61f';
+                  readonly prefix: 'CircuitRoom_circuitId_idx';
+                  readonly columns: readonly ['circuitId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'CircuitRoom_roomId_idx_fe51d647';
+                  readonly prefix: 'CircuitRoom_roomId_idx';
+                  readonly columns: readonly ['roomId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CircuitRoom';
+                    readonly columns: readonly ['circuitId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Circuit';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CircuitRoom';
+                    readonly columns: readonly ['roomId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Room';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3826,6 +4131,15 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ChecklistAnswer';
     };
+    readonly Circuit: { readonly namespace: 'public' & NamespaceId; readonly model: 'Circuit' };
+    readonly CircuitComponent: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'CircuitComponent';
+    };
+    readonly CircuitRoom: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'CircuitRoom';
+    };
     readonly Component: { readonly namespace: 'public' & NamespaceId; readonly model: 'Component' };
     readonly ComponentPhoto: {
       readonly namespace: 'public' & NamespaceId;
@@ -3958,6 +4272,224 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly Circuit: {
+            readonly fields: {
+              readonly amps: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly breakerType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly panelId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly poles: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly slot: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly tandem: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly testedOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+            };
+            readonly relations: {
+              readonly components: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CircuitComponent';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['circuitId'];
+                };
+              };
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly panel: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['panelId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly rooms: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CircuitRoom';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['circuitId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Circuit';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amps: { readonly column: 'amps' };
+                readonly breakerType: { readonly column: 'breakerType' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly label: { readonly column: 'label' };
+                readonly notes: { readonly column: 'notes' };
+                readonly panelId: { readonly column: 'panelId' };
+                readonly poles: { readonly column: 'poles' };
+                readonly slot: { readonly column: 'slot' };
+                readonly tandem: { readonly column: 'tandem' };
+                readonly testedOn: { readonly column: 'testedOn' };
+              };
+            };
+          };
+          readonly CircuitComponent: {
+            readonly fields: {
+              readonly circuitId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly componentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly circuit: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Circuit';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['circuitId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly component: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['componentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'CircuitComponent';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly circuitId: { readonly column: 'circuitId' };
+                readonly componentId: { readonly column: 'componentId' };
+                readonly id: { readonly column: 'id' };
+              };
+            };
+          };
+          readonly CircuitRoom: {
+            readonly fields: {
+              readonly circuitId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly roomId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly circuit: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Circuit';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['circuitId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly room: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Room' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['roomId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'CircuitRoom';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly circuitId: { readonly column: 'circuitId' };
+                readonly id: { readonly column: 'id' };
+                readonly roomId: { readonly column: 'roomId' };
+              };
+            };
+          };
           readonly Component: {
             readonly fields: {
               readonly catalogKey: {
@@ -4038,6 +4570,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly circuits: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Circuit';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['panelId'];
+                };
+              };
               readonly home: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
                 readonly cardinality: 'N:1';
@@ -4062,6 +4605,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ComponentPhoto';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['componentId'];
+                };
+              };
+              readonly poweredBy: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CircuitComponent';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -4390,6 +4944,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ChecklistAnswer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
+              readonly circuits: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Circuit';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -6044,6 +6609,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly circuits: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CircuitRoom';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['roomId'];
+                };
+              };
               readonly components: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6734,6 +7310,18 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'ChecklistAnswer';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Circuit';
             readonly field: 'createdAt';
             readonly namespace: 'public';
           };

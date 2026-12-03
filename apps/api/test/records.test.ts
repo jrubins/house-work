@@ -62,6 +62,7 @@ describe('rooms', () => {
         { category: 'plumbing', costCents: 114_000 },
       ],
       componentNames: ['Dishwasher'],
+      circuits: [],
     });
   });
 

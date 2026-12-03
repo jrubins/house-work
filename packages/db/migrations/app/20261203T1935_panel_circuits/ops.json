@@ -1,0 +1,749 @@
+[
+  {
+    "id": "table.Circuit",
+    "label": "Create table \"Circuit\"",
+    "summary": "Creates table \"Circuit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Circuit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Circuit\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Circuit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Circuit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Circuit\"",
+        "sql": "CREATE TABLE \"public\".\"Circuit\" (\n  \"amps\" int4,\n  \"breakerType\" text NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"label\" text NOT NULL,\n  \"notes\" text,\n  \"panelId\" int4 NOT NULL,\n  \"poles\" int4 NOT NULL,\n  \"slot\" int4 NOT NULL,\n  \"tandem\" text,\n  \"testedOn\" date,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Circuit\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Circuit\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Circuit\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CircuitComponent",
+    "label": "Create table \"CircuitComponent\"",
+    "summary": "Creates table \"CircuitComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CircuitComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CircuitComponent\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitComponent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CircuitComponent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CircuitComponent\"",
+        "sql": "CREATE TABLE \"public\".\"CircuitComponent\" (\n  \"circuitId\" int4 NOT NULL,\n  \"componentId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CircuitComponent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitComponent\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CircuitComponent\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CircuitRoom",
+    "label": "Create table \"CircuitRoom\"",
+    "summary": "Creates table \"CircuitRoom\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CircuitRoom"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CircuitRoom\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitRoom\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CircuitRoom\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CircuitRoom\"",
+        "sql": "CREATE TABLE \"public\".\"CircuitRoom\" (\n  \"circuitId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"roomId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CircuitRoom\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitRoom\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CircuitRoom\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.Circuit.Circuit_homeId_idx_b04ce4f0",
+    "label": "Create index \"Circuit_homeId_idx_b04ce4f0\" on \"Circuit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Circuit_homeId_idx_b04ce4f0",
+        "table": "Circuit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Circuit_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Circuit_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Circuit_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Circuit_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"Circuit_homeId_idx_b04ce4f0\" ON \"public\".\"Circuit\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Circuit_homeId_idx_b04ce4f0\" exists on \"Circuit\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Circuit_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"Circuit\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Circuit.Circuit_panelId_idx_84183224",
+    "label": "Create index \"Circuit_panelId_idx_84183224\" on \"Circuit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Circuit_panelId_idx_84183224",
+        "table": "Circuit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Circuit_panelId_idx_84183224\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Circuit_panelId_idx_84183224\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Circuit_panelId_idx_84183224\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Circuit_panelId_idx_84183224\"",
+        "sql": "CREATE INDEX \"Circuit_panelId_idx_84183224\" ON \"public\".\"Circuit\" (\"panelId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Circuit_panelId_idx_84183224\" exists on \"Circuit\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Circuit_panelId_idx_84183224\"",
+          "i",
+          "I",
+          "\"public\".\"Circuit\"",
+          "btree",
+          "[\"panelId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CircuitComponent.CircuitComponent_circuitId_idx_d63ab61f",
+    "label": "Create index \"CircuitComponent_circuitId_idx_d63ab61f\" on \"CircuitComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CircuitComponent_circuitId_idx_d63ab61f",
+        "table": "CircuitComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CircuitComponent_circuitId_idx_d63ab61f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitComponent_circuitId_idx_d63ab61f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"CircuitComponent_circuitId_idx_d63ab61f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CircuitComponent_circuitId_idx_d63ab61f\"",
+        "sql": "CREATE INDEX \"CircuitComponent_circuitId_idx_d63ab61f\" ON \"public\".\"CircuitComponent\" (\"circuitId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CircuitComponent_circuitId_idx_d63ab61f\" exists on \"CircuitComponent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitComponent_circuitId_idx_d63ab61f\"",
+          "i",
+          "I",
+          "\"public\".\"CircuitComponent\"",
+          "btree",
+          "[\"circuitId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CircuitComponent.CircuitComponent_componentId_idx_34539a70",
+    "label": "Create index \"CircuitComponent_componentId_idx_34539a70\" on \"CircuitComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CircuitComponent_componentId_idx_34539a70",
+        "table": "CircuitComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CircuitComponent_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitComponent_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"CircuitComponent_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CircuitComponent_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"CircuitComponent_componentId_idx_34539a70\" ON \"public\".\"CircuitComponent\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CircuitComponent_componentId_idx_34539a70\" exists on \"CircuitComponent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitComponent_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"CircuitComponent\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CircuitRoom.CircuitRoom_circuitId_idx_d63ab61f",
+    "label": "Create index \"CircuitRoom_circuitId_idx_d63ab61f\" on \"CircuitRoom\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CircuitRoom_circuitId_idx_d63ab61f",
+        "table": "CircuitRoom"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CircuitRoom_circuitId_idx_d63ab61f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitRoom_circuitId_idx_d63ab61f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"CircuitRoom_circuitId_idx_d63ab61f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CircuitRoom_circuitId_idx_d63ab61f\"",
+        "sql": "CREATE INDEX \"CircuitRoom_circuitId_idx_d63ab61f\" ON \"public\".\"CircuitRoom\" (\"circuitId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CircuitRoom_circuitId_idx_d63ab61f\" exists on \"CircuitRoom\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitRoom_circuitId_idx_d63ab61f\"",
+          "i",
+          "I",
+          "\"public\".\"CircuitRoom\"",
+          "btree",
+          "[\"circuitId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CircuitRoom.CircuitRoom_roomId_idx_fe51d647",
+    "label": "Create index \"CircuitRoom_roomId_idx_fe51d647\" on \"CircuitRoom\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CircuitRoom_roomId_idx_fe51d647",
+        "table": "CircuitRoom"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CircuitRoom_roomId_idx_fe51d647\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitRoom_roomId_idx_fe51d647\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"CircuitRoom_roomId_idx_fe51d647\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CircuitRoom_roomId_idx_fe51d647\"",
+        "sql": "CREATE INDEX \"CircuitRoom_roomId_idx_fe51d647\" ON \"public\".\"CircuitRoom\" (\"roomId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CircuitRoom_roomId_idx_fe51d647\" exists on \"CircuitRoom\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"CircuitRoom_roomId_idx_fe51d647\"",
+          "i",
+          "I",
+          "\"public\".\"CircuitRoom\"",
+          "btree",
+          "[\"roomId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Circuit.Circuit_homeId_fkey",
+    "label": "Add foreign key \"Circuit_homeId_fkey\" on \"Circuit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Circuit_homeId_fkey",
+        "table": "Circuit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Circuit_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Circuit_homeId_fkey",
+          "public",
+          "\"public\".\"Circuit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Circuit_homeId_fkey\" on \"Circuit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Circuit_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Circuit\"\nADD CONSTRAINT \"Circuit_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Circuit_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Circuit_homeId_fkey",
+          "public",
+          "\"public\".\"Circuit\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Circuit.Circuit_panelId_fkey",
+    "label": "Add foreign key \"Circuit_panelId_fkey\" on \"Circuit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Circuit_panelId_fkey",
+        "table": "Circuit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Circuit_panelId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Circuit_panelId_fkey",
+          "public",
+          "\"public\".\"Circuit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Circuit_panelId_fkey\" on \"Circuit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Circuit_panelId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Circuit\"\nADD CONSTRAINT \"Circuit_panelId_fkey\"\nFOREIGN KEY (\"panelId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Circuit_panelId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Circuit_panelId_fkey",
+          "public",
+          "\"public\".\"Circuit\"",
+          "f",
+          "[\"panelId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CircuitComponent.CircuitComponent_circuitId_fkey",
+    "label": "Add foreign key \"CircuitComponent_circuitId_fkey\" on \"CircuitComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CircuitComponent_circuitId_fkey",
+        "table": "CircuitComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CircuitComponent_circuitId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CircuitComponent_circuitId_fkey",
+          "public",
+          "\"public\".\"CircuitComponent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CircuitComponent_circuitId_fkey\" on \"CircuitComponent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CircuitComponent_circuitId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CircuitComponent\"\nADD CONSTRAINT \"CircuitComponent_circuitId_fkey\"\nFOREIGN KEY (\"circuitId\")\nREFERENCES \"public\".\"Circuit\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CircuitComponent_circuitId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CircuitComponent_circuitId_fkey",
+          "public",
+          "\"public\".\"CircuitComponent\"",
+          "f",
+          "[\"circuitId\"]",
+          "\"public\".\"Circuit\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CircuitComponent.CircuitComponent_componentId_fkey",
+    "label": "Add foreign key \"CircuitComponent_componentId_fkey\" on \"CircuitComponent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CircuitComponent_componentId_fkey",
+        "table": "CircuitComponent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CircuitComponent_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CircuitComponent_componentId_fkey",
+          "public",
+          "\"public\".\"CircuitComponent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CircuitComponent_componentId_fkey\" on \"CircuitComponent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CircuitComponent_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CircuitComponent\"\nADD CONSTRAINT \"CircuitComponent_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CircuitComponent_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CircuitComponent_componentId_fkey",
+          "public",
+          "\"public\".\"CircuitComponent\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CircuitRoom.CircuitRoom_circuitId_fkey",
+    "label": "Add foreign key \"CircuitRoom_circuitId_fkey\" on \"CircuitRoom\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CircuitRoom_circuitId_fkey",
+        "table": "CircuitRoom"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CircuitRoom_circuitId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CircuitRoom_circuitId_fkey",
+          "public",
+          "\"public\".\"CircuitRoom\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CircuitRoom_circuitId_fkey\" on \"CircuitRoom\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CircuitRoom_circuitId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CircuitRoom\"\nADD CONSTRAINT \"CircuitRoom_circuitId_fkey\"\nFOREIGN KEY (\"circuitId\")\nREFERENCES \"public\".\"Circuit\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CircuitRoom_circuitId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CircuitRoom_circuitId_fkey",
+          "public",
+          "\"public\".\"CircuitRoom\"",
+          "f",
+          "[\"circuitId\"]",
+          "\"public\".\"Circuit\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CircuitRoom.CircuitRoom_roomId_fkey",
+    "label": "Add foreign key \"CircuitRoom_roomId_fkey\" on \"CircuitRoom\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CircuitRoom_roomId_fkey",
+        "table": "CircuitRoom"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CircuitRoom_roomId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CircuitRoom_roomId_fkey",
+          "public",
+          "\"public\".\"CircuitRoom\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CircuitRoom_roomId_fkey\" on \"CircuitRoom\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CircuitRoom_roomId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CircuitRoom\"\nADD CONSTRAINT \"CircuitRoom_roomId_fkey\"\nFOREIGN KEY (\"roomId\")\nREFERENCES \"public\".\"Room\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CircuitRoom_roomId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CircuitRoom_roomId_fkey",
+          "public",
+          "\"public\".\"CircuitRoom\"",
+          "f",
+          "[\"roomId\"]",
+          "\"public\".\"Room\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

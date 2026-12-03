@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalText, requiredText } from './common.ts';
+import { optionalId, optionalText, requiredText } from './common.ts';
 
 export const VendorContactSchema = z.object({
   id: z.number().int(),
@@ -17,6 +17,8 @@ const optionalEmail = optionalText(200).refine(
 );
 
 export const VendorContactInputSchema = z.object({
+  /** An existing contact to update (kept when only details change); otherwise matched by name. */
+  id: optionalId,
   name: requiredText(120, 'Enter the contact’s name'),
   role: optionalText(120),
   phone: optionalText(40),

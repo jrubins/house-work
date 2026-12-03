@@ -20,6 +20,7 @@ import {
   type TenantRequest,
 } from '@app/shared';
 import { invalidReference, notFound } from '../../lib/http-error.ts';
+import { keepFrom } from '../../lib/names.ts';
 import type { RequireAccess } from '../homes/access.ts';
 import { toPayment } from '../payments/payments.service.ts';
 import { findOrCreateVendor } from '../vendors/find-or-create.ts';
@@ -260,11 +261,24 @@ export function createLeasesService(db: Db, requireAccess: RequireAccess) {
     }
   }
 
+  /**
+   * Saves the tenant list in place, so tenants keep their ids: one given by id (a rename) or
+   * with the same name is updated, new names are added, and those left out are removed.
+   */
   async function writeTenants(tx: Tx, leaseId: number, input: LeaseInput) {
-    await tx.orm.public.LeaseTenant.where({ leaseId }).deleteAll();
-    for (const [position, tenant] of input.tenants.entries()) {
-      await tx.orm.public.LeaseTenant.create({ leaseId, position, ...tenant });
+    const existing = await tx.orm.public.LeaseTenant.where({ leaseId }).all();
+    const kept = new Set<number>();
+    for (const [position, { id, ...tenant }] of input.tenants.entries()) {
+      const match = keepFrom(existing, kept, id, tenant.name);
+      if (match) {
+        kept.add(match.id);
+        await tx.orm.public.LeaseTenant.where({ id: match.id }).update({ position, ...tenant });
+      } else {
+        await tx.orm.public.LeaseTenant.create({ leaseId, position, ...tenant });
+      }
     }
+    const gone = existing.filter((t) => !kept.has(t.id)).map((t) => t.id);
+    if (gone.length > 0) await tx.orm.public.LeaseTenant.where((t) => t.id.in(gone)).deleteAll();
   }
 
   const service = {

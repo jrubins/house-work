@@ -50,11 +50,13 @@ function initialValues(lease: Lease | undefined): LeaseInputForm {
     brokerVendorId: lease?.broker?.id ?? '',
     brokerName: '',
     notes: lease?.notes ?? '',
+    // Each keeps its id, so saving updates the same tenant (even after a rename).
     tenants: lease?.tenants.map((t) => ({
+      id: t.id,
       name: t.name,
       email: t.email ?? '',
       phone: t.phone ?? '',
-    })) ?? [{ name: '', email: '', phone: '' }],
+    })) ?? [{ id: '', name: '', email: '', phone: '' }],
   };
 }
 
@@ -135,7 +137,7 @@ export function LeaseForm({ lease, vendors, onSubmit, onCancel }: LeaseFormProps
               variant="outline"
               size="sm"
               className="self-start"
-              onClick={() => tenants.pushValue({ name: '', email: '', phone: '' })}
+              onClick={() => tenants.pushValue({ id: '', name: '', email: '', phone: '' })}
             >
               Add a tenant
             </Button>

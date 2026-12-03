@@ -25,7 +25,9 @@ export function VendorForm({ vendor, onSubmit, onCancel }: VendorFormProps) {
     email: vendor?.email ?? '',
     website: vendor?.website ?? '',
     notes: vendor?.notes ?? '',
+    // Each keeps its id, so saving updates the same contact (even after a rename).
     contacts: (vendor?.contacts ?? []).map((c) => ({
+      id: c.id,
       name: c.name,
       role: c.role ?? '',
       phone: c.phone ?? '',
@@ -164,7 +166,7 @@ export function VendorForm({ vendor, onSubmit, onCancel }: VendorFormProps) {
               size="sm"
               className="self-start"
               onClick={() =>
-                contacts.pushValue({ name: '', role: '', phone: '', email: '', notes: '' })
+                contacts.pushValue({ id: '', name: '', role: '', phone: '', email: '', notes: '' })
               }
             >
               <Plus aria-hidden />

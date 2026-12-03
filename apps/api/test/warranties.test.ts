@@ -180,8 +180,10 @@ describe('vendor contacts', () => {
       .set('Authorization', auth)
       .send({ name: vendor.name, contacts: [{ name: 'Mario', role: 'Sales manager' }] })
       .expect(200);
+    // Mario keeps his id (matched by name); Dana, left out, is removed.
+    const mario = vendor.contacts.find((c) => c.name === 'Mario');
     expect(VendorSchema.parse(updated.body).contacts).toEqual([
-      expect.objectContaining({ name: 'Mario', role: 'Sales manager', phone: null }),
+      expect.objectContaining({ id: mario?.id, name: 'Mario', role: 'Sales manager', phone: null }),
     ]);
 
     const list = await request(app).get(`/homes/${home.id}/vendors`).set('Authorization', auth);

@@ -107,6 +107,36 @@ describe('MCP endpoint', () => {
     await client.close();
   });
 
+  it('updates only the component fields it is given', async () => {
+    const userId = uniqueUserId();
+    const house = houseApi(app, await bearer(userId));
+    const home = await house.home(unique('Patch'));
+    const furnace = await house.component(home.id, {
+      name: 'Furnace',
+      category: 'hvac',
+      model: 'GR9S800803BN',
+      manufacturedOn: '2019-04-01',
+    });
+    const client = await connect(userId);
+    const update = (args: object) =>
+      client
+        .callTool({
+          name: 'update_component',
+          arguments: { homeId: home.id, id: furnace.id, ...args },
+        })
+        .then((r) => ComponentDetailSchema.parse(r.structuredContent));
+
+    const noted = await update({ notes: 'Filter is 16x25x4' });
+    expect(noted).toMatchObject({
+      name: 'Furnace',
+      model: 'GR9S800803BN',
+      manufacturedOn: '2019-04-01',
+      notes: 'Filter is 16x25x4',
+    });
+    expect((await update({ manufacturedOn: null })).manufacturedOn).toBeNull();
+    await client.close();
+  });
+
   it('walks the home checklist, adding components to the rooms named', async () => {
     const userId = uniqueUserId();
     const home = await houseApi(app, await bearer(userId)).home(unique('Checklist'));

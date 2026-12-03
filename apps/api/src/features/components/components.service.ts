@@ -13,11 +13,15 @@ import {
   planCovers,
   planTerm,
   NAMEPLATE_EQUIPMENT,
+  NAMEPLATE_FIELD_LABELS,
   PhotoKindSchema,
   catalogKeyFor,
   sortPhotos,
   unitForWork,
   type AddComponentPhotosInput,
+  type AddComponentPhotosResult,
+  type NameplateChange,
+  type NameplateField,
   type ComponentPhoto,
   type ComponentPhotoInput,
 } from '@app/shared';
@@ -218,6 +222,40 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       return service.get(userId, homeId, id);
     },
 
+    /**
+     * Changes only the fields given (a field left out keeps its value; null clears it). For
+     * Claude, which can't be trusted to send back every field.
+     */
+    async patch(
+      userId: string,
+      homeId: number,
+      id: number,
+      changes: Partial<ComponentInput>,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Component.where({ homeId, id }).first();
+      if (!row) throw notFound(`Component ${id} not found`);
+      const given = Object.fromEntries(
+        Object.entries(changes).filter(([, value]) => value !== undefined),
+      );
+      return service.update(userId, homeId, id, {
+        name: row.name,
+        category: CategorySchema.parse(row.category),
+        roomId: row.roomId,
+        location: row.location,
+        catalogKey: row.catalogKey,
+        make: row.make,
+        model: row.model,
+        serialNumber: row.serialNumber,
+        manufacturedOn: row.manufacturedOn,
+        installedOn: row.installedOn,
+        expectedLifeYears: row.expectedLifeYears,
+        warrantyExpiresOn: row.warrantyExpiresOn,
+        notes: row.notes,
+        ...given,
+      });
+    },
+
     /** Fills in the model number, leaving the rest as it is. */
     async setModel(
       userId: string,
@@ -266,10 +304,12 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       homeId: number,
       id: number,
       input: AddComponentPhotosInput,
-    ): Promise<ComponentDetail> {
+    ): Promise<AddComponentPhotosResult> {
       await requireAccess(userId, homeId, 'edit');
       const row = await db.orm.public.Component.where({ homeId, id }).first();
       if (!row) throw notFound(`Component ${id} not found`);
+      const replaced: NameplateChange[] = [];
+      const today = new Date().toISOString().slice(0, 10);
       const urls = new Set(
         (await db.orm.public.ComponentPhoto.where({ homeId, componentId: id }).all()).map(
           (p) => p.url,
@@ -287,17 +327,34 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
           });
         }
         const read = input.nameplate;
-        if (read) {
-          // Only what was read; anything not legible stays as it was.
-          const filled = Object.fromEntries(
-            Object.entries(read).filter(([, value]) => value !== null),
-          );
-          if (Object.keys(filled).length > 0) {
-            await tx.orm.public.Component.where({ homeId, id }).update(filled);
+        if (!read) return;
+        // Only what was read; anything not legible stays as it was.
+        const filled = Object.fromEntries(
+          Object.entries(read).filter(([, value]) => value !== null),
+        );
+        // A different value already there is kept in the notes, and reported, so a misread
+        // never silently replaces a correct value.
+        for (const field of Object.keys(NAMEPLATE_FIELD_LABELS) as NameplateField[]) {
+          const previous = row[field];
+          const value = read[field];
+          if (previous !== null && value !== null && previous !== value) {
+            replaced.push({ field, previous, value });
           }
         }
+        const note = replaced
+          .map(
+            (c) =>
+              `${NAMEPLATE_FIELD_LABELS[c.field]} was “${c.previous}” before the nameplate photo of ${today}.`,
+          )
+          .join(' ');
+        if (Object.keys(filled).length > 0 || note) {
+          await tx.orm.public.Component.where({ homeId, id }).update({
+            ...filled,
+            ...(note ? { notes: [row.notes, note].filter(Boolean).join('\n') } : {}),
+          });
+        }
       });
-      return service.get(userId, homeId, id);
+      return { ...(await service.get(userId, homeId, id)), replaced };
     },
 
     async updatePhoto(

@@ -64,3 +64,20 @@ export const sortPhotos = <T extends Pick<ComponentPhoto, 'kind' | 'id'>>(photos
   photos.toSorted(
     (a, b) => PHOTO_KINDS.indexOf(a.kind) - PHOTO_KINDS.indexOf(b.kind) || a.id - b.id,
   );
+
+/** Nameplate fields a photo can fill in, with how they read in a note. */
+export const NAMEPLATE_FIELD_LABELS = {
+  make: 'Make',
+  model: 'Model',
+  serialNumber: 'Serial number',
+  manufacturedOn: 'Manufacture date',
+} as const;
+export type NameplateField = keyof typeof NAMEPLATE_FIELD_LABELS;
+
+/** A value the nameplate replaced: what it was and what it is now. */
+export const NameplateChangeSchema = z.object({
+  field: z.enum(['make', 'model', 'serialNumber', 'manufacturedOn']),
+  previous: z.string(),
+  value: z.string(),
+});
+export type NameplateChange = z.infer<typeof NameplateChangeSchema>;

@@ -3,6 +3,8 @@ import { ComponentSchema } from './components.ts';
 import { MaintenanceTaskSchema } from './maintenance.ts';
 import { PaymentSchema } from './payments.ts';
 import { PlanSchema } from './plans.ts';
+import { HomeDocumentSchema } from './documents.ts';
+import { LeaseSchema, TenantRequestSchema } from './rentals.ts';
 import { ProjectSummarySchema } from './projects.ts';
 
 /**
@@ -32,6 +34,14 @@ export const TodosSchema = z.object({
   plansRenewing: z.array(PlanSchema),
   /** Active plans with included visits left in a term that ends within 90 days. */
   plansWithUnusedVisits: z.array(z.object({ plan: PlanSchema, visitsLeft: z.number().int() })),
+  /** Current leases ending within 60 days (or already past their end), soonest first. */
+  leasesEnding: z.array(LeaseSchema),
+  /** Tenant requests not yet done or declined, oldest first. */
+  openRequests: z.array(TenantRequestSchema),
+  /** Documents expiring within 30 days or expired, unless a newer one of the kind replaced it. */
+  documentsExpiring: z.array(HomeDocumentSchema),
+  /** Jobs done while the home was rented, not yet marked repair or improvement. */
+  jobsToClassify: z.array(ProjectSummarySchema),
 });
 export type Todos = z.infer<typeof TodosSchema>;
 
@@ -45,4 +55,8 @@ export const countTodos = (todos: Todos) =>
   todos.projectsToConfirm.length +
   todos.unmatchedPayments.length +
   todos.plansRenewing.length +
-  todos.plansWithUnusedVisits.length;
+  todos.plansWithUnusedVisits.length +
+  todos.leasesEnding.length +
+  todos.openRequests.length +
+  todos.documentsExpiring.length +
+  todos.jobsToClassify.length;

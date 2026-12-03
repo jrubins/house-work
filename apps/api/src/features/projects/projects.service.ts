@@ -4,7 +4,12 @@ import {
   CategorySchema,
   ComponentActionSchema,
   LineItemKindSchema,
+  HomeUseSchema,
   PaymentMethodSchema,
+  TaxTreatmentSchema,
+  homeUseOn,
+  type HomePeriod,
+  type TaxTreatmentInput,
   paymentTotals,
   WarrantyKindSchema,
   type ProjectDetail,
@@ -44,12 +49,15 @@ type ProjectRow = {
   vendor: Ref;
   servicePlan: Ref;
   planVisit: boolean;
+  taxTreatment: string | null;
   components: { action: string; component: Ref }[];
   payments: { id: number; paidOn: string; amountCents: number; method: string }[];
   attachments: { kind: string }[];
 };
 
-const toSummary = (row: ProjectRow): ProjectSummary => {
+type Periods = readonly Pick<HomePeriod, 'use' | 'startedOn' | 'endedOn'>[];
+
+const toSummary = (row: ProjectRow, periods: Periods): ProjectSummary => {
   const payments = row.payments.map((p) => ({ ...p, method: PaymentMethodSchema.parse(p.method) }));
   const totals = paymentTotals(payments, row.costCents);
   const itemized = payments.length > 0;
@@ -80,6 +88,8 @@ const toSummary = (row: ProjectRow): ProjectSummary => {
     vendor: row.vendor,
     servicePlan: row.servicePlan,
     planVisit: row.planVisit,
+    homeUse: homeUseOn(periods, row.completedOn),
+    taxTreatment: row.taxTreatment === null ? null : TaxTreatmentSchema.parse(row.taxTreatment),
     components: row.components.flatMap((link) =>
       link.component
         ? [{ ...link.component, action: ComponentActionSchema.parse(link.action) }]
@@ -122,6 +132,13 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       )
       .include('payments', (payments) => payments.select('id', 'paidOn', 'amountCents', 'method'))
       .include('attachments', (attachments) => attachments.select('kind'));
+
+  /** How the home was used over time, to tell which jobs were done while it was rented. */
+  const periodsOf = async (homeId: number): Promise<Periods> =>
+    (await db.orm.public.HomePeriod.where({ homeId }).all()).map((p) => ({
+      ...p,
+      use: HomeUseSchema.parse(p.use),
+    }));
 
   /** Rejects a room, vendor or component that isn't in this home. */
   async function checkReferences(homeId: number, input: ProjectInput): Promise<void> {
@@ -214,6 +231,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
 
   const fields = (input: ProjectInput) => ({
     planVisit: input.planVisit,
+    taxTreatment: input.taxTreatment,
     title: input.title,
     category: input.category,
     completedOn: input.completedOn,
@@ -317,6 +335,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       if (componentId) {
         projects = projects.where((p) => p.components.some((c) => c.componentId.eq(componentId)));
       }
+      const periods = await periodsOf(homeId);
       const rows = await projects
         .orderBy([(p) => p.completedOn.desc(), (p) => p.id.desc()])
         .limit(5000)
@@ -328,7 +347,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
             wanted === null ||
             (row.invoiceNumber !== null && normalizeInvoiceNumber(row.invoiceNumber) === wanted),
         )
-        .map(toSummary);
+        .map((row) => toSummary(row, periods));
     },
 
     async get(userId: string, homeId: number, id: number): Promise<ProjectDetail> {
@@ -364,7 +383,7 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         amountCents: item.amountCents,
       }));
       return {
-        ...toSummary(row),
+        ...toSummary(row, await periodsOf(homeId)),
         notes: row.notes,
         lineItems,
         warranties: row.warranties.map((w) => ({
@@ -552,6 +571,19 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         invoiceUrl: input.invoiceUrl,
         noInvoice: input.invoiceUrl ? false : input.noInvoice,
       });
+      if (!row) throw notFound(`Project ${id} not found`);
+      return service.get(userId, homeId, id);
+    },
+
+    /** Marks a rental's job as a repair or an improvement, leaving the rest as it is. */
+    async setTaxTreatment(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: TaxTreatmentInput,
+    ): Promise<ProjectDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Project.where({ homeId, id }).update(input);
       if (!row) throw notFound(`Project ${id} not found`);
       return service.get(userId, homeId, id);
     },

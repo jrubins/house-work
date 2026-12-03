@@ -36,7 +36,18 @@ import { maintenanceRouter } from './features/maintenance/maintenance.routes.ts'
 import { createMaintenanceService } from './features/maintenance/maintenance.service.ts';
 import { attachmentsRouter } from './features/attachments/attachments.routes.ts';
 import { createAttachmentsService } from './features/attachments/attachments.service.ts';
+import { documentsRouter } from './features/documents/documents.routes.ts';
+import { createDocumentsService } from './features/documents/documents.service.ts';
 import { paymentsRouter } from './features/payments/payments.routes.ts';
+import { createLeasesService } from './features/rentals/leases.service.ts';
+import {
+  leasesRouter,
+  periodsRouter,
+  rentalSummaryRouter,
+  requestsRouter,
+} from './features/rentals/rentals.routes.ts';
+import { createRequestsService } from './features/rentals/requests.service.ts';
+import { createRentalSummaryService } from './features/rentals/summary.service.ts';
 import { plansRouter } from './features/plans/plans.routes.ts';
 import { createPlansService } from './features/plans/plans.service.ts';
 import { createPaymentsService } from './features/payments/payments.service.ts';
@@ -101,6 +112,9 @@ export function createApp({
   const maintenance = createMaintenanceService(db, requireAccess);
   const payments = createPaymentsService(db, requireAccess);
   const plans = createPlansService(db, requireAccess);
+  const leases = createLeasesService(db, requireAccess);
+  const requests = createRequestsService(db, requireAccess);
+  const documents = createDocumentsService(db, requireAccess);
   const services = {
     homes: createHomesService(db, requireAccess, config.WEB_URL),
     rooms: createRoomsService(db, requireAccess),
@@ -112,7 +126,15 @@ export function createApp({
     payments,
     plans,
     attachments: createAttachmentsService(db, requireAccess),
-    todos: createTodosService(components, projects, maintenance, payments, plans),
+    leases,
+    requests,
+    documents,
+    rentalSummary: createRentalSummaryService(db, requireAccess),
+    todos: createTodosService(components, projects, maintenance, payments, plans, {
+      leases,
+      requests,
+      documents,
+    }),
     find: createFindService(db, requireAccess),
   };
 
@@ -206,6 +228,11 @@ export function createApp({
     attachmentsRouter(services.attachments),
   );
   app.use('/homes/:homeId/plans', plansRouter(services.plans));
+  app.use('/homes/:homeId/periods', periodsRouter(services.leases));
+  app.use('/homes/:homeId/leases', leasesRouter(services.leases));
+  app.use('/homes/:homeId/requests', requestsRouter(services.requests));
+  app.use('/homes/:homeId/rental-summary', rentalSummaryRouter(services.rentalSummary));
+  app.use('/homes/:homeId/documents', documentsRouter(services.documents));
   app.use('/invites', invitesRouter(services.homes));
 
   app.use(notFoundHandler);

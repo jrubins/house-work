@@ -8,6 +8,8 @@ import {
   LINE_ITEM_KINDS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
+  TAX_TREATMENT_LABELS,
+  TAX_TREATMENTS,
   WARRANTY_KIND_LABELS,
   WARRANTY_KINDS,
   parseMoneyToCents,
@@ -77,6 +79,7 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
       warranties: [],
       servicePlanId: '',
       planVisit: false,
+      taxTreatment: '',
     };
   }
   return {
@@ -113,6 +116,7 @@ function initialValues(project: ProjectDetail | undefined): ProjectInputForm {
     // Found again from the vendor and date when saved.
     servicePlanId: '',
     planVisit: project.planVisit,
+    taxTreatment: project.taxTreatment ?? '',
   };
 }
 
@@ -344,6 +348,23 @@ export function ProjectForm({
                 label="Total is an estimate"
                 className="sm:mb-5"
               />
+            )}
+          </form.Field>
+          <form.Field name="taxTreatment">
+            {(field) => (
+              <SelectField
+                field={field}
+                id="project-tax-treatment"
+                label="If rented: tax treatment"
+                className="sm:mb-5"
+              >
+                <option value="">Not a rental, or not decided</option>
+                {TAX_TREATMENTS.map((treatment) => (
+                  <option key={treatment} value={treatment}>
+                    {TAX_TREATMENT_LABELS[treatment]}
+                  </option>
+                ))}
+              </SelectField>
             )}
           </form.Field>
           <form.Field name="planVisit">

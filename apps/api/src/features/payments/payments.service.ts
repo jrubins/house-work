@@ -1,5 +1,6 @@
 import type { Db } from '@app/db';
 import {
+  ExpenseCategorySchema,
   PaymentMethodSchema,
   type AddPaymentsInput,
   type AddPaymentsResult,
@@ -23,6 +24,8 @@ type PaymentRow = {
   note: string | null;
   project: { id: number; title: string } | null;
   servicePlan: { id: number; name: string } | null;
+  leaseId: number | null;
+  expenseCategory: string | null;
   vendor: { id: number; name: string } | null;
 };
 
@@ -37,6 +40,9 @@ export const toPayment = (row: PaymentRow): Payment => ({
   note: row.note,
   project: row.project,
   servicePlan: row.servicePlan,
+  leaseId: row.leaseId,
+  expenseCategory:
+    row.expenseCategory === null ? null : ExpenseCategorySchema.parse(row.expenseCategory),
   vendor: row.vendor,
 });
 
@@ -65,8 +71,13 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
   /** The vendor a payment is filed under: the one given, else its project's. */
   async function resolve(
     homeId: number,
-    input: Pick<PaymentInput, 'projectId' | 'vendorId' | 'servicePlanId'>,
-  ): Promise<{ projectId: number | null; servicePlanId: number | null; vendorId: number | null }> {
+    input: Pick<PaymentInput, 'projectId' | 'vendorId' | 'servicePlanId' | 'leaseId'>,
+  ): Promise<{
+    projectId: number | null;
+    servicePlanId: number | null;
+    leaseId: number | null;
+    vendorId: number | null;
+  }> {
     let vendorId = input.vendorId;
     if (vendorId !== null) {
       const vendor = await db.orm.public.Vendor.where({ homeId, id: vendorId }).first();
@@ -85,7 +96,16 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
       if (!plan) throw invalidReference(`Plan ${input.servicePlanId} not found in this home`);
       vendorId ??= plan.vendorId;
     }
-    return { projectId: input.projectId, servicePlanId: input.servicePlanId, vendorId };
+    if (input.leaseId !== null) {
+      const lease = await db.orm.public.Lease.where({ homeId, id: input.leaseId }).first();
+      if (!lease) throw invalidReference(`Lease ${input.leaseId} not found in this home`);
+    }
+    return {
+      projectId: input.projectId,
+      servicePlanId: input.servicePlanId,
+      leaseId: input.leaseId,
+      vendorId,
+    };
   }
 
   const fields = (input: PaymentInput) => ({
@@ -96,6 +116,7 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
     account: input.account,
     reference: input.reference,
     note: input.note,
+    expenseCategory: input.expenseCategory,
   });
 
   const service = {
@@ -109,7 +130,9 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
       if (query.unmatched) {
         payments = payments
           .where((p) => p.projectId.isNull())
-          .where((p) => p.servicePlanId.isNull());
+          .where((p) => p.servicePlanId.isNull())
+          .where((p) => p.leaseId.isNull())
+          .where((p) => p.expenseCategory.isNull());
       }
       const rows = await payments
         .orderBy([(p) => p.paidOn.asc(), (p) => p.id.asc()])
@@ -141,7 +164,10 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
       const duplicates: AddPaymentsResult['duplicates'] = [];
       const ids = await db.transaction(async (tx) => {
         const created: number[] = [];
-        for (const [index, { payment, projectId, servicePlanId, vendorId }] of resolved.entries()) {
+        for (const [
+          index,
+          { payment, projectId, servicePlanId, leaseId, vendorId },
+        ] of resolved.entries()) {
           const match = existing.find((other) => sameAs(other, payment));
           if (match) {
             duplicates.push({ index, existing: match });
@@ -154,6 +180,7 @@ export function createPaymentsService(db: Db, requireAccess: RequireAccess) {
             homeId,
             projectId,
             servicePlanId,
+            leaseId,
             vendorId: vendor,
             ...fields(payment),
           });

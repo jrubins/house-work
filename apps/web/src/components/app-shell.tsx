@@ -5,8 +5,10 @@ import {
   Boxes,
   ChevronDown,
   DoorOpen,
+  FolderOpen,
   History,
   House,
+  KeyRound,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -59,6 +61,8 @@ export function AppShell({
     { to: '/homes/$homeId/components', label: 'Components', icon: Boxes },
     { to: '/homes/$homeId/vendors', label: 'Vendors', icon: Wrench },
     { to: '/homes/$homeId/plans', label: 'Plans', icon: ShieldCheck },
+    { to: '/homes/$homeId/rental', label: 'Rental', icon: KeyRound },
+    { to: '/homes/$homeId/documents', label: 'Documents', icon: FolderOpen },
     { to: '/homes/$homeId/household', label: 'Household', icon: Users },
   ] as const;
 

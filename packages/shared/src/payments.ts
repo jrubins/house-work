@@ -30,6 +30,43 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   other: 'Other',
 };
 
+/** Rental expense categories, following the lines of the IRS Schedule E. */
+export const EXPENSE_CATEGORIES = [
+  'advertising',
+  'travel',
+  'cleaning_maintenance',
+  'commissions',
+  'insurance',
+  'legal_professional',
+  'management',
+  'mortgage_interest',
+  'other_interest',
+  'repairs',
+  'supplies',
+  'taxes',
+  'utilities',
+  'other',
+] as const;
+export const ExpenseCategorySchema = z.enum(EXPENSE_CATEGORIES, 'Choose an expense category');
+export type ExpenseCategory = z.infer<typeof ExpenseCategorySchema>;
+
+export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+  advertising: 'Advertising',
+  travel: 'Auto and travel',
+  cleaning_maintenance: 'Cleaning and maintenance',
+  commissions: 'Commissions (broker fees)',
+  insurance: 'Insurance',
+  legal_professional: 'Legal and professional fees',
+  management: 'Management fees',
+  mortgage_interest: 'Mortgage interest',
+  other_interest: 'Other interest',
+  repairs: 'Repairs',
+  supplies: 'Supplies',
+  taxes: 'Taxes',
+  utilities: 'Utilities',
+  other: 'Other',
+};
+
 const Ref = z.object({ id: z.number().int(), name: z.string() });
 
 /** Money paid out: one installment, check or card charge. */
@@ -49,6 +86,10 @@ export const PaymentSchema = z.object({
   project: z.object({ id: z.number().int(), title: z.string() }).nullable(),
   /** A service plan's fee rather than a job. */
   servicePlan: Ref.nullable(),
+  /** The lease it was for (e.g. a deposit returned). */
+  leaseId: z.number().int().nullable(),
+  /** For a rental's taxes, when it isn't a job: insurance, commissions, utilities… */
+  expenseCategory: ExpenseCategorySchema.nullable(),
   vendor: Ref.nullable(),
 });
 export type Payment = z.infer<typeof PaymentSchema>;
@@ -70,6 +111,13 @@ export const PaymentInputSchema = z.object({
   projectId: optionalId,
   /** A membership or contract fee: kept apart from jobs' costs. */
   servicePlanId: optionalId,
+  leaseId: optionalId,
+  expenseCategory: z
+    .preprocess(
+      (value) => (value === '' || value === undefined ? null : value),
+      ExpenseCategorySchema.nullable(),
+    )
+    .default(null),
   vendorId: optionalId,
 });
 export type PaymentInput = z.infer<typeof PaymentInputSchema>;

@@ -6,6 +6,7 @@ import {
   ProjectInputSchema,
   ProjectInvoiceInputSchema,
   ProjectListQuerySchema,
+  TaxTreatmentInputSchema,
 } from '@app/shared';
 import { currentUserId } from '../../auth/middleware.ts';
 import { validate } from '../../lib/validate.ts';
@@ -36,6 +37,12 @@ export function projectsRouter(service: ProjectsService): Router {
     const { homeId, id } = validate(HomeItemParamsSchema, req.params);
     const input = validate(ProjectInputSchema, req.body);
     res.json(await service.update(currentUserId(req), homeId, id, input));
+  });
+
+  router.put('/:id/tax-treatment', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(TaxTreatmentInputSchema, req.body);
+    res.json(await service.setTaxTreatment(currentUserId(req), homeId, id, input));
   });
 
   router.put('/:id/invoice', async (req, res) => {

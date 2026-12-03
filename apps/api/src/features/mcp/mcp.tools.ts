@@ -1,4 +1,17 @@
 import {
+  TaxTreatmentInputSchema,
+  AddDocumentsInputSchema,
+  AddRentPaymentsInputSchema,
+  HomeDocumentInputSchema,
+  HomeDocumentSchema,
+  HomePeriodSchema,
+  HomePeriodsInputSchema,
+  LeaseDetailSchema,
+  LeaseInputSchema,
+  LeaseSchema,
+  RentalYearSummarySchema,
+  TenantRequestInputSchema,
+  TenantRequestSchema,
   AddAttachmentsInputSchema,
   AttachmentInputSchema,
   AttachmentParamsSchema,
@@ -44,6 +57,10 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { AttachmentsService } from '../attachments/attachments.service.ts';
 import type { ComponentsService } from '../components/components.service.ts';
+import type { DocumentsService } from '../documents/documents.service.ts';
+import type { LeasesService } from '../rentals/leases.service.ts';
+import type { RequestsService } from '../rentals/requests.service.ts';
+import type { RentalSummaryService } from '../rentals/summary.service.ts';
 import type { FindService } from '../find/find.service.ts';
 import type { HomesService } from '../homes/homes.service.ts';
 import type { MaintenanceService } from '../maintenance/maintenance.service.ts';
@@ -68,6 +85,10 @@ export interface McpServices {
   payments: PaymentsService;
   plans: PlansService;
   attachments: AttachmentsService;
+  leases: LeasesService;
+  requests: RequestsService;
+  rentalSummary: RentalSummaryService;
+  documents: DocumentsService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -145,7 +166,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any other files the user shares for the job in attachments (quotes, receipts, photos, warranty documents, further invoices, each with a kind and a name), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record each payment the invoice or the user shows in payments (date, amount, method such as zelle or check, account, reference); use amountPaidCents and paymentMethod only for a total with no dates, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. A job by the vendor of an active service plan is linked to the plan automatically (or give servicePlanId); set planVisit when it used one of the plan's included visits (a tune-up). Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any other files the user shares for the job in attachments (quotes, receipts, photos, warranty documents, further invoices, each with a kind and a name), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record each payment the invoice or the user shows in payments (date, amount, method such as zelle or check, account, reference); use amountPaidCents and paymentMethod only for a total with no dates, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. For a home that was rented out when the work was done, set taxTreatment: repair (fixing or maintaining) or improvement (adding value or extending life; capitalized). A job by the vendor of an active service plan is linked to the plan automatically (or give servicePlanId); set planVisit when it used one of the plan's included visits (a tune-up). Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
       inputSchema: homeParams.extend(LogProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
@@ -186,7 +207,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'List what is missing',
       description:
-        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, projects with an estimated total or approximate date to confirm, payments not matched to a job, service plans renewing within 30 days, and plans with included visits still unused in a term ending within 90 days. Fix them with set_component_model, set_project_invoice, update_project, mark_maintenance_done and update_payment.',
+        'Records that are not complete or need attention: components without a model number (needed to look up manuals and parts), projects with no invoice link and no note that there is no invoice, projects whose line items don’t add up, balances still owed, maintenance due within 30 days, projects with an estimated total or approximate date to confirm, payments not matched to a job, service plans renewing within 30 days, plans with included visits still unused in a term ending within 90 days, leases ending within 60 days, open tenant requests, home documents expiring within 30 days, and jobs done while rented that aren’t yet marked repair or improvement. Fix them with set_component_model, set_project_invoice, update_project, mark_maintenance_done and update_payment.',
       inputSchema: homeParams,
       outputSchema: TodosSchema,
       annotations: { readOnlyHint: true },
@@ -213,6 +234,20 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
           ProjectInvoiceInputSchema.parse(input),
         ),
       ),
+  );
+
+  server.registerTool(
+    'set_tax_treatment',
+    {
+      title: 'Mark a rental job repair or improvement',
+      description:
+        'For a job done while the home was rented, mark it a repair (fixing or maintaining: expensed that year) or an improvement (adding value, extending life or adapting to a new use: capitalized), leaving the rest of the job as it is. Ask the user when it isn’t clear.',
+      inputSchema: HomeItemParamsSchema.extend(TaxTreatmentInputSchema.shape),
+      outputSchema: ProjectDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.projects.setTaxTreatment(userId, homeId, id, input)),
   );
 
   server.registerTool(
@@ -512,7 +547,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Record payments',
       description:
-        'Record one or more payments, e.g. each installment of a job or the lines of a bank export (CSV) the user shares. Each has the date paid (paidOn), amount (amountCents, in cents or a dollar string), method (card, check, cash, zelle, venmo, paypal, apple_pay, transfer for a bank ACH transfer or wire, financing or other) with the card or check number in methodDetail ("Amex …1001", "1042"), the account it came from ("Joint checking …7586"), the confirmation or transaction number (reference) and a note. Give projectId when you know the job it paid for, or servicePlanId for a membership or contract fee (kept apart from job costs); otherwise give the vendor (vendorId, or vendorName, matched like log_project or created) and it waits under To do as unmatched. A project\'s amount paid, balance and paid-off date are calculated from its payments. Payments matching one already recorded (same date and amount, and the same reference if both have one) are skipped and listed under duplicates, so re-importing the same export is safe; set allowDuplicate only for a genuine second identical payment. To match imported payments to jobs, compare each vendor\'s unmatched payments with its projects\' totals and balances, and confirm uncertain matches with the user before update_payment.',
+        'Record one or more payments, e.g. each installment of a job or the lines of a bank export (CSV) the user shares. Each has the date paid (paidOn), amount (amountCents, in cents or a dollar string), method (card, check, cash, zelle, venmo, paypal, apple_pay, transfer for a bank ACH transfer or wire, financing or other) with the card or check number in methodDetail ("Amex …1001", "1042"), the account it came from ("Joint checking …7586"), the confirmation or transaction number (reference) and a note. Give projectId when you know the job it paid for, or servicePlanId for a membership or contract fee (kept apart from job costs), or leaseId for a lease’s cost such as a deposit returned; for a rental’s spending that isn’t a job (insurance, property tax, utilities, management) set expenseCategory; otherwise give the vendor (vendorId, or vendorName, matched like log_project or created) and it waits under To do as unmatched. A project\'s amount paid, balance and paid-off date are calculated from its payments. Payments matching one already recorded (same date and amount, and the same reference if both have one) are skipped and listed under duplicates, so re-importing the same export is safe; set allowDuplicate only for a genuine second identical payment. To match imported payments to jobs, compare each vendor\'s unmatched payments with its projects\' totals and balances, and confirm uncertain matches with the user before update_payment.',
       inputSchema: homeParams.extend(AddPaymentsInputSchema.shape),
       outputSchema: AddPaymentsResultSchema,
     },
@@ -656,6 +691,193 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     async ({ homeId, projectId, id }) => {
       await services.attachments.remove(userId, homeId, projectId, id);
       return { content: [{ type: 'text', text: `Removed attachment ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'set_home_periods',
+    {
+      title: 'Record when a home was lived in or rented',
+      description:
+        "Set the whole history of how a home was used: periods when the household lived there (residence) and when it was rented out (rental), each with a start and, except the current one, an end. Replaces what was recorded. Jobs are then marked as done while lived in or while rented, which matters for a rental's taxes.",
+      inputSchema: homeParams.extend(HomePeriodsInputSchema.shape),
+      outputSchema: z.object({ periods: HomePeriodSchema.array() }),
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, ...input }) =>
+      result({ periods: await services.leases.setPeriods(userId, homeId, input) }),
+  );
+
+  server.registerTool(
+    'list_leases',
+    {
+      title: 'List leases',
+      description:
+        "A rental home's leases, newest first: each set of tenants with the lease dates, rent, deposit, the broker who placed them and their fee, the lease's status (upcoming, current or ended), rent received and open requests.",
+      inputSchema: homeParams,
+      outputSchema: z.object({ leases: LeaseSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ leases: await services.leases.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'get_lease',
+    {
+      title: 'Get a lease',
+      description:
+        "One lease with the rent, deposits and fees received, payments made for it and its tenants' requests.",
+      inputSchema: HomeItemParamsSchema,
+      outputSchema: LeaseDetailSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, id }) => result(await services.leases.get(userId, homeId, id)),
+  );
+
+  server.registerTool(
+    'add_lease',
+    {
+      title: 'Add a lease',
+      description:
+        "Record a set of tenants' lease, e.g. from the signed lease the user shares: the tenants (names, emails, phones), start and end dates (endsOn is the current end after any renewal; empty for month-to-month), monthly rent and security deposit, and the broker who found them (brokerVendorId, or brokerName matched like log_project's) with their fee (brokerFeeCents; record it here, not as a payment). Set movedOutOn when tenants leave. Attach the lease document with add_documents (kind lease, leaseId).",
+      inputSchema: homeParams.extend(LeaseInputSchema.shape),
+      outputSchema: LeaseDetailSchema,
+    },
+    async ({ homeId, ...input }) =>
+      result(await services.leases.create(userId, homeId, LeaseInputSchema.parse(input))),
+  );
+
+  server.registerTool(
+    'update_lease',
+    {
+      title: 'Update a lease',
+      description:
+        "Replace a lease's details (send every field, starting from get_lease; tenants is the full list). Use it to renew (a later endsOn), change the rent, or record that the tenants moved out (movedOutOn).",
+      inputSchema: HomeItemParamsSchema.extend(LeaseInputSchema.shape),
+      outputSchema: LeaseDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.leases.update(userId, homeId, id, LeaseInputSchema.parse(input))),
+  );
+
+  server.registerTool(
+    'add_rent_payments',
+    {
+      title: 'Record rent received',
+      description:
+        "Record money received from a lease's tenants, one or many (e.g. a year of rent from a bank export): kind (rent, deposit, late_fee or other), date received, amount, the month rent is for (forMonth, its first day), method and reference. Deposits are kept apart from income. A payment matching one already recorded (same kind, date and amount) is skipped, so an export can be re-imported.",
+      inputSchema: HomeItemParamsSchema.extend(AddRentPaymentsInputSchema.shape),
+      outputSchema: LeaseDetailSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.leases.addRent(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'list_requests',
+    {
+      title: 'List tenant requests',
+      description:
+        'Fixes and upgrades tenants asked for, newest first, each with its lease, status (new, scheduled, done or declined), resolution and the job that dealt with it. Set open to see only those not yet done or declined.',
+      inputSchema: homeParams.extend({ open: z.boolean().optional() }),
+      outputSchema: z.object({ requests: TenantRequestSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, open }) =>
+      result({ requests: await services.requests.list(userId, homeId, open ?? false) }),
+  );
+
+  server.registerTool(
+    'add_request',
+    {
+      title: 'Log a tenant request',
+      description:
+        "Log a fix or upgrade a tenant asked for (e.g. from their email or text the user shares): the date asked, kind (repair or upgrade), a short title, details, and the lease it came under (leaseId; the current lease if the user doesn't say). Status starts as new.",
+      inputSchema: homeParams.extend(TenantRequestInputSchema.shape),
+      outputSchema: TenantRequestSchema,
+    },
+    async ({ homeId, ...input }) => result(await services.requests.create(userId, homeId, input)),
+  );
+
+  server.registerTool(
+    'update_request',
+    {
+      title: 'Update a tenant request',
+      description:
+        "Replace a request's details (send every field, starting from list_requests): move it to scheduled or done, link the job that dealt with it (projectId, from log_project), or decline it with the reason in resolution. resolvedOn defaults to today when it's done or declined.",
+      inputSchema: HomeItemParamsSchema.extend(TenantRequestInputSchema.shape),
+      outputSchema: TenantRequestSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.requests.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'get_rental_summary',
+    {
+      title: 'Rental year for taxes',
+      description:
+        "A rental home's year: days rented, rent and fees received (deposits shown apart), expenses by Schedule E category (repair jobs, payments with an expenseCategory, broker fees), improvements made while rented (capitalized, not expensed) and jobs done while rented that aren't yet marked repair or improvement. Mark those with set_tax_treatment, and categorize non-job spending such as insurance with add_payments (expenseCategory). It organizes records for the user's tax preparer; it isn't tax advice.",
+      inputSchema: homeParams.extend({ year: z.number().int().min(1900).max(2200) }),
+      outputSchema: RentalYearSummarySchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, year }) => result(await services.rentalSummary.year(userId, homeId, year)),
+  );
+
+  server.registerTool(
+    'list_documents',
+    {
+      title: 'List home documents',
+      description:
+        "A home's own paperwork (not a job's files): insurance policies, leases, the deed, permits, inspections, property tax and HOA documents, each with its link, expiry and the lease it belongs to.",
+      inputSchema: homeParams,
+      outputSchema: z.object({ documents: HomeDocumentSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId }) => result({ documents: await services.documents.list(userId, homeId) }),
+  );
+
+  server.registerTool(
+    'add_documents',
+    {
+      title: 'Add home documents',
+      description:
+        "List documents about the home itself as links (e.g. Google Drive files the user shares): proof of insurance, a signed lease (with leaseId), the deed, permits, inspection reports, property tax bills, HOA documents, utility accounts. Each has a kind (insurance, lease, deed, permit, inspection, tax, hoa, utility or other), a name and, for anything that lapses such as an insurance policy, its expiresOn so To do warns before it does. A link already listed is skipped. For a job's invoice, quote or photos use add_attachments instead.",
+      inputSchema: homeParams.extend(AddDocumentsInputSchema.shape),
+      outputSchema: z.object({ documents: HomeDocumentSchema.array() }),
+    },
+    async ({ homeId, ...input }) =>
+      result({ documents: await services.documents.add(userId, homeId, input) }),
+  );
+
+  server.registerTool(
+    'update_document',
+    {
+      title: 'Update a home document',
+      description: "Replace a document's kind, name, link, expiry, note and lease.",
+      inputSchema: HomeItemParamsSchema.extend(HomeDocumentInputSchema.shape),
+      outputSchema: HomeDocumentSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.documents.update(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_document',
+    {
+      title: 'Remove a home document',
+      description:
+        'Remove a document from the home (only the link here; the file stays where it is). Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.documents.remove(userId, homeId, id);
+      return { content: [{ type: 'text', text: `Removed document ${id}` }] };
     },
   );
 

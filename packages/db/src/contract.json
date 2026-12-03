@@ -16,12 +16,28 @@
       "model": "Home",
       "namespace": "public"
     },
+    "HomeDocument": {
+      "model": "HomeDocument",
+      "namespace": "public"
+    },
     "HomeInvite": {
       "model": "HomeInvite",
       "namespace": "public"
     },
     "HomeMember": {
       "model": "HomeMember",
+      "namespace": "public"
+    },
+    "HomePeriod": {
+      "model": "HomePeriod",
+      "namespace": "public"
+    },
+    "Lease": {
+      "model": "Lease",
+      "namespace": "public"
+    },
+    "LeaseTenant": {
+      "model": "LeaseTenant",
       "namespace": "public"
     },
     "MaintenanceTask": {
@@ -48,6 +64,10 @@
       "model": "ProjectLineItem",
       "namespace": "public"
     },
+    "RentPayment": {
+      "model": "RentPayment",
+      "namespace": "public"
+    },
     "Room": {
       "model": "Room",
       "namespace": "public"
@@ -58,6 +78,10 @@
     },
     "ServicePlanComponent": {
       "model": "ServicePlanComponent",
+      "namespace": "public"
+    },
+    "TenantRequest": {
+      "model": "TenantRequest",
       "namespace": "public"
     },
     "Vendor": {
@@ -586,6 +610,21 @@
                   "namespace": "public"
                 }
               },
+              "documents": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "HomeDocument",
+                  "namespace": "public"
+                }
+              },
               "invites": {
                 "cardinality": "1:N",
                 "on": {
@@ -598,6 +637,21 @@
                 },
                 "to": {
                   "model": "HomeInvite",
+                  "namespace": "public"
+                }
+              },
+              "leases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
                   "namespace": "public"
                 }
               },
@@ -646,6 +700,21 @@
                   "namespace": "public"
                 }
               },
+              "periods": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "HomePeriod",
+                  "namespace": "public"
+                }
+              },
               "projects": {
                 "cardinality": "1:N",
                 "on": {
@@ -658,6 +727,21 @@
                 },
                 "to": {
                   "model": "Project",
+                  "namespace": "public"
+                }
+              },
+              "rentPayments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "RentPayment",
                   "namespace": "public"
                 }
               },
@@ -688,6 +772,21 @@
                 },
                 "to": {
                   "model": "ServicePlan",
+                  "namespace": "public"
+                }
+              },
+              "tenantRequests": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "TenantRequest",
                   "namespace": "public"
                 }
               },
@@ -730,6 +829,143 @@
               },
               "namespaceId": "public",
               "table": "Home"
+            }
+          },
+          "HomeDocument": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "expiresOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "lease": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresOn": {
+                  "column": "expiresOn"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "url": {
+                  "column": "url"
+                }
+              },
+              "namespaceId": "public",
+              "table": "HomeDocument"
             }
           },
           "HomeInvite": {
@@ -973,6 +1209,417 @@
               "table": "HomeMember"
             }
           },
+          "HomePeriod": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "endedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "startedOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "use": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "endedOn": {
+                  "column": "endedOn"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "startedOn": {
+                  "column": "startedOn"
+                },
+                "use": {
+                  "column": "use"
+                }
+              },
+              "namespaceId": "public",
+              "table": "HomePeriod"
+            }
+          },
+          "Lease": {
+            "fields": {
+              "brokerFeeCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "brokerVendorId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "depositCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "endsOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "movedOutOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "notes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rentCents": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "startsOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "broker": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "brokerVendorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Vendor",
+                  "namespace": "public"
+                }
+              },
+              "documents": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "HomeDocument",
+                  "namespace": "public"
+                }
+              },
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "payments": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "Payment",
+                  "namespace": "public"
+                }
+              },
+              "rent": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "RentPayment",
+                  "namespace": "public"
+                }
+              },
+              "requests": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "TenantRequest",
+                  "namespace": "public"
+                }
+              },
+              "tenants": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "leaseId"
+                  ]
+                },
+                "to": {
+                  "model": "LeaseTenant",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "brokerFeeCents": {
+                  "column": "brokerFeeCents"
+                },
+                "brokerVendorId": {
+                  "column": "brokerVendorId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "depositCents": {
+                  "column": "depositCents"
+                },
+                "endsOn": {
+                  "column": "endsOn"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "movedOutOn": {
+                  "column": "movedOutOn"
+                },
+                "notes": {
+                  "column": "notes"
+                },
+                "rentCents": {
+                  "column": "rentCents"
+                },
+                "startsOn": {
+                  "column": "startsOn"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Lease"
+            }
+          },
+          "LeaseTenant": {
+            "fields": {
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "position": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "lease": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "email": {
+                  "column": "email"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "phone": {
+                  "column": "phone"
+                },
+                "position": {
+                  "column": "position"
+                }
+              },
+              "namespaceId": "public",
+              "table": "LeaseTenant"
+            }
+          },
           "MaintenanceTask": {
             "fields": {
               "componentId": {
@@ -1152,6 +1799,13 @@
                   }
                 }
               },
+              "expenseCategory": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "homeId": {
                 "nullable": false,
                 "type": {
@@ -1161,6 +1815,13 @@
               },
               "id": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -1240,6 +1901,22 @@
                   "namespace": "public"
                 }
               },
+              "lease": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              },
               "project": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1300,11 +1977,17 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "expenseCategory": {
+                  "column": "expenseCategory"
+                },
                 "homeId": {
                   "column": "homeId"
                 },
                 "id": {
                   "column": "id"
+                },
+                "leaseId": {
+                  "column": "leaseId"
                 },
                 "method": {
                   "column": "method"
@@ -1473,6 +2156,13 @@
                   "kind": "scalar"
                 }
               },
+              "taxTreatment": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "title": {
                 "nullable": false,
                 "type": {
@@ -1614,6 +2304,21 @@
                   "namespace": "public"
                 }
               },
+              "tenantRequests": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "projectId"
+                  ]
+                },
+                "to": {
+                  "model": "TenantRequest",
+                  "namespace": "public"
+                }
+              },
               "vendor": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1704,6 +2409,9 @@
                 },
                 "servicePlanId": {
                   "column": "servicePlanId"
+                },
+                "taxTreatment": {
+                  "column": "taxTreatment"
                 },
                 "title": {
                   "column": "title"
@@ -2039,6 +2747,163 @@
               },
               "namespaceId": "public",
               "table": "ProjectLineItem"
+            }
+          },
+          "RentPayment": {
+            "fields": {
+              "amountCents": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "forMonth": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "method": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "receivedOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "reference": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "lease": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "amountCents": {
+                  "column": "amountCents"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "forMonth": {
+                  "column": "forMonth"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "method": {
+                  "column": "method"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "receivedOn": {
+                  "column": "receivedOn"
+                },
+                "reference": {
+                  "column": "reference"
+                }
+              },
+              "namespaceId": "public",
+              "table": "RentPayment"
             }
           },
           "Room": {
@@ -2533,6 +3398,189 @@
               "table": "ServicePlanComponent"
             }
           },
+          "TenantRequest": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "details": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "leaseId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "projectId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "requestedOn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "resolution": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "resolvedOn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "title": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "lease": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "leaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              },
+              "project": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "projectId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Project",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "details": {
+                  "column": "details"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "leaseId": {
+                  "column": "leaseId"
+                },
+                "projectId": {
+                  "column": "projectId"
+                },
+                "requestedOn": {
+                  "column": "requestedOn"
+                },
+                "resolution": {
+                  "column": "resolution"
+                },
+                "resolvedOn": {
+                  "column": "resolvedOn"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "title": {
+                  "column": "title"
+                }
+              },
+              "namespaceId": "public",
+              "table": "TenantRequest"
+            }
+          },
           "Vendor": {
             "fields": {
               "createdAt": {
@@ -2596,6 +3644,21 @@
               }
             },
             "relations": {
+              "brokeredLeases": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "brokerVendorId"
+                  ]
+                },
+                "to": {
+                  "model": "Lease",
+                  "namespace": "public"
+                }
+              },
               "contacts": {
                 "cardinality": "1:N",
                 "on": {
@@ -3295,6 +4358,132 @@
               },
               "uniques": []
             },
+            "HomeDocument": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "expiresOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "HomeDocument_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "HomeDocument"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "HomeDocument_leaseId_idx_f789d0e1"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "HomeDocument"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "HomeDocument_homeId_idx_b04ce4f0",
+                  "prefix": "HomeDocument_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "HomeDocument_leaseId_idx_f789d0e1",
+                  "prefix": "HomeDocument_leaseId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "HomeInvite": {
               "columns": {
                 "acceptedAt": {
@@ -3525,6 +4714,328 @@
                 }
               ]
             },
+            "HomePeriod": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "endedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "startedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "use": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "HomePeriod_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "HomePeriod"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "HomePeriod_homeId_idx_b04ce4f0",
+                  "prefix": "HomePeriod_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId",
+                    "startedOn"
+                  ],
+                  "name": "HomePeriod_homeId_startedOn_idx_d199bbeb",
+                  "prefix": "HomePeriod_homeId_startedOn_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Lease": {
+              "columns": {
+                "brokerFeeCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "brokerVendorId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "depositCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "endsOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "movedOutOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "notes": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "rentCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "startsOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Lease_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Lease_brokerVendorId_idx_fe8cd07e"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "brokerVendorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Vendor"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "brokerVendorId"
+                  ],
+                  "name": "Lease_brokerVendorId_idx_fe8cd07e",
+                  "prefix": "Lease_brokerVendorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "Lease_homeId_idx_b04ce4f0",
+                  "prefix": "Lease_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId",
+                    "startsOn"
+                  ],
+                  "name": "Lease_homeId_startsOn_idx_36fac7ef",
+                  "prefix": "Lease_homeId_startsOn_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "LeaseTenant": {
+              "columns": {
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "position": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "LeaseTenant_leaseId_idx_f789d0e1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "LeaseTenant"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "LeaseTenant_leaseId_idx_f789d0e1",
+                  "prefix": "LeaseTenant_leaseId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId",
+                    "position"
+                  ],
+                  "name": "LeaseTenant_leaseId_position_idx_60dcc931",
+                  "prefix": "LeaseTenant_leaseId_position_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "MaintenanceTask": {
               "columns": {
                 "componentId": {
@@ -3703,6 +5214,11 @@
                     "precision": 3
                   }
                 },
+                "expenseCategory": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "homeId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -3716,6 +5232,11 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "method": {
                   "codecId": "pg/text@1",
@@ -3838,6 +5359,26 @@
                     "namespaceId": "public",
                     "tableName": "ServicePlan"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Payment_leaseId_idx_f789d0e1"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Payment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  }
                 }
               ],
               "indexes": [
@@ -3847,6 +5388,14 @@
                   ],
                   "name": "Payment_homeId_idx_b04ce4f0",
                   "prefix": "Payment_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "Payment_leaseId_idx_f789d0e1",
+                  "prefix": "Payment_leaseId_idx",
                   "unique": false
                 },
                 {
@@ -4003,6 +5552,11 @@
                 "servicePlanId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "taxTreatment": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": true
                 },
                 "title": {
@@ -4491,6 +6045,151 @@
               },
               "uniques": []
             },
+            "RentPayment": {
+              "columns": {
+                "amountCents": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "forMonth": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "method": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "receivedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "reference": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "RentPayment_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "RentPayment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "RentPayment_leaseId_idx_f789d0e1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "RentPayment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "RentPayment_homeId_idx_b04ce4f0",
+                  "prefix": "RentPayment_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId",
+                    "receivedOn"
+                  ],
+                  "name": "RentPayment_homeId_receivedOn_idx_d06d778f",
+                  "prefix": "RentPayment_homeId_receivedOn_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "RentPayment_leaseId_idx_f789d0e1",
+                  "prefix": "RentPayment_leaseId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Room": {
               "columns": {
                 "createdAt": {
@@ -4858,6 +6557,184 @@
               },
               "uniques": []
             },
+            "TenantRequest": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "details": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "leaseId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "projectId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "requestedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": false
+                },
+                "resolution": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "resolvedOn": {
+                  "codecId": "pg/date-string@1",
+                  "dataType": "pg/date",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "title": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "TenantRequest_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TenantRequest"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "TenantRequest_leaseId_idx_f789d0e1"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "leaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TenantRequest"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Lease"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "TenantRequest_projectId_idx_a96e4d92"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "projectId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "TenantRequest"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Project"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "TenantRequest_homeId_idx_b04ce4f0",
+                  "prefix": "TenantRequest_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId",
+                    "requestedOn"
+                  ],
+                  "name": "TenantRequest_homeId_requestedOn_idx_7c4ce112",
+                  "prefix": "TenantRequest_homeId_requestedOn_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "leaseId"
+                  ],
+                  "name": "TenantRequest_leaseId_idx_f789d0e1",
+                  "prefix": "TenantRequest_leaseId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "projectId"
+                  ],
+                  "name": "TenantRequest_projectId_idx_a96e4d92",
+                  "prefix": "TenantRequest_projectId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Vendor": {
               "columns": {
                 "createdAt": {
@@ -5186,10 +7063,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d4ceff62af4c6bf21a74d3a52cf937b6f4190a0e526ef138e8a245522a9b9837"
+    "storageHash": "9ede6fa00faa066680080697e0f8defffa8cde2e57c69cb16cf5c47338974cbf"
   },
   "execution": {
-    "executionHash": "49ed532df9de931e5db737c4bb1fb751e570871d6e0183e0701b2654d73ba280",
+    "executionHash": "2162c756b2333ea6779617991599e7acfc29652f8215881c196f9fd33b8046b6",
     "mutations": {
       "defaults": [
         {
@@ -5285,6 +7162,20 @@
             }
           },
           "ref": {
+            "entry": "HomeDocument",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
             "entry": "HomeInvite",
             "field": "createdAt",
             "namespace": "public"
@@ -5300,6 +7191,34 @@
           },
           "ref": {
             "entry": "HomeMember",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "HomePeriod",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Lease",
             "field": "createdAt",
             "namespace": "public"
           }
@@ -5390,6 +7309,20 @@
             }
           },
           "ref": {
+            "entry": "RentPayment",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
             "entry": "Room",
             "field": "createdAt",
             "namespace": "public"
@@ -5405,6 +7338,20 @@
           },
           "ref": {
             "entry": "ServicePlan",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "TenantRequest",
             "field": "createdAt",
             "namespace": "public"
           }

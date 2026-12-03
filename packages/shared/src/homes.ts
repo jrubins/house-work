@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { optionalInt, optionalText, requiredText } from './common.ts';
+import { HomeUseSchema } from './rentals.ts';
 
 /** What a member may do: owners also manage the household; viewers only read. */
 export const ROLES = ['owner', 'editor', 'viewer'] as const;
@@ -25,6 +26,10 @@ export const HomeSchema = z.object({
   address: z.string().nullable(),
   yearBuilt: z.number().int().nullable(),
   role: RoleSchema,
+  /** How it's used today, from its periods (null if none are recorded). */
+  currentUse: HomeUseSchema.nullable(),
+  /** It has been rented out at some point. */
+  hasRental: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type Home = z.infer<typeof HomeSchema>;

@@ -10,6 +10,9 @@ import { MatchPayment } from '@/features/payments/match-payment';
 import { PaymentList } from '@/features/payments/payment-list';
 import { useUpdatePayment } from '@/features/payments/queries';
 import { projectsQueryOptions } from '@/features/projects/queries';
+import { useSetTaxTreatment } from '@/features/rentals/queries';
+import { RequestList } from '@/features/rentals/request-list';
+import { DocumentList } from '@/features/documents/document-list';
 import { useMarkMaintenanceDone } from '@/features/maintenance/queries';
 import { ComponentModelRow } from '@/features/todos/component-model-row';
 import { ProjectInvoiceRow } from '@/features/todos/project-invoice-row';
@@ -28,6 +31,7 @@ export function TodosPage() {
   const markDone = useMarkMaintenanceDone(home.id);
   const { data: allProjects } = useSuspenseQuery(projectsQueryOptions(home.id));
   const updatePayment = useUpdatePayment(home.id);
+  const setTaxTreatment = useSetTaxTreatment(home.id);
   const editable = canEdit(home.role);
   const {
     componentsWithoutModel: components,
@@ -39,6 +43,10 @@ export function TodosPage() {
     unmatchedPayments,
     plansRenewing,
     plansWithUnusedVisits,
+    leasesEnding,
+    openRequests,
+    documentsExpiring,
+    jobsToClassify,
   } = todos;
 
   return (
@@ -141,6 +149,111 @@ export function TodosPage() {
         </Panel>
       ) : null}
 
+      {openRequests.length > 0 ? (
+        <Panel title={`Tenant requests to handle (${openRequests.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Requests not yet done or declined, oldest first.{' '}
+            <Link
+              to="/homes/$homeId/rental"
+              params={{ homeId: home.id }}
+              className="text-link underline underline-offset-2"
+            >
+              Update them on the Rental page
+            </Link>
+            .
+          </p>
+          <RequestList homeId={home.id} requests={openRequests} />
+        </Panel>
+      ) : null}
+
+      {leasesEnding.length > 0 ? (
+        <Panel title={`Leases ending soon (${leasesEnding.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Renew, or plan for the move-out and finding new tenants.
+          </p>
+          <ul className="divide-y">
+            {leasesEnding.map((lease) => (
+              <li key={lease.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <Link
+                  to="/homes/$homeId/rental"
+                  params={{ homeId: home.id }}
+                  className="flex-1 font-semibold hover:underline"
+                >
+                  {lease.tenants.map((t) => t.name).join(', ')}
+                </Link>
+                <span className="text-sm">Ends {lease.endsOn ? formatDate(lease.endsOn) : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {documentsExpiring.length > 0 ? (
+        <Panel title={`Documents expiring (${documentsExpiring.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Renew each one and add the new document on the Documents page.
+          </p>
+          <DocumentList documents={documentsExpiring} today={todayIso()} />
+        </Panel>
+      ) : null}
+
+      {jobsToClassify.length > 0 ? (
+        <Panel title={`Rental jobs to classify (${jobsToClassify.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Work done while the home was rented: a repair is expensed that year; an improvement is
+            capitalized. Check with your tax preparer when unsure.
+          </p>
+          <ul className="divide-y">
+            {jobsToClassify.map((project) => (
+              <li key={project.id} className="flex flex-wrap items-center gap-2 py-3">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to="/homes/$homeId/projects/$projectId"
+                    params={{ homeId: home.id, projectId: project.id }}
+                    className="truncate font-semibold hover:underline"
+                  >
+                    {project.title}
+                  </Link>
+                  <span className="text-muted-foreground text-xs">
+                    {formatDate(project.completedOn)} · {formatMoney(project.costCents)}
+                  </span>
+                </span>
+                {editable ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`${project.title} was a repair`}
+                      onClick={() =>
+                        setTaxTreatment.mutate({
+                          projectId: project.id,
+                          input: { taxTreatment: 'repair' },
+                        })
+                      }
+                    >
+                      Repair
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`${project.title} was an improvement`}
+                      onClick={() =>
+                        setTaxTreatment.mutate({
+                          projectId: project.id,
+                          input: { taxTreatment: 'improvement' },
+                        })
+                      }
+                    >
+                      Improvement
+                    </Button>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
       {plansWithUnusedVisits.length > 0 ? (
         <Panel title={`Included visits to book (${plansWithUnusedVisits.length})`}>
           <p className="text-muted-foreground -mt-2 text-sm">
@@ -231,6 +344,8 @@ export function TodosPage() {
                             note: p.note,
                             vendorId: p.vendor?.id ?? null,
                             servicePlanId: null,
+                            leaseId: null,
+                            expenseCategory: null,
                             projectId,
                           },
                         })

@@ -15,6 +15,7 @@ import {
 import { AttachmentSchema, attachmentFields } from './attachments.ts';
 import { ComponentActionSchema } from './components.ts';
 import { PaymentMethodSchema, PaymentSchema, paymentFields } from './payments.ts';
+import { HomeUseSchema, TaxTreatmentSchema } from './rentals.ts';
 
 const Ref = z.object({ id: z.number().int(), name: z.string() });
 
@@ -81,6 +82,10 @@ export const ProjectSummarySchema = z.object({
   servicePlan: Ref.nullable(),
   /** It used one of the plan's included visits. */
   planVisit: z.boolean(),
+  /** How the home was used when the work was done (null outside the recorded periods). */
+  homeUse: HomeUseSchema.nullable(),
+  /** For a rental: repair (expensed) or improvement (capitalized). */
+  taxTreatment: TaxTreatmentSchema.nullable(),
 });
 export type ProjectSummary = z.infer<typeof ProjectSummarySchema>;
 
@@ -223,6 +228,13 @@ export const ProjectInputSchema = z.object({
   servicePlanId: optionalId,
   /** It used one of the plan's included visits (a tune-up). */
   planVisit: z.boolean().default(false),
+  /** For a rental: repair (expensed) or improvement (capitalized). */
+  taxTreatment: z
+    .preprocess(
+      (value) => (value === '' || value === undefined ? null : value),
+      TaxTreatmentSchema.nullable(),
+    )
+    .default(null),
 });
 export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 export type ProjectInputForm = z.input<typeof ProjectInputSchema>;

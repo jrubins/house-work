@@ -20,6 +20,11 @@ model Home {
   payments       Payment[]
   servicePlans   ServicePlan[]
   attachments    ProjectAttachment[]
+  periods        HomePeriod[]
+  leases         Lease[]
+  rentPayments   RentPayment[]
+  tenantRequests TenantRequest[]
+  documents      HomeDocument[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -90,6 +95,7 @@ model Vendor {
   contacts VendorContact[]
   payments Payment[]
   servicePlans ServicePlan[]
+  brokeredLeases Lease[]
 
   @@unique([homeId, name])
 }
@@ -192,6 +198,8 @@ model Project {
   servicePlan     ServicePlan?       @relation(fields: [servicePlanId], references: [id], onDelete: SetNull)
   // True when it used one of the plan's included visits (a tune-up).
   planVisit       Boolean            @default(false)
+  // For a rental's taxes: repair (expensed) | improvement (capitalized). Null: not decided.
+  taxTreatment    String?
   createdByUserId String
   createdAt       DateTime           @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
@@ -201,6 +209,7 @@ model Project {
   warranties Warranty[]
   payments   Payment[]
   attachments ProjectAttachment[]
+  tenantRequests TenantRequest[]
 
   @@index([homeId, completedOn])
 }
@@ -286,6 +295,11 @@ model Payment {
   // A membership or contract fee rather than a job.
   servicePlanId Int?
   servicePlan  ServicePlan? @relation(fields: [servicePlanId], references: [id], onDelete: SetNull)
+  // A lease's cost: the broker's fee, a deposit returned.
+  leaseId      Int?
+  lease        Lease?   @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  // A rental expense category for spending that isn't a job (insurance, commissions…).
+  expenseCategory String?
   paidOn       Date
   amountCents  Int
   // card | check | cash | zelle | venmo | paypal | apple_pay | transfer | financing | other
@@ -377,4 +391,125 @@ model ProjectAttachment {
 
   @@index([homeId])
   @@index([projectId, position])
+}
+
+// When a home was lived in and when it was rented out.
+model HomePeriod {
+  id        Int      @id @default(autoincrement())
+  homeId    Int
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  // residence | rental
+  use       String
+  startedOn Date
+  // Null for the current period.
+  endedOn   Date?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId, startedOn])
+}
+
+// One set of tenants' lease.
+model Lease {
+  id              Int       @id @default(autoincrement())
+  homeId          Int
+  home            Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  startsOn        Date
+  // The current end of the lease (after any renewal); null for month-to-month.
+  endsOn          Date?
+  // When the tenants moved out, if they did.
+  movedOutOn      Date?
+  rentCents       Int?
+  depositCents    Int?
+  brokerVendorId  Int?
+  broker          Vendor?   @relation(fields: [brokerVendorId], references: [id], onDelete: SetNull)
+  // What the broker charged to find these tenants.
+  brokerFeeCents Int?
+  notes           String?
+  createdAt       DateTime  @default(now()) @onCreate(now())
+
+  tenants   LeaseTenant[]
+  rent      RentPayment[]
+  payments  Payment[]
+  requests  TenantRequest[]
+  documents HomeDocument[]
+
+  @@index([homeId, startsOn])
+}
+
+model LeaseTenant {
+  id       Int     @id @default(autoincrement())
+  leaseId  Int
+  lease    Lease   @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  email    String?
+  phone    String?
+
+  @@index([leaseId, position])
+}
+
+// Money received from tenants: rent, a deposit, a fee.
+model RentPayment {
+  id          Int      @id @default(autoincrement())
+  homeId      Int
+  home        Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  leaseId     Int
+  lease       Lease    @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  // rent | deposit | late_fee | other
+  kind        String
+  receivedOn  Date
+  amountCents Int
+  // The month the rent is for (its first day), when it's rent.
+  forMonth    Date?
+  method      String?
+  reference   String?
+  note        String?
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId, receivedOn])
+  @@index([leaseId])
+}
+
+// A fix or upgrade a tenant asked for.
+model TenantRequest {
+  id          Int      @id @default(autoincrement())
+  homeId      Int
+  home        Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  leaseId     Int?
+  lease       Lease?   @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  requestedOn Date
+  // repair | upgrade
+  kind        String
+  title       String
+  details     String?
+  // new | scheduled | done | declined
+  status      String
+  // Why it was declined, or how it was resolved.
+  resolution  String?
+  resolvedOn  Date?
+  // The job that dealt with it.
+  projectId   Int?
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId, requestedOn])
+}
+
+// A document about the home itself: insurance, deed, permit, inspection, a lease.
+model HomeDocument {
+  id        Int      @id @default(autoincrement())
+  homeId    Int
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  leaseId   Int?
+  lease     Lease?   @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  // insurance | lease | deed | permit | inspection | tax | hoa | utility | other
+  kind      String
+  name      String
+  url       String
+  // When it stops being valid (an insurance policy's end).
+  expiresOn Date?
+  note      String?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId])
 }

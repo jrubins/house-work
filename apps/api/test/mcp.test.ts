@@ -87,6 +87,14 @@ describe('MCP endpoint', () => {
         'update_plan',
         'add_attachments',
         'delete_attachment',
+        'set_home_periods',
+        'add_lease',
+        'add_rent_payments',
+        'add_request',
+        'update_request',
+        'get_rental_summary',
+        'add_documents',
+        'set_tax_treatment',
       ]),
     );
     await client.close();
@@ -269,6 +277,10 @@ describe('MCP endpoint', () => {
       unmatchedPayments: [],
       plansRenewing: [],
       plansWithUnusedVisits: [],
+      leasesEnding: [],
+      openRequests: [],
+      documentsExpiring: [],
+      jobsToClassify: [],
     });
     await client.close();
   });

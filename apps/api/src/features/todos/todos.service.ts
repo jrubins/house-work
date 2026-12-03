@@ -6,7 +6,10 @@ const addDays = (iso: string, days: number) =>
 import type { ComponentsService } from '../components/components.service.ts';
 import type { MaintenanceService } from '../maintenance/maintenance.service.ts';
 import type { PaymentsService } from '../payments/payments.service.ts';
+import type { DocumentsService } from '../documents/documents.service.ts';
 import type { PlansService } from '../plans/plans.service.ts';
+import type { LeasesService } from '../rentals/leases.service.ts';
+import type { RequestsService } from '../rentals/requests.service.ts';
 import type { ProjectsService } from '../projects/projects.service.ts';
 
 /**
@@ -21,6 +24,7 @@ export function createTodosService(
   maintenance: MaintenanceService,
   payments: PaymentsService,
   plans: PlansService,
+  rentals: { leases: LeasesService; requests: RequestsService; documents: DocumentsService },
 ) {
   return {
     async list(userId: string, homeId: number): Promise<Todos> {
@@ -38,6 +42,23 @@ export function createTodosService(
       const within = (date: string | null, days: number) =>
         date !== null && date <= addDays(today, days);
       const active = (await plans.list(userId, homeId)).filter((p) => p.status === 'active');
+      const leasesEnding = (await rentals.leases.list(userId, homeId))
+        .filter((l) => l.status === 'current' && within(l.endsOn, 60))
+        .toSorted((a, b) => (a.endsOn ?? '').localeCompare(b.endsOn ?? ''));
+      const openRequests = (await rentals.requests.list(userId, homeId, true)).toReversed();
+      const documents = await rentals.documents.list(userId, homeId);
+      // A document replaced by a newer one of its kind (next year's policy) isn't flagged.
+      const documentsExpiring = documents.filter(
+        (d) =>
+          within(d.expiresOn, 30) &&
+          !documents.some(
+            (other) =>
+              other.kind === d.kind &&
+              other.expiresOn !== null &&
+              d.expiresOn !== null &&
+              other.expiresOn > d.expiresOn,
+          ),
+      );
       const bySoonest = (a: Plan, b: Plan) => (a.renewsOn ?? '').localeCompare(b.renewsOn ?? '');
       return {
         componentsWithoutModel: allComponents.filter((c) => !c.model),
@@ -46,6 +67,10 @@ export function createTodosService(
         projectsWithBalance,
         maintenanceDue,
         projectsToConfirm: allProjects.filter((p) => p.costEstimated || p.dateApproximate),
+        leasesEnding,
+        openRequests,
+        documentsExpiring,
+        jobsToClassify: allProjects.filter((p) => p.homeUse === 'rental' && !p.taxTreatment),
         unmatchedPayments,
         plansRenewing: active.filter((p) => within(p.renewsOn, 30)).toSorted(bySoonest),
         plansWithUnusedVisits: active

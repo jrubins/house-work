@@ -2,12 +2,13 @@ import {
   COMPONENT_ACTION_LABELS,
   LINE_ITEM_KIND_LABELS,
   PAYMENT_METHOD_LABELS,
+  TAX_TREATMENT_LABELS,
   WARRANTY_KIND_LABELS,
   type ProjectDetail,
 } from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { ExternalLink, FileText, FileX, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { ExternalLink, FileText, FileX, KeyRound, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { FormError } from '@/components/form-field';
@@ -129,6 +130,18 @@ export function ProjectPage() {
                 ) : null}
               </div>
             </dl>
+            {project.homeUse === 'rental' ? (
+              <p className="text-sm">
+                <KeyRound
+                  aria-hidden
+                  className="text-primary mr-1.5 inline size-4 align-text-bottom"
+                />
+                Done while the home was rented
+                {project.taxTreatment
+                  ? ` · ${TAX_TREATMENT_LABELS[project.taxTreatment].toLowerCase()}`
+                  : ' · not yet marked repair or improvement'}
+              </p>
+            ) : null}
             {project.servicePlan ? (
               <p className="text-sm">
                 <ShieldCheck

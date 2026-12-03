@@ -14,6 +14,8 @@ import {
   type Role,
   type UpdateHome,
   type UpdateMember,
+  HomeUseSchema,
+  homeUseOn,
 } from '@app/shared';
 import { conflict, gone, notFound } from '../../lib/http-error.ts';
 import type { RequireAccess } from './access.ts';
@@ -29,14 +31,21 @@ type HomeRow = {
   createdAt: Date;
 };
 
-const toHome = (row: HomeRow, role: Role): Home => ({
-  id: row.id,
-  name: row.name,
-  address: row.address,
-  yearBuilt: row.yearBuilt,
-  role,
-  createdAt: row.createdAt.toISOString(),
-});
+type PeriodRow = { use: string; startedOn: string; endedOn: string | null };
+
+const toHome = (row: HomeRow, role: Role, periods: readonly PeriodRow[]): Home => {
+  const uses = periods.map((p) => ({ ...p, use: HomeUseSchema.parse(p.use) }));
+  return {
+    id: row.id,
+    name: row.name,
+    address: row.address,
+    yearBuilt: row.yearBuilt,
+    role,
+    currentUse: homeUseOn(uses, new Date().toISOString().slice(0, 10)),
+    hasRental: uses.some((p) => p.use === 'rental'),
+    createdAt: row.createdAt.toISOString(),
+  };
+};
 
 type InviteRow = {
   id: number;
@@ -72,6 +81,8 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
  * doesn't belong to is reported as not found.
  */
 export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl: string) {
+  const periodsOf = (homeId: number) => db.orm.public.HomePeriod.where({ homeId }).all();
+
   /** Owners left in a home if `exceptMemberId` stopped being one. */
   async function otherOwners(homeId: number, exceptMemberId: number): Promise<number> {
     const owners = await db.orm.public.HomeMember.where({ homeId, role: 'owner' })
@@ -84,18 +95,24 @@ export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl:
     async list(userId: string): Promise<Home[]> {
       const memberships = await db.orm.public.HomeMember.where({ userId })
         .select('role', 'homeId')
-        .include('home', (home) => home.select('id', 'name', 'address', 'yearBuilt', 'createdAt'))
+        .include('home', (home) =>
+          home
+            .select('id', 'name', 'address', 'yearBuilt', 'createdAt')
+            .include('periods', (periods) => periods.select('use', 'startedOn', 'endedOn')),
+        )
         .orderBy([(m) => m.createdAt.asc(), (m) => m.id.asc()])
         .all();
       // The foreign key guarantees the home; the ORM types every to-one include as nullable.
-      return memberships.flatMap((m) => (m.home ? [toHome(m.home, RoleSchema.parse(m.role))] : []));
+      return memberships.flatMap((m) =>
+        m.home ? [toHome(m.home, RoleSchema.parse(m.role), m.home.periods)] : [],
+      );
     },
 
     async get(userId: string, homeId: number): Promise<Home> {
       const { role } = await requireAccess(userId, homeId, 'view');
       const row = await db.orm.public.Home.first({ id: homeId });
       if (!row) throw notFound(`Home ${homeId} not found`);
-      return toHome(row, role);
+      return toHome(row, role, await periodsOf(homeId));
     },
 
     async create(userId: string, input: CreateHome): Promise<Home> {
@@ -114,7 +131,7 @@ export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl:
         });
         return row;
       });
-      return toHome(home, 'owner');
+      return toHome(home, 'owner', []);
     },
 
     async update(userId: string, homeId: number, input: UpdateHome): Promise<Home> {
@@ -125,7 +142,7 @@ export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl:
         yearBuilt: input.yearBuilt,
       });
       if (!row) throw notFound(`Home ${homeId} not found`);
-      return toHome(row, role);
+      return toHome(row, role, await periodsOf(homeId));
     },
 
     async remove(userId: string, homeId: number): Promise<void> {
@@ -262,9 +279,10 @@ export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl:
         if (!invite) throw notFound('This invite link isn’t valid');
         const home = await tx.orm.public.Home.first({ id: invite.homeId });
         if (!home) throw notFound('This invite link isn’t valid');
+        const periods = await tx.orm.public.HomePeriod.where({ homeId: home.id }).all();
 
         const existing = await tx.orm.public.HomeMember.where({ homeId: home.id, userId }).first();
-        if (existing) return toHome(home, RoleSchema.parse(existing.role));
+        if (existing) return toHome(home, RoleSchema.parse(existing.role), periods);
 
         const status = inviteStatus(invite);
         if (status === 'accepted') throw gone('This invite has already been used');
@@ -282,7 +300,7 @@ export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl:
           acceptedAt: new Date(),
           acceptedByUserId: userId,
         });
-        return toHome(home, role);
+        return toHome(home, role, periods);
       });
     },
   };

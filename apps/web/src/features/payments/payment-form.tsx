@@ -32,6 +32,8 @@ export function PaymentForm({ projectId, today, onSubmit, onCancel }: PaymentFor
     note: '',
     projectId,
     servicePlanId: '',
+    leaseId: '',
+    expenseCategory: '',
     vendorId: '',
   };
   const form = useForm({

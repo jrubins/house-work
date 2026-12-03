@@ -406,6 +406,36 @@ describe('lease terms', () => {
   });
 });
 
+describe('lease tenants', () => {
+  it('keep their ids when the lease is saved again, renamed by id or matched by name', async () => {
+    const { api } = await rental();
+    const lease = await addLease(api, {
+      terms: [{ startsOn: '2025-09-01' }],
+      tenants: [{ name: 'Aidan' }, { name: 'Liam' }, { name: 'Moving out' }],
+    });
+    const [aidan, liam] = lease.tenants;
+
+    const res = await api
+      .put(`/leases/${lease.id}`, {
+        terms: [{ startsOn: '2025-09-01' }],
+        tenants: [
+          { name: 'liam', email: 'liam@example.com' },
+          { id: aidan?.id, name: 'Aidan Murphy' },
+          { name: 'New roommate' },
+        ],
+      })
+      .expect(200);
+    const tenants = LeaseDetailSchema.parse(res.body).tenants;
+
+    expect(tenants.map((t) => [t.id, t.name])).toEqual([
+      [liam?.id, 'liam'],
+      [aidan?.id, 'Aidan Murphy'],
+      [expect.any(Number), 'New roommate'],
+    ]);
+    expect(tenants.map((t) => t.id)).not.toContain(lease.tenants[2]?.id);
+  });
+});
+
 describe('tax treatment', () => {
   it('marks a job repair or improvement on its own', async () => {
     const { home, house, api } = await rental();

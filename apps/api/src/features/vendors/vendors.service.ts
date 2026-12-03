@@ -1,6 +1,7 @@
 import type { Db } from '@app/db';
 import type { Vendor, VendorInput, VendorSummary } from '@app/shared';
 import { conflict, notFound } from '../../lib/http-error.ts';
+import { keepFrom } from '../../lib/names.ts';
 import type { RequireAccess } from '../homes/access.ts';
 
 type VendorRow = {
@@ -53,11 +54,21 @@ export function createVendorsService(db: Db, requireAccess: RequireAccess) {
 
   type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
+  /** Saves the contact list in place, so contacts keep their ids (see writeTenants). */
   async function writeContacts(tx: Tx, vendorId: number, input: VendorInput): Promise<void> {
-    await tx.orm.public.VendorContact.where({ vendorId }).deleteAll();
-    for (const [position, contact] of input.contacts.entries()) {
-      await tx.orm.public.VendorContact.create({ vendorId, position, ...contact });
+    const existing = await tx.orm.public.VendorContact.where({ vendorId }).all();
+    const kept = new Set<number>();
+    for (const [position, { id, ...contact }] of input.contacts.entries()) {
+      const match = keepFrom(existing, kept, id, contact.name);
+      if (match) {
+        kept.add(match.id);
+        await tx.orm.public.VendorContact.where({ id: match.id }).update({ position, ...contact });
+      } else {
+        await tx.orm.public.VendorContact.create({ vendorId, position, ...contact });
+      }
     }
+    const gone = existing.filter((c) => !kept.has(c.id)).map((c) => c.id);
+    if (gone.length > 0) await tx.orm.public.VendorContact.where((c) => c.id.in(gone)).deleteAll();
   }
 
   const fields = (input: VendorInput) => ({

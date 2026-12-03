@@ -80,3 +80,21 @@ export function findByName<T extends { id: number; name: string }>(
     })
     .toSorted((x, y) => Number(x.match === 'close') - Number(y.match === 'close') || x.id - y.id);
 }
+
+/**
+ * For saving a list in place: the existing row to update for an entry, by its id if given,
+ * otherwise by the same name (ignoring case and punctuation), skipping rows already used.
+ */
+export function keepFrom<T extends { id: number; name: string }>(
+  existing: readonly T[],
+  used: ReadonlySet<number>,
+  id: number | null,
+  name: string,
+): T | undefined {
+  const free = existing.filter((row) => !used.has(row.id));
+  if (id !== null) {
+    const byId = free.find((row) => row.id === id);
+    if (byId) return byId;
+  }
+  return free.find((row) => normalizeName(row.name) === normalizeName(name));
+}

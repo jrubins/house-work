@@ -199,6 +199,8 @@ export const LeaseInputSchema = z.object({
   tenants: z
     .array(
       z.object({
+        /** An existing tenant to update (a rename keeps them); otherwise matched by name. */
+        id: optionalId,
         name: requiredText(120, 'Enter the tenant’s name'),
         email: optionalText(200),
         phone: optionalText(40),

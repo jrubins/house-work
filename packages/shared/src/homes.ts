@@ -50,6 +50,13 @@ export const CreateHomeSchema = z.object({
   displayName: requiredText(80, 'Enter your name'),
 });
 export type CreateHome = z.infer<typeof CreateHomeSchema>;
+
+/** The add_home tool: like CreateHomeSchema, but the name shown defaults to the one used before. */
+export const AddHomeInputSchema = z.object({
+  ...homeFields,
+  displayName: optionalText(80),
+});
+export type AddHomeInput = z.infer<typeof AddHomeInputSchema>;
 export type CreateHomeForm = z.input<typeof CreateHomeSchema>;
 
 // --- Members --------------------------------------------------------------------------------

@@ -1,4 +1,6 @@
 import {
+  AddHomeInputSchema,
+  UpdateHomeSchema,
   TaxTreatmentInputSchema,
   AddDocumentsInputSchema,
   AddRentPaymentsInputSchema,
@@ -120,6 +122,36 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
       annotations: { readOnlyHint: true },
     },
     async () => result({ homes: await services.homes.list(userId) }),
+  );
+
+  server.registerTool(
+    'add_home',
+    {
+      title: 'Add a home',
+      description:
+        'Add a home to the user\'s account (e.g. a house they used to live in and now rent out, or a new one): its name (often the address, "621 W Barry Ave, Apt 201"), address and year built. The user becomes its owner; displayName is how they appear to its household and defaults to the name they use in their other homes. Then record its history with set_home_periods (when they lived there, when it was rented) and its leases with add_lease. Check list_homes first so the same home isn\'t added twice.',
+      inputSchema: AddHomeInputSchema,
+      outputSchema: HomeSchema,
+    },
+    async ({ displayName, ...home }) =>
+      result(
+        await services.homes.create(userId, {
+          ...home,
+          displayName: displayName ?? (await services.homes.displayNameFor(userId)) ?? 'Owner',
+        }),
+      ),
+  );
+
+  server.registerTool(
+    'update_home',
+    {
+      title: 'Update a home',
+      description: "Change a home's name, address or year built (send all three; owners only).",
+      inputSchema: homeParams.extend(UpdateHomeSchema.shape),
+      outputSchema: HomeSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, ...input }) => result(await services.homes.update(userId, homeId, input)),
   );
 
   server.registerTool(

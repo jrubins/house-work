@@ -115,6 +115,14 @@ export function createHomesService(db: Db, requireAccess: RequireAccess, webUrl:
       return toHome(row, role, await periodsOf(homeId));
     },
 
+    /** The name the user goes by in their homes (the most recent one they joined), if any. */
+    async displayNameFor(userId: string): Promise<string | null> {
+      const member = await db.orm.public.HomeMember.where({ userId })
+        .orderBy([(m) => m.createdAt.desc(), (m) => m.id.desc()])
+        .first();
+      return member?.displayName ?? null;
+    },
+
     async create(userId: string, input: CreateHome): Promise<Home> {
       const { displayName, ...fields } = input;
       const home = await db.transaction(async (tx) => {

@@ -55,6 +55,8 @@ describe('MCP endpoint', () => {
     expect(tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
         'list_homes',
+        'add_home',
+        'update_home',
         'get_home_summary',
         'list_projects',
         'log_project',
@@ -97,6 +99,37 @@ describe('MCP endpoint', () => {
         'set_tax_treatment',
       ]),
     );
+    await client.close();
+  });
+
+  it('adds a home for the user, named as in their other homes', async () => {
+    const userId = uniqueUserId();
+    const auth = await bearer(userId);
+    await houseApi(app, auth).home(unique('Ridgeway'));
+    const client = await connect(userId);
+    const name = unique('621 W Barry Ave, Apt 201');
+
+    const added = HomeSchema.parse(
+      (
+        await client.callTool({
+          name: 'add_home',
+          arguments: { name, address: '621 W Barry Ave, Apt 201, Chicago, IL' },
+        })
+      ).structuredContent,
+    );
+    expect(added).toMatchObject({ name, role: 'owner', currentUse: null, hasRental: false });
+
+    const members = await request(app)
+      .get(`/homes/${added.id}/members`)
+      .set('Authorization', auth)
+      .expect(200);
+    expect(members.body).toEqual([expect.objectContaining({ displayName: 'Owner', isYou: true })]);
+
+    const renamed = await client.callTool({
+      name: 'update_home',
+      arguments: { homeId: added.id, name: `${name} (rental)`, address: null, yearBuilt: 1924 },
+    });
+    expect(HomeSchema.parse(renamed.structuredContent)).toMatchObject({ yearBuilt: 1924 });
     await client.close();
   });
 

@@ -1,6 +1,8 @@
 import {
   CATEGORIES,
   CATEGORY_LABELS,
+  COMPONENT_CONDITION_LABELS,
+  COMPONENT_CONDITIONS,
   ComponentInputSchema,
   type ComponentDetail,
   type ComponentInput,
@@ -29,6 +31,7 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
     location: component?.location ?? '',
     // Not edited here; kept so saving doesn't take the component off the checklist.
     catalogKey: component?.catalogKey ?? '',
+    condition: component?.condition ?? 'working',
     make: component?.make ?? '',
     model: component?.model ?? '',
     serialNumber: component?.serialNumber ?? '',
@@ -91,6 +94,17 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
               {rooms.map((room) => (
                 <option key={room.id} value={room.id}>
                   {room.name}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </form.Field>
+        <form.Field name="condition">
+          {(field) => (
+            <SelectField field={field} id={`${prefix}-condition`} label="Condition">
+              {COMPONENT_CONDITIONS.map((condition) => (
+                <option key={condition} value={condition}>
+                  {COMPONENT_CONDITION_LABELS[condition]}
                 </option>
               ))}
             </SelectField>

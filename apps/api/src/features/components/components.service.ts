@@ -2,7 +2,11 @@ import type { Db } from '@app/db';
 import {
   CategorySchema,
   ComponentActionSchema,
+  ComponentConditionSchema,
   type Component,
+  type ComponentCheck,
+  type ComponentCheckInput,
+  type AddComponentChecksInput,
   type ComponentDetail,
   type ComponentInput,
   type ComponentModelInput,
@@ -17,7 +21,7 @@ import {
   NAMEPLATE_EQUIPMENT,
   NAMEPLATE_FIELD_LABELS,
   PhotoKindSchema,
-  catalogKeyFor,
+  catalogKeysFor,
   sortPhotos,
   unitForWork,
   type AddComponentPhotosInput,
@@ -46,7 +50,10 @@ type ComponentRow = {
   expectedLifeYears: number | null;
   warrantyExpiresOn: string | null;
   notes: string | null;
+  condition: string;
   work: { project: { completedOn: string } | null }[];
+  alsoItems: { key: string }[];
+  checks: { doneOn: string | null }[];
 };
 
 /** The latest of some ISO dates (they sort as text), or null. */
@@ -59,6 +66,9 @@ const toComponent = (row: ComponentRow): Component => ({
   room: row.room,
   location: row.location,
   catalogKey: row.catalogKey,
+  alsoCatalogKeys: row.alsoItems.map((i) => i.key).toSorted(),
+  condition: ComponentConditionSchema.parse(row.condition),
+  openChecks: row.checks.filter((c) => c.doneOn === null).length,
   make: row.make,
   model: row.model,
   serialNumber: row.serialNumber,
@@ -69,6 +79,13 @@ const toComponent = (row: ComponentRow): Component => ({
   notes: row.notes,
   lastWorkOn: latest(row.work.flatMap((w) => (w.project ? [w.project.completedOn] : []))),
 });
+
+const toCheck = (row: {
+  id: number;
+  text: string;
+  doneOn: string | null;
+  answer: string | null;
+}): ComponentCheck => ({ id: row.id, text: row.text, doneOn: row.doneOn, answer: row.answer });
 
 type PhotoRow = {
   id: number;
@@ -93,7 +110,9 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       .include('room', (room) => room.select('id', 'name'))
       .include('work', (work) =>
         work.select('id').include('project', (project) => project.select('completedOn')),
-      );
+      )
+      .include('alsoItems', (items) => items.select('key'))
+      .include('checks', (checks) => checks.select('doneOn'));
 
   async function checkRoom(homeId: number, roomId: number | null): Promise<void> {
     if (roomId === null) return;
@@ -115,7 +134,20 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
     expectedLifeYears: input.expectedLifeYears,
     warrantyExpiresOn: input.warrantyExpiresOn,
     notes: input.notes,
+    condition: input.condition,
   });
+
+  /** Sets the other checklist items a component counts for, when they're given. */
+  async function writeAlsoItems(homeId: number, componentId: number, input: ComponentInput) {
+    if (input.alsoCatalogKeys === undefined) return;
+    await db.transaction(async (tx) => {
+      await tx.orm.public.ComponentChecklistItem.where({ componentId }).deleteAll();
+      for (const key of new Set(input.alsoCatalogKeys)) {
+        if (key === input.catalogKey) continue;
+        await tx.orm.public.ComponentChecklistItem.create({ homeId, componentId, key });
+      }
+    });
+  }
 
   const service = {
     async list(userId: string, homeId: number): Promise<Component[]> {
@@ -216,8 +248,16 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
           ];
         })
         .toSorted((a, b) => a.panel.name.localeCompare(b.panel.name) || a.id - b.id);
+      const checks = (
+        await db.orm.public.ComponentCheck.where({ homeId, componentId: id })
+          .orderBy([(c) => c.id.asc()])
+          .all()
+      )
+        .map(toCheck)
+        .toSorted((a, b) => Number(a.doneOn !== null) - Number(b.doneOn !== null));
       return {
         ...toComponent(row),
+        checks,
         poweredBy,
         photos: sortPhotos(photos.filter((p) => p.unitId === null).map(toPhoto)),
         history,
@@ -229,7 +269,12 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
     async create(userId: string, homeId: number, input: ComponentInput): Promise<ComponentDetail> {
       await requireAccess(userId, homeId, 'edit');
       await checkRoom(homeId, input.roomId);
-      const row = await db.orm.public.Component.create({ homeId, ...fields(input) });
+      const row = await db.orm.public.Component.create({
+        homeId,
+        ...fields(input),
+        condition: input.condition ?? 'working',
+      });
+      await writeAlsoItems(homeId, row.id, input);
       return service.get(userId, homeId, row.id);
     },
 
@@ -247,6 +292,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         catalogKey: input.catalogKey ?? undefined,
       });
       if (!row) throw notFound(`Component ${id} not found`);
+      await writeAlsoItems(homeId, id, input);
       return service.get(userId, homeId, id);
     },
 
@@ -280,6 +326,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         expectedLifeYears: row.expectedLifeYears,
         warrantyExpiresOn: row.warrantyExpiresOn,
         notes: row.notes,
+        condition: ComponentConditionSchema.parse(row.condition),
         ...given,
       });
     },
@@ -423,10 +470,103 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
             .all()
         ).map((p) => p.componentId),
       );
-      return components.filter((c) => {
-        const key = catalogKeyFor(c);
-        return key !== null && NAMEPLATE_EQUIPMENT.has(key) && !withPlate.has(c.id);
+      return components.filter(
+        (c) =>
+          catalogKeysFor(c).some((key) => NAMEPLATE_EQUIPMENT.has(key)) && !withPlate.has(c.id),
+      );
+    },
+
+    /** Adds things to check on a component next time. */
+    async addChecks(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: AddComponentChecksInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Component.where({ homeId, id }).first();
+      if (!row) throw notFound(`Component ${id} not found`);
+      await db.transaction(async (tx) => {
+        for (const check of input.checks) {
+          await tx.orm.public.ComponentCheck.create({
+            homeId,
+            componentId: id,
+            text: check.text,
+            doneOn: null,
+            answer: null,
+          });
+        }
       });
+      return service.get(userId, homeId, id);
+    },
+
+    /** Changes a check: what it is, and when it was done and what was found. */
+    async updateCheck(
+      userId: string,
+      homeId: number,
+      id: number,
+      checkId: number,
+      input: ComponentCheckInput,
+    ): Promise<ComponentCheck> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.ComponentCheck.where({
+        homeId,
+        componentId: id,
+        id: checkId,
+      }).update(input);
+      if (!row) throw notFound(`Check ${checkId} not found`);
+      return toCheck(row);
+    },
+
+    /** Changes only the fields given (for Claude). */
+    async patchCheck(
+      userId: string,
+      homeId: number,
+      id: number,
+      checkId: number,
+      changes: Partial<ComponentCheckInput>,
+    ): Promise<ComponentCheck> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.ComponentCheck.where({
+        homeId,
+        componentId: id,
+        id: checkId,
+      }).first();
+      if (!row) throw notFound(`Check ${checkId} not found`);
+      const given = Object.fromEntries(
+        Object.entries(changes).filter(([, value]) => value !== undefined),
+      );
+      return service.updateCheck(userId, homeId, id, checkId, {
+        text: row.text,
+        doneOn: row.doneOn,
+        answer: row.answer,
+        ...given,
+      });
+    },
+
+    async removeCheck(userId: string, homeId: number, id: number, checkId: number) {
+      await requireAccess(userId, homeId, 'edit');
+      const deleted = await db.orm.public.ComponentCheck.where({
+        homeId,
+        componentId: id,
+        id: checkId,
+      }).delete();
+      if (!deleted) throw notFound(`Check ${checkId} not found`);
+    },
+
+    /** Open checks across the home, oldest first, with their components. */
+    async openChecks(userId: string, homeId: number) {
+      await requireAccess(userId, homeId, 'view');
+      const rows = await db.orm.public.ComponentCheck.where({ homeId })
+        .where((c) => c.doneOn.isNull())
+        .include('component', (component) => component.select('id', 'name'))
+        .orderBy([(c) => c.id.asc()])
+        .all();
+      return rows.flatMap((row) =>
+        row.component
+          ? [{ check: toCheck(row), component: { id: row.component.id, name: row.component.name } }]
+          : [],
+      );
     },
 
     /** Deletes the component; the projects that touched it stay. */

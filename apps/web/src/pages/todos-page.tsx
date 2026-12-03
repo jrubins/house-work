@@ -22,6 +22,7 @@ import {
   useSetComponentModel,
   useSetProjectInvoice,
 } from '@/features/todos/queries';
+import { ConditionBadge } from '@/features/home-components/condition-badge';
 import { formatDate, formatMoney, formatWorkDate, plural, todayIso } from '@/lib/format';
 
 export function TodosPage() {
@@ -52,6 +53,8 @@ export function TodosPage() {
     componentsWithoutNameplate,
     panelsWithoutDirectory,
     panelsWithUntestedCircuits,
+    componentsNeedingRepair,
+    openChecks,
   } = todos;
 
   return (
@@ -388,6 +391,52 @@ export function TodosPage() {
                 : undefined
             }
           />
+        </Panel>
+      ) : null}
+
+      {componentsNeedingRepair.length > 0 ? (
+        <Panel title={`Needs repair (${componentsNeedingRepair.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Things that are broken or not working right. Log the repair as work on the component,
+            then mark it working again.
+          </p>
+          <ul className="divide-y">
+            {componentsNeedingRepair.map((component) => (
+              <li key={component.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                <Link
+                  to="/homes/$homeId/components/$componentId"
+                  params={{ homeId: home.id, componentId: component.id }}
+                  className="flex-1 font-semibold hover:underline"
+                >
+                  {component.name}
+                </Link>
+                <ConditionBadge condition={component.condition} />
+                <span className="text-muted-foreground text-sm">{component.room?.name ?? ''}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {openChecks.length > 0 ? (
+        <Panel title={`Things to check (${openChecks.length})`}>
+          <p className="text-muted-foreground -mt-2 text-sm">
+            Open questions from walkthroughs. Record what you find on each component.
+          </p>
+          <ul className="divide-y">
+            {openChecks.map(({ check, component }) => (
+              <li key={check.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
+                <span className="flex-1 text-sm">{check.text}</span>
+                <Link
+                  to="/homes/$homeId/components/$componentId"
+                  params={{ homeId: home.id, componentId: component.id }}
+                  className="text-sm font-semibold hover:underline"
+                >
+                  {component.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Panel>
       ) : null}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, catalogKeyFor } from './checklist.ts';
+import { CATALOG, catalogKeyFor, catalogKeysFor } from './checklist.ts';
 
 describe('catalogKeyFor', () => {
   const key = (name: string, catalogKey: string | null = null) =>
@@ -20,5 +20,28 @@ describe('catalogKeyFor', () => {
 
   it('has unique keys', () => {
     expect(new Set(CATALOG.map((i) => i.key)).size).toBe(CATALOG.length);
+  });
+});
+
+describe('new checklist items', () => {
+  const key = (name: string) => catalogKeyFor({ name, catalogKey: null });
+
+  it('tells window shades from windows, and bath fans from ceiling fans', () => {
+    expect(key('Window shades')).toBe('window_coverings');
+    expect(key('Living room windows')).toBe('windows');
+    expect(key('Hall bath exhaust fan')).toBe('bath_exhaust_fans');
+    expect(key('Bedroom ceiling fan')).toBe('ceiling_fans');
+    expect(key('Hall bath toilet')).toBe('toilets');
+    expect(key('Range hood light')).toBe('range_hood');
+  });
+
+  it('counts a component for each item it also is', () => {
+    expect(
+      catalogKeysFor({
+        name: 'Nest Protect',
+        catalogKey: 'smoke_detectors',
+        alsoCatalogKeys: ['co_detectors'],
+      }),
+    ).toEqual(['smoke_detectors', 'co_detectors']);
   });
 });

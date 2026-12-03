@@ -21,9 +21,14 @@ import { ComponentForm } from '@/features/home-components/component-form';
 import { formatAge, lifespan } from '@/features/home-components/lifespan';
 import { LifespanBar } from '@/features/home-components/lifespan-bar';
 import { PreviousUnits } from '@/features/home-components/previous-units';
+import { CheckList } from '@/features/home-components/check-list';
+import { ConditionBadge } from '@/features/home-components/condition-badge';
 import {
   componentQueryOptions,
   componentsQueryOptions,
+  useAddComponentChecks,
+  useDeleteComponentCheck,
+  useUpdateComponentCheck,
   useDeleteComponent,
   useReplaceComponentUnit,
   useUpdateComponent,
@@ -186,6 +191,9 @@ export function ComponentPage() {
   const [addingPhoto, setAddingPhoto] = useState(false);
   const addPhotos = useAddComponentPhotos(home.id, componentId);
   const deletePhoto = useDeleteComponentPhoto(home.id, componentId);
+  const addChecks = useAddComponentChecks(home.id, componentId);
+  const updateCheck = useUpdateComponentCheck(home.id, componentId);
+  const deleteCheck = useDeleteComponentCheck(home.id, componentId);
   const [replacing, setReplacing] = useState(false);
   const replaceUnit = useReplaceComponentUnit(home.id);
   const [addingMaintenance, setAddingMaintenance] = useState(false);
@@ -224,6 +232,7 @@ export function ComponentPage() {
             <span aria-hidden>/</span>
             <CategoryLabel category={component.category} />
             {component.room ? <span>· {component.room.name}</span> : null}
+            <ConditionBadge condition={component.condition} />
           </p>
         }
         title={component.name}
@@ -360,6 +369,26 @@ export function ComponentPage() {
       {isPanel(component) ? (
         <CircuitDirectory homeId={home.id} panelId={component.id} editable={editable} />
       ) : null}
+
+      <Panel title="To check">
+        <CheckList
+          checks={component.checks}
+          today={todayIso()}
+          onAdd={editable ? (text) => addChecks.mutateAsync([text]) : undefined}
+          onResolve={
+            editable
+              ? (check, input) => updateCheck.mutateAsync({ id: check.id, input })
+              : undefined
+          }
+          onDelete={
+            editable
+              ? (check) => {
+                  if (window.confirm(`Remove “${check.text}”?`)) deleteCheck.mutate(check.id);
+                }
+              : undefined
+          }
+        />
+      </Panel>
 
       <Panel
         title="Photos"

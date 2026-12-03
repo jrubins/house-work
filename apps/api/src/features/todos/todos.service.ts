@@ -96,6 +96,8 @@ export function createTodosService(
         documentsExpiring,
         rentShortfalls,
         componentsWithoutNameplate: await components.withoutNameplate(userId, homeId),
+        componentsNeedingRepair: allComponents.filter((c) => c.condition !== 'working'),
+        openChecks: await components.openChecks(userId, homeId),
         panelsWithoutDirectory: panels.filter((p) => p.circuits === 0),
         panelsWithUntestedCircuits: panels.filter((p) => p.untested > 0),
         jobsToClassify: allProjects.filter((p) => p.homeUse === 'rental' && !p.taxTreatment),

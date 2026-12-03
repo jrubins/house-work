@@ -14,6 +14,7 @@ import { Route as HomesHomeIdRouteImport } from './routes/homes.$homeId'
 import { Route as HomesNewRouteImport } from './routes/homes.new'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as HomesHomeIdIndexRouteImport } from './routes/homes.$homeId.index'
+import { Route as HomesHomeIdChecklistRouteImport } from './routes/homes.$homeId.checklist'
 import { Route as HomesHomeIdDocumentsRouteImport } from './routes/homes.$homeId.documents'
 import { Route as HomesHomeIdHouseholdRouteImport } from './routes/homes.$homeId.household'
 import { Route as HomesHomeIdPlansRouteImport } from './routes/homes.$homeId.plans'
@@ -51,6 +52,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
 const HomesHomeIdIndexRoute = HomesHomeIdIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => HomesHomeIdRoute,
+} as any)
+const HomesHomeIdChecklistRoute = HomesHomeIdChecklistRouteImport.update({
+  id: '/checklist',
+  path: '/checklist',
   getParentRoute: () => HomesHomeIdRoute,
 } as any)
 const HomesHomeIdDocumentsRoute = HomesHomeIdDocumentsRouteImport.update({
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/homes/$homeId': typeof HomesHomeIdRouteWithChildren
   '/homes/new': typeof HomesNewRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/homes/$homeId/checklist': typeof HomesHomeIdChecklistRoute
   '/homes/$homeId/documents': typeof HomesHomeIdDocumentsRoute
   '/homes/$homeId/household': typeof HomesHomeIdHouseholdRoute
   '/homes/$homeId/plans': typeof HomesHomeIdPlansRoute
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/homes/new': typeof HomesNewRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/homes/$homeId/checklist': typeof HomesHomeIdChecklistRoute
   '/homes/$homeId/documents': typeof HomesHomeIdDocumentsRoute
   '/homes/$homeId/household': typeof HomesHomeIdHouseholdRoute
   '/homes/$homeId/plans': typeof HomesHomeIdPlansRoute
@@ -168,6 +176,7 @@ export interface FileRoutesById {
   '/homes/$homeId': typeof HomesHomeIdRouteWithChildren
   '/homes/new': typeof HomesNewRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/homes/$homeId/checklist': typeof HomesHomeIdChecklistRoute
   '/homes/$homeId/documents': typeof HomesHomeIdDocumentsRoute
   '/homes/$homeId/household': typeof HomesHomeIdHouseholdRoute
   '/homes/$homeId/plans': typeof HomesHomeIdPlansRoute
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/homes/$homeId'
     | '/homes/new'
     | '/invite/$token'
+    | '/homes/$homeId/checklist'
     | '/homes/$homeId/documents'
     | '/homes/$homeId/household'
     | '/homes/$homeId/plans'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/'
     | '/homes/new'
     | '/invite/$token'
+    | '/homes/$homeId/checklist'
     | '/homes/$homeId/documents'
     | '/homes/$homeId/household'
     | '/homes/$homeId/plans'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/homes/$homeId'
     | '/homes/new'
     | '/invite/$token'
+    | '/homes/$homeId/checklist'
     | '/homes/$homeId/documents'
     | '/homes/$homeId/household'
     | '/homes/$homeId/plans'
@@ -287,6 +299,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/homes/$homeId/'
       preLoaderRoute: typeof HomesHomeIdIndexRouteImport
+      parentRoute: typeof HomesHomeIdRoute
+    }
+    '/homes/$homeId/checklist': {
+      id: '/homes/$homeId/checklist'
+      path: '/checklist'
+      fullPath: '/homes/$homeId/checklist'
+      preLoaderRoute: typeof HomesHomeIdChecklistRouteImport
       parentRoute: typeof HomesHomeIdRoute
     }
     '/homes/$homeId/documents': {
@@ -384,6 +403,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface HomesHomeIdRouteChildren {
+  HomesHomeIdChecklistRoute: typeof HomesHomeIdChecklistRoute
   HomesHomeIdDocumentsRoute: typeof HomesHomeIdDocumentsRoute
   HomesHomeIdHouseholdRoute: typeof HomesHomeIdHouseholdRoute
   HomesHomeIdPlansRoute: typeof HomesHomeIdPlansRoute
@@ -401,6 +421,7 @@ interface HomesHomeIdRouteChildren {
 }
 
 const HomesHomeIdRouteChildren: HomesHomeIdRouteChildren = {
+  HomesHomeIdChecklistRoute: HomesHomeIdChecklistRoute,
   HomesHomeIdDocumentsRoute: HomesHomeIdDocumentsRoute,
   HomesHomeIdHouseholdRoute: HomesHomeIdHouseholdRoute,
   HomesHomeIdPlansRoute: HomesHomeIdPlansRoute,

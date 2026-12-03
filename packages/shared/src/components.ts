@@ -8,6 +8,7 @@ import {
   requiredDate,
   requiredText,
 } from './common.ts';
+import { CATALOG } from './checklist.ts';
 
 /** How a project touched a component. */
 export const COMPONENT_ACTIONS = [
@@ -41,6 +42,8 @@ export const ComponentSchema = z.object({
   room: z.object({ id: z.number().int(), name: z.string() }).nullable(),
   /** Where in the room it is ("basement utility closet"). */
   location: z.string().nullable(),
+  /** The home checklist item it is (e.g. "furnace"), if any. */
+  catalogKey: z.string().nullable(),
   make: z.string().nullable(),
   model: z.string().nullable(),
   serialNumber: z.string().nullable(),
@@ -101,6 +104,11 @@ export const ComponentInputSchema = z.object({
   category: CategorySchema,
   roomId: optionalId,
   location: optionalText(120),
+  /** The home checklist item it is (e.g. "furnace"). */
+  catalogKey: optionalText(40).refine(
+    (key) => key === null || CATALOG.some((item) => item.key === key),
+    'Not an item on the home checklist',
+  ),
   make: optionalText(120),
   model: optionalText(120),
   serialNumber: optionalText(120),

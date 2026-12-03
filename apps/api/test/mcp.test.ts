@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import {
+  ChecklistSchema,
   ApiErrorSchema,
   ComponentDetailSchema,
   HomeSchema,
@@ -58,6 +59,8 @@ describe('MCP endpoint', () => {
         'add_home',
         'update_home',
         'get_home_summary',
+        'get_checklist',
+        'answer_checklist',
         'list_projects',
         'log_project',
         'list_components',
@@ -99,6 +102,34 @@ describe('MCP endpoint', () => {
         'set_tax_treatment',
       ]),
     );
+    await client.close();
+  });
+
+  it('walks the home checklist, adding components to the rooms named', async () => {
+    const userId = uniqueUserId();
+    const home = await houseApi(app, await bearer(userId)).home(unique('Checklist'));
+    const client = await connect(userId);
+    const answer = (answers: object[]) =>
+      client
+        .callTool({ name: 'answer_checklist', arguments: { homeId: home.id, answers } })
+        .then((r) => ChecklistSchema.parse(r.structuredContent));
+
+    const first = await answer([
+      { key: 'furnace', has: true, rooms: ['Basement', 'Attic'] },
+      { key: 'boiler', has: false },
+      { key: 'dishwasher', has: true, rooms: ['Kitchen'] },
+    ]);
+    const furnace = first.items.find((i) => i.key === 'furnace');
+    expect(furnace?.components.map((c) => [c.name, c.room?.name])).toEqual([
+      ['Furnace (Attic)', 'Attic'],
+      ['Furnace (Basement)', 'Basement'],
+    ]);
+    expect(first.items.find((i) => i.key === 'boiler')?.status).toBe('missing');
+    expect(first.answered).toBe(3);
+
+    // Answering again doesn't add the same component twice.
+    const again = await answer([{ key: 'dishwasher', has: true, rooms: ['kitchen'] }]);
+    expect(again.items.find((i) => i.key === 'dishwasher')?.components).toHaveLength(1);
     await client.close();
   });
 

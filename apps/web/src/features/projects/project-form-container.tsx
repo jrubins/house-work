@@ -49,6 +49,7 @@ export function ProjectFormContainer({
         createComponent.mutateAsync({
           ...input,
           location: null,
+          catalogKey: null,
           make: null,
           model: null,
           serialNumber: null,

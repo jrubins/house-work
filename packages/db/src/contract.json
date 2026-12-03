@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "ChecklistAnswer": {
+      "model": "ChecklistAnswer",
+      "namespace": "public"
+    },
     "Component": {
       "model": "Component",
       "namespace": "public"
@@ -109,8 +113,96 @@
     "namespaces": {
       "public": {
         "models": {
+          "ChecklistAnswer": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "has": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "key": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "has": {
+                  "column": "has"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "key": {
+                  "column": "key"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ChecklistAnswer"
+            }
+          },
           "Component": {
             "fields": {
+              "catalogKey": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "category": {
                 "nullable": false,
                 "type": {
@@ -334,6 +426,9 @@
             },
             "storage": {
               "fields": {
+                "catalogKey": {
+                  "column": "catalogKey"
+                },
                 "category": {
                   "column": "category"
                 },
@@ -585,6 +680,21 @@
                 },
                 "to": {
                   "model": "ProjectAttachment",
+                  "namespace": "public"
+                }
+              },
+              "checklist": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "ChecklistAnswer",
                   "namespace": "public"
                 }
               },
@@ -4283,8 +4393,100 @@
       "public": {
         "entries": {
           "table": {
+            "ChecklistAnswer": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "has": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "nullable": false
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ChecklistAnswer_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ChecklistAnswer"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "ChecklistAnswer_homeId_idx_b04ce4f0",
+                  "prefix": "ChecklistAnswer_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId",
+                    "key"
+                  ],
+                  "name": "ChecklistAnswer_homeId_key_idx_871031ec",
+                  "prefix": "ChecklistAnswer_homeId_key_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Component": {
               "columns": {
+                "catalogKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "category": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -7551,12 +7753,26 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "84362737597a13683a01c647c827c7ffc8dd400263c024494a7ec628da7a3c39"
+    "storageHash": "9ad38fac3468aceedb16c3cc59e3192cb108a3412bce41abf398ef7272d3a95b"
   },
   "execution": {
-    "executionHash": "2162c756b2333ea6779617991599e7acfc29652f8215881c196f9fd33b8046b6",
+    "executionHash": "30e3bd11854ee668081a2d447673f1d1ed176f3bab8ca88b86b73f0987a786cd",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ChecklistAnswer",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "timestampNow",

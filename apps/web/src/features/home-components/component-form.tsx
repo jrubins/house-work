@@ -27,6 +27,8 @@ export function ComponentForm({ component, rooms, onSubmit, onCancel }: Componen
     category: component?.category ?? 'other',
     roomId: component?.room?.id ?? '',
     location: component?.location ?? '',
+    // Not edited here; kept so saving doesn't take the component off the checklist.
+    catalogKey: component?.catalogKey ?? '',
     make: component?.make ?? '',
     model: component?.model ?? '',
     serialNumber: component?.serialNumber ?? '',

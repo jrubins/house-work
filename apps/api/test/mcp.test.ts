@@ -314,6 +314,7 @@ describe('MCP endpoint', () => {
       openRequests: [],
       documentsExpiring: [],
       jobsToClassify: [],
+      rentShortfalls: [],
     });
     await client.close();
   });

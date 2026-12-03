@@ -31,7 +31,7 @@ test('runs a rental: periods, a lease with a broker, rent, a request and documen
   await page.getByLabel('Broker fee').fill('3,200.00');
   await page.getByRole('button', { name: 'Add lease' }).click();
   const lease = page.getByRole('article', { name: `Lease: ${tenant}` });
-  await expect(lease.getByText('$3,200 a month')).toBeVisible();
+  await expect(lease.getByText('$3,200 a month', { exact: true })).toBeVisible();
 
   await lease.getByRole('button', { name: `Record rent from ${tenant}` }).click();
   await page.getByLabel('Received').fill('2025-09-01');

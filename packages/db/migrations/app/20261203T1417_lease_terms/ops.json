@@ -1,0 +1,496 @@
+[
+  {
+    "id": "table.LeaseCharge",
+    "label": "Create table \"LeaseCharge\"",
+    "summary": "Creates table \"LeaseCharge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "LeaseCharge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"LeaseCharge\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseCharge\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"LeaseCharge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"LeaseCharge\"",
+        "sql": "CREATE TABLE \"public\".\"LeaseCharge\" (\n  \"amountCents\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"label\" text NOT NULL,\n  \"months\" text,\n  \"position\" int4 NOT NULL,\n  \"termId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"LeaseCharge\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseCharge\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"LeaseCharge\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.LeaseTerm",
+    "label": "Create table \"LeaseTerm\"",
+    "summary": "Creates table \"LeaseTerm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "LeaseTerm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"LeaseTerm\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"LeaseTerm\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"LeaseTerm\"",
+        "sql": "CREATE TABLE \"public\".\"LeaseTerm\" (\n  \"brokerFeeCents\" int4,\n  \"documentId\" int4,\n  \"endsOn\" date,\n  \"id\" SERIAL NOT NULL,\n  \"leaseId\" int4 NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"rentCents\" int4,\n  \"signedOn\" date,\n  \"startsOn\" date NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"LeaseTerm\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"LeaseTerm\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.LeaseCharge.LeaseCharge_termId_idx_1b74c9af",
+    "label": "Create index \"LeaseCharge_termId_idx_1b74c9af\" on \"LeaseCharge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LeaseCharge_termId_idx_1b74c9af",
+        "table": "LeaseCharge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LeaseCharge_termId_idx_1b74c9af\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseCharge_termId_idx_1b74c9af\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LeaseCharge_termId_idx_1b74c9af\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LeaseCharge_termId_idx_1b74c9af\"",
+        "sql": "CREATE INDEX \"LeaseCharge_termId_idx_1b74c9af\" ON \"public\".\"LeaseCharge\" (\"termId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LeaseCharge_termId_idx_1b74c9af\" exists on \"LeaseCharge\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseCharge_termId_idx_1b74c9af\"",
+          "i",
+          "I",
+          "\"public\".\"LeaseCharge\"",
+          "btree",
+          "[\"termId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LeaseCharge.LeaseCharge_termId_position_idx_326d07ec",
+    "label": "Create index \"LeaseCharge_termId_position_idx_326d07ec\" on \"LeaseCharge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LeaseCharge_termId_position_idx_326d07ec",
+        "table": "LeaseCharge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LeaseCharge_termId_position_idx_326d07ec\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseCharge_termId_position_idx_326d07ec\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LeaseCharge_termId_position_idx_326d07ec\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LeaseCharge_termId_position_idx_326d07ec\"",
+        "sql": "CREATE INDEX \"LeaseCharge_termId_position_idx_326d07ec\" ON \"public\".\"LeaseCharge\" (\"termId\", \"position\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LeaseCharge_termId_position_idx_326d07ec\" exists on \"LeaseCharge\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseCharge_termId_position_idx_326d07ec\"",
+          "i",
+          "I",
+          "\"public\".\"LeaseCharge\"",
+          "btree",
+          "[\"termId\",\"position\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LeaseTerm.LeaseTerm_documentId_idx_825ef746",
+    "label": "Create index \"LeaseTerm_documentId_idx_825ef746\" on \"LeaseTerm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LeaseTerm_documentId_idx_825ef746",
+        "table": "LeaseTerm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LeaseTerm_documentId_idx_825ef746\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm_documentId_idx_825ef746\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LeaseTerm_documentId_idx_825ef746\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LeaseTerm_documentId_idx_825ef746\"",
+        "sql": "CREATE INDEX \"LeaseTerm_documentId_idx_825ef746\" ON \"public\".\"LeaseTerm\" (\"documentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LeaseTerm_documentId_idx_825ef746\" exists on \"LeaseTerm\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm_documentId_idx_825ef746\"",
+          "i",
+          "I",
+          "\"public\".\"LeaseTerm\"",
+          "btree",
+          "[\"documentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LeaseTerm.LeaseTerm_leaseId_idx_f789d0e1",
+    "label": "Create index \"LeaseTerm_leaseId_idx_f789d0e1\" on \"LeaseTerm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LeaseTerm_leaseId_idx_f789d0e1",
+        "table": "LeaseTerm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LeaseTerm_leaseId_idx_f789d0e1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm_leaseId_idx_f789d0e1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LeaseTerm_leaseId_idx_f789d0e1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LeaseTerm_leaseId_idx_f789d0e1\"",
+        "sql": "CREATE INDEX \"LeaseTerm_leaseId_idx_f789d0e1\" ON \"public\".\"LeaseTerm\" (\"leaseId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LeaseTerm_leaseId_idx_f789d0e1\" exists on \"LeaseTerm\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm_leaseId_idx_f789d0e1\"",
+          "i",
+          "I",
+          "\"public\".\"LeaseTerm\"",
+          "btree",
+          "[\"leaseId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.LeaseTerm.LeaseTerm_leaseId_position_idx_60dcc931",
+    "label": "Create index \"LeaseTerm_leaseId_position_idx_60dcc931\" on \"LeaseTerm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "LeaseTerm_leaseId_position_idx_60dcc931",
+        "table": "LeaseTerm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"LeaseTerm_leaseId_position_idx_60dcc931\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm_leaseId_position_idx_60dcc931\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"LeaseTerm_leaseId_position_idx_60dcc931\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"LeaseTerm_leaseId_position_idx_60dcc931\"",
+        "sql": "CREATE INDEX \"LeaseTerm_leaseId_position_idx_60dcc931\" ON \"public\".\"LeaseTerm\" (\"leaseId\", \"position\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"LeaseTerm_leaseId_position_idx_60dcc931\" exists on \"LeaseTerm\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"LeaseTerm_leaseId_position_idx_60dcc931\"",
+          "i",
+          "I",
+          "\"public\".\"LeaseTerm\"",
+          "btree",
+          "[\"leaseId\",\"position\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.LeaseCharge.LeaseCharge_termId_fkey",
+    "label": "Add foreign key \"LeaseCharge_termId_fkey\" on \"LeaseCharge\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "LeaseCharge_termId_fkey",
+        "table": "LeaseCharge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"LeaseCharge_termId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "LeaseCharge_termId_fkey",
+          "public",
+          "\"public\".\"LeaseCharge\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"LeaseCharge_termId_fkey\" on \"LeaseCharge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"LeaseCharge_termId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"LeaseCharge\"\nADD CONSTRAINT \"LeaseCharge_termId_fkey\"\nFOREIGN KEY (\"termId\")\nREFERENCES \"public\".\"LeaseTerm\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"LeaseCharge_termId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "LeaseCharge_termId_fkey",
+          "public",
+          "\"public\".\"LeaseCharge\"",
+          "f",
+          "[\"termId\"]",
+          "\"public\".\"LeaseTerm\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.LeaseTerm.LeaseTerm_leaseId_fkey",
+    "label": "Add foreign key \"LeaseTerm_leaseId_fkey\" on \"LeaseTerm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "LeaseTerm_leaseId_fkey",
+        "table": "LeaseTerm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"LeaseTerm_leaseId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "LeaseTerm_leaseId_fkey",
+          "public",
+          "\"public\".\"LeaseTerm\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"LeaseTerm_leaseId_fkey\" on \"LeaseTerm\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"LeaseTerm_leaseId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"LeaseTerm\"\nADD CONSTRAINT \"LeaseTerm_leaseId_fkey\"\nFOREIGN KEY (\"leaseId\")\nREFERENCES \"public\".\"Lease\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"LeaseTerm_leaseId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "LeaseTerm_leaseId_fkey",
+          "public",
+          "\"public\".\"LeaseTerm\"",
+          "f",
+          "[\"leaseId\"]",
+          "\"public\".\"Lease\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.LeaseTerm.LeaseTerm_documentId_fkey",
+    "label": "Add foreign key \"LeaseTerm_documentId_fkey\" on \"LeaseTerm\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "LeaseTerm_documentId_fkey",
+        "table": "LeaseTerm"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"LeaseTerm_documentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "LeaseTerm_documentId_fkey",
+          "public",
+          "\"public\".\"LeaseTerm\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"LeaseTerm_documentId_fkey\" on \"LeaseTerm\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"LeaseTerm_documentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"LeaseTerm\"\nADD CONSTRAINT \"LeaseTerm_documentId_fkey\"\nFOREIGN KEY (\"documentId\")\nREFERENCES \"public\".\"HomeDocument\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"LeaseTerm_documentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "LeaseTerm_documentId_fkey",
+          "public",
+          "\"public\".\"LeaseTerm\"",
+          "f",
+          "[\"documentId\"]",
+          "\"public\".\"HomeDocument\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

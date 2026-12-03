@@ -11,14 +11,34 @@ const lease: Lease = {
   startsOn: '2025-09-01',
   endsOn: '2026-08-31',
   movedOutOn: null,
-  rentCents: 320000,
-  depositCents: 320000,
+  rentCents: 400000,
+  depositCents: 395000,
   broker: { id: 7, name: 'Harbor Realty' },
-  brokerFeeCents: 320000,
+  brokerFeeCents: 432000,
   notes: null,
   tenants: [
     { id: 1, name: 'Sam Okafor', email: 'sam@example.com', phone: null },
     { id: 2, name: 'Ana Lee', email: null, phone: '(555) 010-2211' },
+  ],
+  terms: [
+    {
+      startsOn: '2025-09-01',
+      endsOn: '2026-08-31',
+      rentCents: 395000,
+      signedOn: '2025-07-20',
+      brokerFeeCents: 400000,
+      document: null,
+      charges: [{ label: 'Parking', amountCents: 10000, months: [6, 7, 8, 9, 10] }],
+    },
+    {
+      startsOn: '2026-09-01',
+      endsOn: '2027-08-31',
+      rentCents: 400000,
+      signedOn: '2026-07-09',
+      brokerFeeCents: 32000,
+      document: null,
+      charges: [{ label: 'Parking', amountCents: 10000, months: [6, 7, 8, 9, 10] }],
+    },
   ],
   status: 'current',
   receivedCents: 960000,
@@ -66,6 +86,16 @@ const summary: RentalYearSummary = {
     { category: 'insurance', cents: 110000 },
   ],
   expensesCents: 174000,
+  rentDueCents: 3890000,
+  shortMonths: [
+    {
+      month: '2026-06',
+      dueCents: 405000,
+      receivedCents: 395000,
+      leaseId: 2,
+      tenantNames: ['Sam Okafor', 'Ana Lee'],
+    },
+  ],
   improvements: [{ id: 4, title: 'New roof', completedOn: '2026-06-01', costCents: 1200000 }],
   unclassified: [{ id: 5, title: 'Gutter repair', completedOn: '2026-10-02', costCents: 9000 }],
 };
@@ -83,8 +113,8 @@ export const CurrentLease: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('heading', { name: 'Sam Okafor, Ana Lee' })).toBeVisible();
-    await expect(canvas.getByText('$3,200 a month')).toBeVisible();
-    await expect(canvas.getByText('Harbor Realty · $3,200')).toBeVisible();
+    await expect(canvas.getByText(/Sep 1, 2026 – Aug 31, 2027 · \$4,000 a month/)).toBeVisible();
+    await expect(canvas.getAllByText(/\+ Parking \$100 \(Jun–Oct\)/)).toHaveLength(2);
     await expect(canvas.getByText('1 open request')).toBeVisible();
   },
 };
@@ -103,6 +133,7 @@ export const TaxYear: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText('Improvements (capitalized, not expensed)')).toBeVisible();
+    await expect(canvas.getByText(/Jun 2026: \$3,950 of \$4,050/)).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Gutter repair was a repair' }));
   },
 };

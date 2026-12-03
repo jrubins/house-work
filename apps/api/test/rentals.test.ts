@@ -81,12 +81,16 @@ describe('rentals', () => {
     const { api } = await rental();
     const brokerName = unique('Harbor Realty');
     const lease = await addLease(api, {
-      startsOn: '2024-09-01',
-      endsOn: '2025-08-31',
-      rentCents: '3,200.00',
+      terms: [
+        {
+          startsOn: '2024-09-01',
+          endsOn: '2025-08-31',
+          rentCents: '3,200.00',
+          brokerFeeCents: '3,200.00',
+        },
+      ],
       depositCents: '3,200.00',
       brokerName,
-      brokerFeeCents: '3,200.00',
       tenants: [{ name: 'Sam Okafor', email: 'sam@example.com' }, { name: 'Ana Lee' }],
     });
     // No move-out date yet, so it's still current after its end date (month-to-month).
@@ -124,8 +128,7 @@ describe('rentals', () => {
   it('tracks tenant requests to the job that dealt with them', async () => {
     const { house, home, api } = await rental();
     const lease = await addLease(api, {
-      startsOn: daysFromNow(-200),
-      endsOn: daysFromNow(40),
+      terms: [{ startsOn: daysFromNow(-200), endsOn: daysFromNow(40) }],
       tenants: [{ name: 'Sam Okafor' }],
     });
 
@@ -176,9 +179,7 @@ describe('rentals', () => {
   it('sums a rental year for taxes: income, expenses by category and improvements', async () => {
     const { auth, house, home, api } = await rental();
     const lease = await addLease(api, {
-      startsOn: '2025-01-01',
-      rentCents: '3,000.00',
-      brokerFeeCents: '1,500.00',
+      terms: [{ startsOn: '2025-01-01', rentCents: '3,000.00', brokerFeeCents: '1,500.00' }],
       tenants: [{ name: 'Ana Lee' }],
     });
     await api
@@ -241,6 +242,11 @@ describe('rentals', () => {
         { category: 'commissions', cents: 150000 },
       ]),
     );
+    // Rent was due every month of 2025; only January and February came in.
+    expect(summary.rentDueCents).toBe(12 * 300000);
+    expect(summary.shortMonths.map((m) => m.month)).toEqual(
+      ['03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => `2025-${m}`),
+    );
     expect(summary.improvements.map((j) => j.id)).toEqual([roof.id]);
     expect(summary.unclassified.map((j) => j.id)).toEqual([unsorted.id]);
     expect(repair.taxTreatment).toBe('repair');
@@ -294,7 +300,7 @@ describe('rentals', () => {
     const { api, home } = await rental();
     const other = await rental();
     const theirLease = await addLease(other.api, {
-      startsOn: '2025-01-01',
+      terms: [{ startsOn: '2025-01-01' }],
       tenants: [{ name: 'Someone' }],
     });
 
@@ -310,8 +316,93 @@ describe('rentals', () => {
     await request(app)
       .post(`/homes/${home.id}/leases`)
       .set('Authorization', other.auth)
-      .send({ startsOn: '2025-01-01', tenants: [{ name: 'Someone' }] })
+      .send({ terms: [{ startsOn: '2025-01-01' }], tenants: [{ name: 'Someone' }] })
       .expect(404);
+  });
+});
+
+describe('lease terms', () => {
+  it('keeps renewals with their own rent, and seasonal charges, in the rent due', async () => {
+    const { api } = await rental();
+    const parking = { label: 'Parking', amountCents: '100.00', months: '6-10' };
+    const lease = await addLease(api, {
+      terms: [
+        {
+          startsOn: '2025-09-01',
+          endsOn: '2026-08-31',
+          rentCents: '3,950.00',
+          brokerFeeCents: '4,000.00',
+          charges: [parking],
+        },
+        {
+          startsOn: '2026-09-01',
+          endsOn: '2027-08-31',
+          rentCents: '4,000.00',
+          signedOn: '2026-07-09',
+          brokerFeeCents: '320.00',
+          charges: [parking],
+        },
+      ],
+      tenants: [{ name: unique('Tenant') }],
+    });
+    expect(lease).toMatchObject({
+      startsOn: '2025-09-01',
+      endsOn: '2027-08-31',
+      rentCents: 400000,
+      brokerFeeCents: 432000,
+    });
+    expect(lease.terms[1]).toMatchObject({
+      signedOn: '2026-07-09',
+      charges: [{ label: 'Parking', amountCents: 10000, months: [6, 7, 8, 9, 10] }],
+    });
+
+    const detail = LeaseDetailSchema.parse(
+      (
+        await api
+          .post(`/leases/${lease.id}/rent`, {
+            payments: [{ receivedOn: '2026-06-01', amountCents: '3,950.00' }],
+          })
+          .expect(201)
+      ).body,
+    );
+    const due = Object.fromEntries(detail.schedule.map((m) => [m.month, m]));
+    expect(due['2026-05']?.dueCents).toBe(395000);
+    expect(due['2026-06']).toEqual({ month: '2026-06', dueCents: 405000, receivedCents: 395000 });
+    expect(due['2026-09']?.dueCents).toBe(410000);
+
+    const todos = TodosSchema.parse((await api.get('/todos')).body);
+    expect(todos.rentShortfalls).toContainEqual(
+      expect.objectContaining({ leaseId: lease.id, month: '2026-06', receivedCents: 395000 }),
+    );
+  });
+
+  it('reads a lease saved before terms existed as one term', async () => {
+    const { home, api } = await rental();
+    const row = await db.orm.public.Lease.create({
+      homeId: home.id,
+      startsOn: '2023-09-01',
+      endsOn: '2024-08-31',
+      movedOutOn: '2024-08-31',
+      rentCents: 300000,
+      depositCents: null,
+      brokerVendorId: null,
+      brokerFeeCents: 250000,
+      notes: null,
+    });
+    const lease = LeaseDetailSchema.parse((await api.get(`/leases/${row.id}`).expect(200)).body);
+    expect(lease.terms).toEqual([
+      {
+        startsOn: '2023-09-01',
+        endsOn: '2024-08-31',
+        rentCents: 300000,
+        signedOn: null,
+        brokerFeeCents: 250000,
+        document: null,
+        charges: [],
+      },
+    ]);
+    // September 2023 through August 2024: twelve months.
+    expect(lease.schedule).toHaveLength(12);
   });
 });
 

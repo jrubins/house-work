@@ -4,7 +4,7 @@ import { MaintenanceTaskSchema } from './maintenance.ts';
 import { PaymentSchema } from './payments.ts';
 import { PlanSchema } from './plans.ts';
 import { HomeDocumentSchema } from './documents.ts';
-import { LeaseSchema, TenantRequestSchema } from './rentals.ts';
+import { LeaseSchema, RentMonthSchema, TenantRequestSchema } from './rentals.ts';
 import { ProjectSummarySchema } from './projects.ts';
 
 /**
@@ -40,6 +40,10 @@ export const TodosSchema = z.object({
   openRequests: z.array(TenantRequestSchema),
   /** Documents expiring within 30 days or expired, unless a newer one of the kind replaced it. */
   documentsExpiring: z.array(HomeDocumentSchema),
+  /** Months in the past year whose rent came in short (for leases whose rent is recorded). */
+  rentShortfalls: z.array(
+    RentMonthSchema.extend({ leaseId: z.number().int(), tenantNames: z.array(z.string()) }),
+  ),
   /** Jobs done while the home was rented, not yet marked repair or improvement. */
   jobsToClassify: z.array(ProjectSummarySchema),
 });
@@ -59,4 +63,5 @@ export const countTodos = (todos: Todos) =>
   todos.leasesEnding.length +
   todos.openRequests.length +
   todos.documentsExpiring.length +
-  todos.jobsToClassify.length;
+  todos.jobsToClassify.length +
+  todos.rentShortfalls.length;

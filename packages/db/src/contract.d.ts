@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9ede6fa00faa066680080697e0f8defffa8cde2e57c69cb16cf5c47338974cbf'>;
+  StorageHashBase<'84362737597a13683a01c647c827c7ffc8dd400263c024494a7ec628da7a3c39'>;
 export type ExecutionHash =
   ExecutionHashBase<'2162c756b2333ea6779617991599e7acfc29652f8215881c196f9fd33b8046b6'>;
 export type ProfileHash =
@@ -402,7 +402,8 @@ export namespace Models {
     url: FieldOutputTypes['public']['HomeDocument']['url'];
     home: public_Home;
     lease: public_Lease | null;
-    readonly [RelationKeys]?: 'home' | 'lease';
+    terms: public_LeaseTerm[];
+    readonly [RelationKeys]?: 'home' | 'lease' | 'terms';
   };
   export type public_HomeInvite = {
     acceptedAt: FieldOutputTypes['public']['HomeInvite']['acceptedAt'];
@@ -458,8 +459,19 @@ export namespace Models {
     rent: public_RentPayment[];
     requests: public_TenantRequest[];
     tenants: public_LeaseTenant[];
+    terms: public_LeaseTerm[];
     readonly [RelationKeys]?:
-      'broker' | 'documents' | 'home' | 'payments' | 'rent' | 'requests' | 'tenants';
+      'broker' | 'documents' | 'home' | 'payments' | 'rent' | 'requests' | 'tenants' | 'terms';
+  };
+  export type public_LeaseCharge = {
+    amountCents: FieldOutputTypes['public']['LeaseCharge']['amountCents'];
+    id: FieldOutputTypes['public']['LeaseCharge']['id'];
+    label: FieldOutputTypes['public']['LeaseCharge']['label'];
+    months: FieldOutputTypes['public']['LeaseCharge']['months'];
+    position: FieldOutputTypes['public']['LeaseCharge']['position'];
+    termId: FieldOutputTypes['public']['LeaseCharge']['termId'];
+    term: public_LeaseTerm;
+    readonly [RelationKeys]?: 'term';
   };
   export type public_LeaseTenant = {
     email: FieldOutputTypes['public']['LeaseTenant']['email'];
@@ -470,6 +482,21 @@ export namespace Models {
     position: FieldOutputTypes['public']['LeaseTenant']['position'];
     lease: public_Lease;
     readonly [RelationKeys]?: 'lease';
+  };
+  export type public_LeaseTerm = {
+    brokerFeeCents: FieldOutputTypes['public']['LeaseTerm']['brokerFeeCents'];
+    documentId: FieldOutputTypes['public']['LeaseTerm']['documentId'];
+    endsOn: FieldOutputTypes['public']['LeaseTerm']['endsOn'];
+    id: FieldOutputTypes['public']['LeaseTerm']['id'];
+    leaseId: FieldOutputTypes['public']['LeaseTerm']['leaseId'];
+    position: FieldOutputTypes['public']['LeaseTerm']['position'];
+    rentCents: FieldOutputTypes['public']['LeaseTerm']['rentCents'];
+    signedOn: FieldOutputTypes['public']['LeaseTerm']['signedOn'];
+    startsOn: FieldOutputTypes['public']['LeaseTerm']['startsOn'];
+    charges: public_LeaseCharge[];
+    document: public_HomeDocument | null;
+    lease: public_Lease;
+    readonly [RelationKeys]?: 'charges' | 'document' | 'lease';
   };
   export type public_MaintenanceTask = {
     componentId: FieldOutputTypes['public']['MaintenanceTask']['componentId'];
@@ -728,7 +755,9 @@ export declare const models: {
     HomeMember: Models.public_HomeMember;
     HomePeriod: Models.public_HomePeriod;
     Lease: Models.public_Lease;
+    LeaseCharge: Models.public_LeaseCharge;
     LeaseTenant: Models.public_LeaseTenant;
+    LeaseTerm: Models.public_LeaseTerm;
     MaintenanceTask: Models.public_MaintenanceTask;
     Payment: Models.public_Payment;
     Project: Models.public_Project;
@@ -1561,6 +1590,80 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly LeaseCharge: {
+              columns: {
+                readonly amountCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly months: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly position: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly termId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'LeaseCharge_termId_idx_1b74c9af';
+                  readonly prefix: 'LeaseCharge_termId_idx';
+                  readonly columns: readonly ['termId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'LeaseCharge_termId_position_idx_326d07ec';
+                  readonly prefix: 'LeaseCharge_termId_position_idx';
+                  readonly columns: readonly ['termId', 'position'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'LeaseCharge';
+                    readonly columns: readonly ['termId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'LeaseTerm';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly LeaseTenant: {
               columns: {
                 readonly email: {
@@ -1630,6 +1733,116 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Lease';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly LeaseTerm: {
+              columns: {
+                readonly brokerFeeCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly documentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly endsOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly leaseId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly position: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly rentCents: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly signedOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly startsOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'LeaseTerm_documentId_idx_825ef746';
+                  readonly prefix: 'LeaseTerm_documentId_idx';
+                  readonly columns: readonly ['documentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'LeaseTerm_leaseId_idx_f789d0e1';
+                  readonly prefix: 'LeaseTerm_leaseId_idx';
+                  readonly columns: readonly ['leaseId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'LeaseTerm_leaseId_position_idx_60dcc931';
+                  readonly prefix: 'LeaseTerm_leaseId_position_idx';
+                  readonly columns: readonly ['leaseId', 'position'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'LeaseTerm';
+                    readonly columns: readonly ['leaseId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Lease';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'LeaseTerm';
+                    readonly columns: readonly ['documentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'HomeDocument';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -3378,10 +3591,15 @@ type ContractBase = Omit<
       readonly model: 'HomePeriod';
     };
     readonly Lease: { readonly namespace: 'public' & NamespaceId; readonly model: 'Lease' };
+    readonly LeaseCharge: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'LeaseCharge';
+    };
     readonly LeaseTenant: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'LeaseTenant';
     };
+    readonly LeaseTerm: { readonly namespace: 'public' & NamespaceId; readonly model: 'LeaseTerm' };
     readonly MaintenanceTask: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MaintenanceTask';
@@ -3966,6 +4184,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly terms: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LeaseTerm';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['documentId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'HomeDocument';
@@ -4313,6 +4542,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['leaseId'];
                 };
               };
+              readonly terms: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LeaseTerm';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['leaseId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Lease';
@@ -4329,6 +4569,60 @@ type ContractBase = Omit<
                 readonly notes: { readonly column: 'notes' };
                 readonly rentCents: { readonly column: 'rentCents' };
                 readonly startsOn: { readonly column: 'startsOn' };
+              };
+            };
+          };
+          readonly LeaseCharge: {
+            readonly fields: {
+              readonly amountCents: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly months: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly termId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly term: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LeaseTerm';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['termId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'LeaseCharge';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly amountCents: { readonly column: 'amountCents' };
+                readonly id: { readonly column: 'id' };
+                readonly label: { readonly column: 'label' };
+                readonly months: { readonly column: 'months' };
+                readonly position: { readonly column: 'position' };
+                readonly termId: { readonly column: 'termId' };
               };
             };
           };
@@ -4383,6 +4677,98 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly phone: { readonly column: 'phone' };
                 readonly position: { readonly column: 'position' };
+              };
+            };
+          };
+          readonly LeaseTerm: {
+            readonly fields: {
+              readonly brokerFeeCents: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly documentId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly endsOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly leaseId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly rentCents: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly signedOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly startsOn: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+            };
+            readonly relations: {
+              readonly charges: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'LeaseCharge';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['termId'];
+                };
+              };
+              readonly document: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'HomeDocument';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['documentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly lease: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Lease';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['leaseId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'LeaseTerm';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly brokerFeeCents: { readonly column: 'brokerFeeCents' };
+                readonly documentId: { readonly column: 'documentId' };
+                readonly endsOn: { readonly column: 'endsOn' };
+                readonly id: { readonly column: 'id' };
+                readonly leaseId: { readonly column: 'leaseId' };
+                readonly position: { readonly column: 'position' };
+                readonly rentCents: { readonly column: 'rentCents' };
+                readonly signedOn: { readonly column: 'signedOn' };
+                readonly startsOn: { readonly column: 'startsOn' };
               };
             };
           };

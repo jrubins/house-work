@@ -19,6 +19,7 @@ import { matchName, normalizeInvoiceNumber } from '../../lib/names.ts';
 import { type NewUnit, replaceUnit } from '../components/units.ts';
 import type { RequireAccess } from '../homes/access.ts';
 import { applyPlanBenefits, discountWarning, findPlanFor } from '../plans/plan-benefits.ts';
+import { toAttachment } from '../attachments/attachments.service.ts';
 import { toPayment } from '../payments/payments.service.ts';
 import { findOrCreateVendor } from '../vendors/find-or-create.ts';
 
@@ -45,6 +46,7 @@ type ProjectRow = {
   planVisit: boolean;
   components: { action: string; component: Ref }[];
   payments: { id: number; paidOn: string; amountCents: number; method: string }[];
+  attachments: { kind: string }[];
 };
 
 const toSummary = (row: ProjectRow): ProjectSummary => {
@@ -71,6 +73,8 @@ const toSummary = (row: ProjectRow): ProjectSummary => {
     invoiceNumber: row.invoiceNumber,
     invoiceUrl: row.invoiceUrl,
     noInvoice: row.noInvoice,
+    hasInvoice: row.invoiceUrl !== null || row.attachments.some((a) => a.kind === 'invoice'),
+    attachmentCount: row.attachments.length,
     warranty: row.warranty,
     room: row.room,
     vendor: row.vendor,
@@ -116,7 +120,8 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           .include('component', (component) => component.select('id', 'name'))
           .orderBy((link) => link.id.asc()),
       )
-      .include('payments', (payments) => payments.select('id', 'paidOn', 'amountCents', 'method'));
+      .include('payments', (payments) => payments.select('id', 'paidOn', 'amountCents', 'method'))
+      .include('attachments', (attachments) => attachments.select('kind'));
 
   /** Rejects a room, vendor or component that isn't in this home. */
   async function checkReferences(homeId: number, input: ProjectInput): Promise<void> {
@@ -371,6 +376,11 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
           component: w.component,
         })),
         payments: payments.map(toPayment),
+        attachments: (
+          await db.orm.public.ProjectAttachment.where({ homeId, projectId: id })
+            .orderBy([(a) => a.position.asc(), (a) => a.id.asc()])
+            .all()
+        ).map(toAttachment),
         warnings: [
           ...totalsWarning(row.costCents, lineItems),
           ...discountWarning(plan, lineItems),
@@ -449,6 +459,14 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
         });
         await writeChildren(tx, row.id, resolved);
         await linkPlan(tx, homeId, row.id, resolved);
+        for (const [position, attachment] of input.attachments.entries()) {
+          await tx.orm.public.ProjectAttachment.create({
+            homeId,
+            projectId: row.id,
+            position,
+            ...attachment,
+          });
+        }
         for (const payment of input.payments) {
           await tx.orm.public.Payment.create({
             homeId,

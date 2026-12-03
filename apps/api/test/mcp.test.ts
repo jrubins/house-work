@@ -85,6 +85,8 @@ describe('MCP endpoint', () => {
         'list_plans',
         'add_plan',
         'update_plan',
+        'add_attachments',
+        'delete_attachment',
       ]),
     );
     await client.close();

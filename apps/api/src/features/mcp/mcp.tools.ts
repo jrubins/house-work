@@ -1,4 +1,8 @@
 import {
+  AddAttachmentsInputSchema,
+  AttachmentInputSchema,
+  AttachmentParamsSchema,
+  AttachmentSchema,
   IdSchema,
   PlanDetailSchema,
   PlanInputSchema,
@@ -38,6 +42,7 @@ import {
 } from '@app/shared';
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import type { AttachmentsService } from '../attachments/attachments.service.ts';
 import type { ComponentsService } from '../components/components.service.ts';
 import type { FindService } from '../find/find.service.ts';
 import type { HomesService } from '../homes/homes.service.ts';
@@ -62,6 +67,7 @@ export interface McpServices {
   maintenance: MaintenanceService;
   payments: PaymentsService;
   plans: PlansService;
+  attachments: AttachmentsService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -139,7 +145,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Log work',
       description:
-        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record each payment the invoice or the user shows in payments (date, amount, method such as zelle or check, account, reference); use amountPaidCents and paymentMethod only for a total with no dates, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. A job by the vendor of an active service plan is linked to the plan automatically (or give servicePlanId); set planVisit when it used one of the plan's included visits (a tune-up). Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
+        "Record work done on a home, often from an invoice or receipt the user shares. From an invoice, fill in the vendor, the date the work was done (completedOn), the total (costCents), the invoice number, where the invoice is kept (invoiceUrl, e.g. its Google Drive link, if the user gives one; set noInvoice when the contractor gave none), any other files the user shares for the job in attachments (quotes, receipts, photos, warranty documents, further invoices, each with a kind and a name), any warranty, and each line as a line item with its kind (item, tax, fee, discount or credit; discounts and credits are stored as negative amounts); summarise the job in the title. Amounts are in cents (or a dollar string such as \"1,250.00\"). Give the room and vendor by name (roomName, vendorName) and the components by name in newComponents (with what was done, and any make, model, serial number and location on the invoice): each is matched to an existing record, ignoring case and words like \"LLC\", or created, all in one step that leaves nothing behind if it fails. Use roomId, vendorId and components only for ids you already have. List each warranty separately (kind: parts, labor, workmanship, manufacturer or other; an end date or lifetime; componentName for the component it covers). Record each payment the invoice or the user shows in payments (date, amount, method such as zelle or check, account, reference); use amountPaidCents and paymentMethod only for a total with no dates, and set costEstimated when the total is the user’s recollection rather than from an invoice. Set completedOn to when the work was done, invoiceDate to the date printed on the invoice if different, and dateApproximate when the date is a guess. The same vendor’s invoice number is refused as a duplicate unless allowDuplicate is set. Name the components the work replaced, installed, repaired or serviced. A component is a slot (“Furnace – 2nd floor”) filled by one unit at a time: when the action is replaced, the outgoing unit's make, model, serial number and install date are archived as a previous unit (so earlier work stays with it) and the component takes the new unit's make, model and serial number from newComponents, installed on completedOn. Logging an older replacement after a newer one changes nothing about the current unit. A job by the vendor of an active service plan is linked to the plan automatically (or give servicePlanId); set planVisit when it used one of the plan's included visits (a tune-up). Before logging an invoice, check list_projects for one with the same invoice number so it isn't logged twice, and confirm anything you couldn't read with the user. If the result has warnings (such as line items that don't add up to the total), tell the user.",
       inputSchema: homeParams.extend(LogProjectInputSchema.shape),
       outputSchema: ProjectDetailSchema,
     },
@@ -605,6 +611,51 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     async ({ homeId, id }) => {
       await services.plans.remove(userId, homeId, id);
       return { content: [{ type: 'text', text: `Deleted plan ${id}` }] };
+    },
+  );
+
+  server.registerTool(
+    'add_attachments',
+    {
+      title: 'Attach files to a job',
+      description:
+        'Attach one or more files to a job as links (https, such as a Google Drive file the user shares): the invoice (or several, e.g. a deposit and a final invoice), quotes, receipts, photos, warranty documents, manuals and contracts. Each has a kind (invoice, quote, receipt, photo, warranty, manual, contract or other), a short name ("Final invoice #4471", "Before photo") and an optional note. An attached invoice counts as the job\'s invoice on file. A link already attached to the job is skipped. Returns all of the job\'s attachments.',
+      inputSchema: homeParams
+        .extend({ projectId: IdSchema })
+        .extend(AddAttachmentsInputSchema.shape),
+      outputSchema: z.object({ attachments: AttachmentSchema.array() }),
+    },
+    async ({ homeId, projectId, ...input }) =>
+      result({
+        attachments: await services.attachments.add(userId, homeId, projectId, input),
+      }),
+  );
+
+  server.registerTool(
+    'update_attachment',
+    {
+      title: 'Correct an attachment',
+      description: "Replace an attachment's kind, name, link and note (get them from get_project).",
+      inputSchema: AttachmentParamsSchema.extend(AttachmentInputSchema.shape),
+      outputSchema: AttachmentSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, projectId, id, ...input }) =>
+      result(await services.attachments.update(userId, homeId, projectId, id, input)),
+  );
+
+  server.registerTool(
+    'delete_attachment',
+    {
+      title: 'Remove an attachment',
+      description:
+        'Remove a file from a job (only the link here; the file itself stays where it is). Confirm with the user.',
+      inputSchema: AttachmentParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, projectId, id }) => {
+      await services.attachments.remove(userId, homeId, projectId, id);
+      return { content: [{ type: 'text', text: `Removed attachment ${id}` }] };
     },
   );
 

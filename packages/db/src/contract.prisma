@@ -19,6 +19,7 @@ model Home {
   componentUnits ComponentUnit[]
   payments       Payment[]
   servicePlans   ServicePlan[]
+  attachments    ProjectAttachment[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -199,6 +200,7 @@ model Project {
   lineItems  ProjectLineItem[]
   warranties Warranty[]
   payments   Payment[]
+  attachments ProjectAttachment[]
 
   @@index([homeId, completedOn])
 }
@@ -355,4 +357,24 @@ model ServicePlanComponent {
 
   @@index([servicePlanId])
   @@index([componentId])
+}
+
+// A file that belongs with a job: an invoice, quote, receipt, photo, warranty or manual, kept
+// elsewhere (a Google Drive link) and listed here.
+model ProjectAttachment {
+  id        Int      @id @default(autoincrement())
+  homeId    Int
+  home      Home     @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  projectId Int
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // invoice | quote | receipt | photo | warranty | manual | contract | other
+  kind      String
+  name      String
+  url       String
+  note      String?
+  position  Int
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([projectId, position])
 }

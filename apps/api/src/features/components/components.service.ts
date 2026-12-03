@@ -12,7 +12,14 @@ import {
   PlanStatusSchema,
   planCovers,
   planTerm,
+  NAMEPLATE_EQUIPMENT,
+  PhotoKindSchema,
+  catalogKeyFor,
+  sortPhotos,
   unitForWork,
+  type AddComponentPhotosInput,
+  type ComponentPhoto,
+  type ComponentPhotoInput,
 } from '@app/shared';
 import { HttpError, invalidReference, notFound } from '../../lib/http-error.ts';
 import type { RequireAccess } from '../homes/access.ts';
@@ -28,6 +35,7 @@ type ComponentRow = {
   make: string | null;
   model: string | null;
   serialNumber: string | null;
+  manufacturedOn: string | null;
   installedOn: string | null;
   expectedLifeYears: number | null;
   warrantyExpiresOn: string | null;
@@ -48,11 +56,28 @@ const toComponent = (row: ComponentRow): Component => ({
   make: row.make,
   model: row.model,
   serialNumber: row.serialNumber,
+  manufacturedOn: row.manufacturedOn,
   installedOn: row.installedOn,
   expectedLifeYears: row.expectedLifeYears,
   warrantyExpiresOn: row.warrantyExpiresOn,
   notes: row.notes,
   lastWorkOn: latest(row.work.flatMap((w) => (w.project ? [w.project.completedOn] : []))),
+});
+
+type PhotoRow = {
+  id: number;
+  kind: string;
+  url: string;
+  caption: string | null;
+  takenOn: string | null;
+};
+
+export const toPhoto = (row: PhotoRow): ComponentPhoto => ({
+  id: row.id,
+  kind: PhotoKindSchema.parse(row.kind),
+  url: row.url,
+  caption: row.caption,
+  takenOn: row.takenOn,
 });
 
 /** Components: the parts of a house that get replaced, with what's installed now. */
@@ -79,6 +104,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
     make: input.make,
     model: input.model,
     serialNumber: input.serialNumber,
+    manufacturedOn: input.manufacturedOn,
     installedOn: input.installedOn,
     expectedLifeYears: input.expectedLifeYears,
     warrantyExpiresOn: input.warrantyExpiresOn,
@@ -106,6 +132,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
             .include('vendor', (vendor) => vendor.select('name')),
         )
         .all();
+      const photos = await db.orm.public.ComponentPhoto.where({ homeId, componentId: id }).all();
       const previousUnits: ComponentUnit[] = (
         await db.orm.public.ComponentUnit.where({ homeId, componentId: id })
           .orderBy([(u) => u.removedOn.desc(), (u) => u.id.desc()])
@@ -115,6 +142,8 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         make: unit.make,
         model: unit.model,
         serialNumber: unit.serialNumber,
+        manufacturedOn: unit.manufacturedOn,
+        photos: sortPhotos(photos.filter((p) => p.unitId === unit.id).map(toPhoto)),
         installedOn: unit.installedOn,
         removedOn: unit.removedOn,
       }));
@@ -156,7 +185,13 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
           },
         ];
       });
-      return { ...toComponent(row), history, previousUnits, servicePlans };
+      return {
+        ...toComponent(row),
+        photos: sortPhotos(photos.filter((p) => p.unitId === null).map(toPhoto)),
+        history,
+        previousUnits,
+        servicePlans,
+      };
     },
 
     async create(userId: string, homeId: number, input: ComponentInput): Promise<ComponentDetail> {
@@ -220,6 +255,93 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       }
       await db.transaction((tx) => replaceUnit(tx, homeId, id, input));
       return service.get(userId, homeId, id);
+    },
+
+    /**
+     * Adds photos of the unit installed now (skipping links already attached) and fills in what
+     * was read off the nameplate.
+     */
+    async addPhotos(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: AddComponentPhotosInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Component.where({ homeId, id }).first();
+      if (!row) throw notFound(`Component ${id} not found`);
+      const urls = new Set(
+        (await db.orm.public.ComponentPhoto.where({ homeId, componentId: id }).all()).map(
+          (p) => p.url,
+        ),
+      );
+      await db.transaction(async (tx) => {
+        for (const photo of input.photos) {
+          if (urls.has(photo.url)) continue;
+          urls.add(photo.url);
+          await tx.orm.public.ComponentPhoto.create({
+            homeId,
+            componentId: id,
+            unitId: null,
+            ...photo,
+          });
+        }
+        const read = input.nameplate;
+        if (read) {
+          // Only what was read; anything not legible stays as it was.
+          const filled = Object.fromEntries(
+            Object.entries(read).filter(([, value]) => value !== null),
+          );
+          if (Object.keys(filled).length > 0) {
+            await tx.orm.public.Component.where({ homeId, id }).update(filled);
+          }
+        }
+      });
+      return service.get(userId, homeId, id);
+    },
+
+    async updatePhoto(
+      userId: string,
+      homeId: number,
+      id: number,
+      photoId: number,
+      input: ComponentPhotoInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.ComponentPhoto.where({
+        homeId,
+        componentId: id,
+        id: photoId,
+      }).update(input);
+      if (!row) throw notFound(`Photo ${photoId} not found`);
+      return service.get(userId, homeId, id);
+    },
+
+    async removePhoto(userId: string, homeId: number, id: number, photoId: number) {
+      await requireAccess(userId, homeId, 'edit');
+      const deleted = await db.orm.public.ComponentPhoto.where({
+        homeId,
+        componentId: id,
+        id: photoId,
+      }).delete();
+      if (!deleted) throw notFound(`Photo ${photoId} not found`);
+    },
+
+    /** Major equipment (by checklist item) with no nameplate photo of the unit installed now. */
+    async withoutNameplate(userId: string, homeId: number): Promise<Component[]> {
+      const components = await service.list(userId, homeId);
+      const withPlate = new Set(
+        (
+          await db.orm.public.ComponentPhoto.where({ homeId, kind: 'nameplate' })
+            .where((p) => p.unitId.isNull())
+            .select('componentId')
+            .all()
+        ).map((p) => p.componentId),
+      );
+      return components.filter((c) => {
+        const key = catalogKeyFor(c);
+        return key !== null && NAMEPLATE_EQUIPMENT.has(key) && !withPlate.has(c.id);
+      });
     },
 
     /** Deletes the component; the projects that touched it stay. */

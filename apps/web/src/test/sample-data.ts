@@ -193,6 +193,7 @@ const waterHeater: Component = {
   make: 'Rheem',
   model: 'Performance 50 gal',
   serialNumber: 'Q011504812',
+  manufacturedOn: null,
   installedOn: '2015-03-12',
   expectedLifeYears: 12,
   warrantyExpiresOn: null,
@@ -212,6 +213,7 @@ export const sampleComponents: Component[] = [
     make: 'Lennox',
     model: null,
     serialNumber: null,
+    manufacturedOn: null,
     installedOn: '2026-11-14',
     expectedLifeYears: 20,
     warrantyExpiresOn: '2036-11-14',
@@ -228,6 +230,7 @@ export const sampleComponents: Component[] = [
     make: null,
     model: null,
     serialNumber: null,
+    manufacturedOn: null,
     installedOn: null,
     expectedLifeYears: null,
     warrantyExpiresOn: null,
@@ -270,6 +273,7 @@ export const sampleComponent: ComponentDetail = {
       unitId: 1,
     },
   ],
+  photos: [],
   servicePlans: [
     {
       id: 1,
@@ -285,8 +289,10 @@ export const sampleComponent: ComponentDetail = {
       make: 'A.O. Smith',
       model: 'GCV-40',
       serialNumber: null,
+      manufacturedOn: null,
       installedOn: '2004-06-01',
       removedOn: '2015-03-12',
+      photos: [],
     },
   ],
 };

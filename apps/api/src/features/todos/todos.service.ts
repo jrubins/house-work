@@ -88,6 +88,7 @@ export function createTodosService(
         openRequests,
         documentsExpiring,
         rentShortfalls,
+        componentsWithoutNameplate: await components.withoutNameplate(userId, homeId),
         jobsToClassify: allProjects.filter((p) => p.homeUse === 'rental' && !p.taxTreatment),
         unmatchedPayments,
         plansRenewing: active.filter((p) => within(p.renewsOn, 30)).toSorted(bySoonest),

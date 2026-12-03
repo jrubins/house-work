@@ -3,10 +3,16 @@ import { expect, test, unique } from './fixtures.ts';
 test('fills in model numbers, invoices and totals from the To do page', async ({
   page,
   house,
+  api,
   capture,
 }) => {
   const home = await house.home();
   const heater = await house.component(home.id, { name: unique('Water heater'), make: 'Rheem' });
+  // Its nameplate photo is already on file (nameplate photos have their own test).
+  const photo = await api.post(`/homes/${home.id}/components/${heater.id}/photos`, {
+    data: { photos: [{ kind: 'nameplate', url: 'https://drive.google.com/file/d/np/view' }] },
+  });
+  expect(photo.ok()).toBe(true);
   const faucet = await house.project(home.id, { title: unique('Kitchen faucet') });
   const cash = await house.project(home.id, { title: unique('Gutter cleaning') });
   const furnace = await house.project(home.id, {

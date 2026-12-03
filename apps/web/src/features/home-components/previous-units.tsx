@@ -1,4 +1,4 @@
-import type { ComponentUnit } from '@app/shared';
+import { PHOTO_KIND_LABELS, type ComponentUnit } from '@app/shared';
 import { formatDate } from '@/lib/format';
 import { unitName } from './units';
 
@@ -12,6 +12,23 @@ export function PreviousUnits({ units }: { units: readonly ComponentUnit[] }) {
             <span className="font-semibold">{unitName(unit)}</span>
             {unit.serialNumber ? (
               <span className="text-muted-foreground text-xs">Serial {unit.serialNumber}</span>
+            ) : null}
+            {unit.photos.length > 0 ? (
+              <span className="text-xs">
+                {unit.photos.map((photo, index) => (
+                  <span key={photo.id}>
+                    {index > 0 ? ' · ' : ''}
+                    <a
+                      href={photo.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-link underline underline-offset-2"
+                    >
+                      {photo.caption ?? `${PHOTO_KIND_LABELS[photo.kind]} photo`}
+                    </a>
+                  </span>
+                ))}
+              </span>
             ) : null}
           </span>
           <span className="text-muted-foreground text-sm">

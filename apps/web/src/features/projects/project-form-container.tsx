@@ -53,6 +53,7 @@ export function ProjectFormContainer({
           make: null,
           model: null,
           serialNumber: null,
+          manufacturedOn: null,
           installedOn: null,
           expectedLifeYears: null,
           warrantyExpiresOn: null,

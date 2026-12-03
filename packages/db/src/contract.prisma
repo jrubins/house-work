@@ -26,6 +26,7 @@ model Home {
   tenantRequests TenantRequest[]
   documents      HomeDocument[]
   checklist      ChecklistAnswer[]
+  componentPhotos ComponentPhoto[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -132,6 +133,8 @@ model Component {
   make              String?
   model             String?
   serialNumber      String?
+  // From the nameplate: when the unit was made.
+  manufacturedOn    Date?
   installedOn       Date?
   expectedLifeYears Int?
   warrantyExpiresOn Date?
@@ -143,6 +146,7 @@ model Component {
   warranties    Warranty[]
   maintenance   MaintenanceTask[]
   previousUnits ComponentUnit[]
+  photos        ComponentPhoto[]
   servicePlans  ServicePlanComponent[]
 
   @@index([homeId, name])
@@ -159,10 +163,13 @@ model ComponentUnit {
   make         String?
   model        String?
   serialNumber String?
+  manufacturedOn Date?
   installedOn  Date?
   removedOn    Date
   createdAt    DateTime  @default(now()) @onCreate(now())
 
+
+  photos ComponentPhoto[]
   @@index([homeId])
   @@index([componentId])
 }
@@ -569,4 +576,25 @@ model ChecklistAnswer {
   createdAt DateTime @default(now()) @onCreate(now())
 
   @@index([homeId, key])
+}
+
+// A photo of a component (a link, e.g. a Google Drive file). Photos of the unit installed now
+// have no unitId; when the unit is replaced they move to the archived unit.
+model ComponentPhoto {
+  id          Int            @id @default(autoincrement())
+  homeId      Int
+  home        Home           @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component      @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  unitId      Int?
+  unit        ComponentUnit? @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  // nameplate | overview | location | issue
+  kind        String
+  url         String
+  caption     String?
+  takenOn     Date?
+  createdAt   DateTime       @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([componentId])
 }

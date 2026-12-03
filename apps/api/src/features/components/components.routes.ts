@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import {
+  AddComponentPhotosInputSchema,
+  ComponentPhotoInputSchema,
+  ComponentPhotoParamsSchema,
   ComponentInputSchema,
   ComponentModelInputSchema,
   ComponentReplaceInputSchema,
@@ -46,6 +49,24 @@ export function componentsRouter(service: ComponentsService): Router {
     const { homeId, id } = validate(HomeItemParamsSchema, req.params);
     const input = validate(ComponentReplaceInputSchema, req.body);
     res.json(await service.replace(currentUserId(req), homeId, id, input));
+  });
+
+  router.post('/:id/photos', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(AddComponentPhotosInputSchema, req.body);
+    res.status(201).json(await service.addPhotos(currentUserId(req), homeId, id, input));
+  });
+
+  router.put('/:id/photos/:photoId', async (req, res) => {
+    const { homeId, id, photoId } = validate(ComponentPhotoParamsSchema, req.params);
+    const input = validate(ComponentPhotoInputSchema, req.body);
+    res.json(await service.updatePhoto(currentUserId(req), homeId, id, photoId, input));
+  });
+
+  router.delete('/:id/photos/:photoId', async (req, res) => {
+    const { homeId, id, photoId } = validate(ComponentPhotoParamsSchema, req.params);
+    await service.removePhoto(currentUserId(req), homeId, id, photoId);
+    res.status(204).end();
   });
 
   router.delete('/:id', async (req, res) => {

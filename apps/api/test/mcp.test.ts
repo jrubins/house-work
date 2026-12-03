@@ -61,6 +61,8 @@ describe('MCP endpoint', () => {
         'get_home_summary',
         'get_checklist',
         'answer_checklist',
+        'add_component_photos',
+        'delete_component_photo',
         'list_projects',
         'log_project',
         'list_components',
@@ -346,6 +348,8 @@ describe('MCP endpoint', () => {
       documentsExpiring: [],
       jobsToClassify: [],
       rentShortfalls: [],
+      // The water heater now has its model number, but no nameplate photo yet.
+      componentsWithoutNameplate: [expect.objectContaining({ id: heater.id })],
     });
     await client.close();
   });

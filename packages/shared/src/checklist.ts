@@ -238,3 +238,33 @@ export const ChecklistParamsSchema = z.object({
   homeId: z.coerce.number().int().positive(),
   key: CatalogKeySchema,
 });
+
+/** Equipment worth a nameplate photo: model and serial numbers matter for parts and recalls. */
+export const NAMEPLATE_EQUIPMENT: ReadonlySet<string> = new Set([
+  'furnace',
+  'central_ac',
+  'heat_pump',
+  'boiler',
+  'humidifier',
+  'dehumidifier',
+  'air_purifier',
+  'water_heater',
+  'sump_pump',
+  'backup_sump_pump',
+  'ejector_pump',
+  'water_softener',
+  'water_filter',
+  'well_pump',
+  'electrical_panel',
+  'generator',
+  'radon_fan',
+  'garage_door_opener',
+  'refrigerator',
+  'range',
+  'dishwasher',
+  'microwave',
+  'range_hood',
+  'disposal',
+  'washer',
+  'dryer',
+]);

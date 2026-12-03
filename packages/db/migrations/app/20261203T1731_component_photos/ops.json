@@ -1,0 +1,471 @@
+[
+  {
+    "id": "table.ComponentPhoto",
+    "label": "Create table \"ComponentPhoto\"",
+    "summary": "Creates table \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ComponentPhoto\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ComponentPhoto\"",
+        "sql": "CREATE TABLE \"public\".\"ComponentPhoto\" (\n  \"caption\" text,\n  \"componentId\" int4 NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"kind\" text NOT NULL,\n  \"takenOn\" date,\n  \"unitId\" int4,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ComponentPhoto\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ComponentPhoto\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Component.manufacturedOn",
+    "label": "Add column \"manufacturedOn\" to \"Component\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "manufacturedOn",
+        "table": "Component"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"manufacturedOn\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "manufacturedOn"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"manufacturedOn\" on \"Component\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"manufacturedOn\"",
+        "sql": "ALTER TABLE \"public\".\"Component\" ADD COLUMN \"manufacturedOn\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"manufacturedOn\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "manufacturedOn"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"manufacturedOn\" on \"Component\""
+        }
+      },
+      {
+        "description": "verify column \"manufacturedOn\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "manufacturedOn",
+          "date"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ComponentUnit.manufacturedOn",
+    "label": "Add column \"manufacturedOn\" to \"ComponentUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "manufacturedOn",
+        "table": "ComponentUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"manufacturedOn\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentUnit",
+          "manufacturedOn"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"manufacturedOn\" on \"ComponentUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"manufacturedOn\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentUnit\" ADD COLUMN \"manufacturedOn\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"manufacturedOn\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentUnit",
+          "manufacturedOn"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"manufacturedOn\" on \"ComponentUnit\""
+        }
+      },
+      {
+        "description": "verify column \"manufacturedOn\" has type \"date\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentUnit",
+          "manufacturedOn",
+          "date"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentPhoto.ComponentPhoto_componentId_idx_34539a70",
+    "label": "Create index \"ComponentPhoto_componentId_idx_34539a70\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentPhoto_componentId_idx_34539a70",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentPhoto_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentPhoto_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentPhoto_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ComponentPhoto_componentId_idx_34539a70\" ON \"public\".\"ComponentPhoto\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentPhoto_componentId_idx_34539a70\" exists on \"ComponentPhoto\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentPhoto\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentPhoto.ComponentPhoto_homeId_idx_b04ce4f0",
+    "label": "Create index \"ComponentPhoto_homeId_idx_b04ce4f0\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentPhoto_homeId_idx_b04ce4f0",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentPhoto_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentPhoto_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentPhoto_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ComponentPhoto_homeId_idx_b04ce4f0\" ON \"public\".\"ComponentPhoto\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentPhoto_homeId_idx_b04ce4f0\" exists on \"ComponentPhoto\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentPhoto\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentPhoto.ComponentPhoto_unitId_idx_be785412",
+    "label": "Create index \"ComponentPhoto_unitId_idx_be785412\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentPhoto_unitId_idx_be785412",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentPhoto_unitId_idx_be785412\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_unitId_idx_be785412\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentPhoto_unitId_idx_be785412\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentPhoto_unitId_idx_be785412\"",
+        "sql": "CREATE INDEX \"ComponentPhoto_unitId_idx_be785412\" ON \"public\".\"ComponentPhoto\" (\"unitId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentPhoto_unitId_idx_be785412\" exists on \"ComponentPhoto\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_unitId_idx_be785412\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentPhoto\"",
+          "btree",
+          "[\"unitId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentPhoto.ComponentPhoto_homeId_fkey",
+    "label": "Add foreign key \"ComponentPhoto_homeId_fkey\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentPhoto_homeId_fkey",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentPhoto_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentPhoto_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentPhoto_homeId_fkey\" on \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentPhoto_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhoto\"\nADD CONSTRAINT \"ComponentPhoto_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentPhoto_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentPhoto_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentPhoto.ComponentPhoto_componentId_fkey",
+    "label": "Add foreign key \"ComponentPhoto_componentId_fkey\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentPhoto_componentId_fkey",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentPhoto_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentPhoto_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentPhoto_componentId_fkey\" on \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentPhoto_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhoto\"\nADD CONSTRAINT \"ComponentPhoto_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentPhoto_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentPhoto_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentPhoto.ComponentPhoto_unitId_fkey",
+    "label": "Add foreign key \"ComponentPhoto_unitId_fkey\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentPhoto_unitId_fkey",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentPhoto_unitId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentPhoto_unitId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentPhoto_unitId_fkey\" on \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentPhoto_unitId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhoto\"\nADD CONSTRAINT \"ComponentPhoto_unitId_fkey\"\nFOREIGN KEY (\"unitId\")\nREFERENCES \"public\".\"ComponentUnit\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentPhoto_unitId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentPhoto_unitId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\"",
+          "f",
+          "[\"unitId\"]",
+          "\"public\".\"ComponentUnit\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

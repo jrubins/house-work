@@ -73,6 +73,8 @@ const furnaceProject: ProjectSummary = {
   invoiceNumber: 'NH-20931',
   invoiceUrl: 'https://drive.google.com/file/d/1AbCdEfGh/view',
   noInvoice: false,
+  hasInvoice: true,
+  attachmentCount: 0,
   warranty: '10-year parts',
   room: basement,
   vendor: { id: 1, name: 'Northside Heating & Air' },
@@ -102,6 +104,8 @@ export const sampleProjects: ProjectSummary[] = [
     invoiceNumber: '4471',
     invoiceUrl: null,
     noInvoice: false,
+    hasInvoice: false,
+    attachmentCount: 0,
     warranty: null,
     room: kitchen,
     vendor: { id: 2, name: 'Brightline Plumbing' },
@@ -125,6 +129,8 @@ export const sampleProjects: ProjectSummary[] = [
     invoiceNumber: null,
     invoiceUrl: null,
     noInvoice: true,
+    hasInvoice: false,
+    attachmentCount: 0,
     warranty: null,
     room: null,
     vendor: null,
@@ -135,6 +141,7 @@ export const sampleProjects: ProjectSummary[] = [
 export const sampleProject: ProjectDetail = {
   ...furnaceProject,
   payments: [],
+  attachments: [],
   notes: 'Compared three quotes. Filter size is now 16×25×4.',
   lineItems: [
     {

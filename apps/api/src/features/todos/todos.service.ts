@@ -41,7 +41,7 @@ export function createTodosService(
       const bySoonest = (a: Plan, b: Plan) => (a.renewsOn ?? '').localeCompare(b.renewsOn ?? '');
       return {
         componentsWithoutModel: allComponents.filter((c) => !c.model),
-        projectsWithoutInvoice: allProjects.filter((p) => !p.invoiceUrl && !p.noInvoice),
+        projectsWithoutInvoice: allProjects.filter((p) => !p.hasInvoice && !p.noInvoice),
         projectsWithMismatchedTotals,
         projectsWithBalance,
         maintenanceDue,

@@ -1,0 +1,299 @@
+[
+  {
+    "id": "table.ProjectAttachment",
+    "label": "Create table \"ProjectAttachment\"",
+    "summary": "Creates table \"ProjectAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ProjectAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ProjectAttachment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ProjectAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ProjectAttachment\"",
+        "sql": "CREATE TABLE \"public\".\"ProjectAttachment\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"kind\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"note\" text,\n  \"position\" int4 NOT NULL,\n  \"projectId\" int4 NOT NULL,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ProjectAttachment\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ProjectAttachment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.ProjectAttachment.ProjectAttachment_homeId_idx_b04ce4f0",
+    "label": "Create index \"ProjectAttachment_homeId_idx_b04ce4f0\" on \"ProjectAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProjectAttachment_homeId_idx_b04ce4f0",
+        "table": "ProjectAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProjectAttachment_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProjectAttachment_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProjectAttachment_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ProjectAttachment_homeId_idx_b04ce4f0\" ON \"public\".\"ProjectAttachment\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProjectAttachment_homeId_idx_b04ce4f0\" exists on \"ProjectAttachment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ProjectAttachment\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProjectAttachment.ProjectAttachment_projectId_idx_a96e4d92",
+    "label": "Create index \"ProjectAttachment_projectId_idx_a96e4d92\" on \"ProjectAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProjectAttachment_projectId_idx_a96e4d92",
+        "table": "ProjectAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProjectAttachment_projectId_idx_a96e4d92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment_projectId_idx_a96e4d92\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProjectAttachment_projectId_idx_a96e4d92\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProjectAttachment_projectId_idx_a96e4d92\"",
+        "sql": "CREATE INDEX \"ProjectAttachment_projectId_idx_a96e4d92\" ON \"public\".\"ProjectAttachment\" (\"projectId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProjectAttachment_projectId_idx_a96e4d92\" exists on \"ProjectAttachment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment_projectId_idx_a96e4d92\"",
+          "i",
+          "I",
+          "\"public\".\"ProjectAttachment\"",
+          "btree",
+          "[\"projectId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProjectAttachment.ProjectAttachment_projectId_position_idx_8e0c4225",
+    "label": "Create index \"ProjectAttachment_projectId_position_idx_8e0c4225\" on \"ProjectAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProjectAttachment_projectId_position_idx_8e0c4225",
+        "table": "ProjectAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProjectAttachment_projectId_position_idx_8e0c4225\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment_projectId_position_idx_8e0c4225\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProjectAttachment_projectId_position_idx_8e0c4225\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProjectAttachment_projectId_position_idx_8e0c4225\"",
+        "sql": "CREATE INDEX \"ProjectAttachment_projectId_position_idx_8e0c4225\" ON \"public\".\"ProjectAttachment\" (\"projectId\", \"position\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProjectAttachment_projectId_position_idx_8e0c4225\" exists on \"ProjectAttachment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProjectAttachment_projectId_position_idx_8e0c4225\"",
+          "i",
+          "I",
+          "\"public\".\"ProjectAttachment\"",
+          "btree",
+          "[\"projectId\",\"position\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProjectAttachment.ProjectAttachment_homeId_fkey",
+    "label": "Add foreign key \"ProjectAttachment_homeId_fkey\" on \"ProjectAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProjectAttachment_homeId_fkey",
+        "table": "ProjectAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProjectAttachment_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProjectAttachment_homeId_fkey",
+          "public",
+          "\"public\".\"ProjectAttachment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProjectAttachment_homeId_fkey\" on \"ProjectAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProjectAttachment_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProjectAttachment\"\nADD CONSTRAINT \"ProjectAttachment_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProjectAttachment_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProjectAttachment_homeId_fkey",
+          "public",
+          "\"public\".\"ProjectAttachment\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProjectAttachment.ProjectAttachment_projectId_fkey",
+    "label": "Add foreign key \"ProjectAttachment_projectId_fkey\" on \"ProjectAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProjectAttachment_projectId_fkey",
+        "table": "ProjectAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProjectAttachment_projectId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProjectAttachment_projectId_fkey",
+          "public",
+          "\"public\".\"ProjectAttachment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProjectAttachment_projectId_fkey\" on \"ProjectAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProjectAttachment_projectId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProjectAttachment\"\nADD CONSTRAINT \"ProjectAttachment_projectId_fkey\"\nFOREIGN KEY (\"projectId\")\nREFERENCES \"public\".\"Project\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProjectAttachment_projectId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProjectAttachment_projectId_fkey",
+          "public",
+          "\"public\".\"ProjectAttachment\"",
+          "f",
+          "[\"projectId\"]",
+          "\"public\".\"Project\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

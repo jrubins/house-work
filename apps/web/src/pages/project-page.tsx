@@ -7,12 +7,15 @@ import {
 } from '@app/shared';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { ExternalLink, FileX, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { ExternalLink, FileText, FileX, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { FormError } from '@/components/form-field';
 import { PageHeader, Panel } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { AttachmentForm } from '@/features/attachments/attachment-form';
+import { AttachmentList } from '@/features/attachments/attachment-list';
+import { useAddAttachments, useDeleteAttachment } from '@/features/attachments/queries';
 import { canEdit, useCurrentHome } from '@/features/homes/current-home';
 import { PaymentForm } from '@/features/payments/payment-form';
 import { PaymentList } from '@/features/payments/payment-list';
@@ -32,6 +35,9 @@ export function ProjectPage() {
   const lineTotal = project.lineItems.reduce((sum, item) => sum + item.amountCents, 0);
   const editable = canEdit(home.role);
   const [addingPayment, setAddingPayment] = useState(false);
+  const [attaching, setAttaching] = useState(false);
+  const addAttachments = useAddAttachments(home.id, project.id);
+  const deleteAttachment = useDeleteAttachment(home.id, project.id);
   const addPayments = useAddPayments(home.id);
   const deletePayment = useDeletePayment(home.id);
 
@@ -203,6 +209,43 @@ export function ProjectPage() {
           </Panel>
 
           <Panel
+            title="Attachments"
+            action={
+              editable && !attaching ? (
+                <Button variant="outline" size="sm" onClick={() => setAttaching(true)}>
+                  Attach a file
+                </Button>
+              ) : null
+            }
+          >
+            {attaching ? (
+              <AttachmentForm
+                onSubmit={async (attachment) => {
+                  await addAttachments.mutateAsync({ attachments: [attachment] });
+                  setAttaching(false);
+                }}
+                onCancel={() => setAttaching(false)}
+              />
+            ) : null}
+            {project.attachments.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                No files attached. Add links to the invoice, quotes, receipts, photos or manuals.
+              </p>
+            ) : (
+              <AttachmentList
+                attachments={project.attachments}
+                onDelete={
+                  editable
+                    ? (attachment) => {
+                        if (window.confirm(`Remove “${attachment.name}” from this job?`))
+                          deleteAttachment.mutate(attachment.id);
+                      }
+                    : undefined
+                }
+              />
+            )}
+          </Panel>
+          <Panel
             title="Payments"
             action={
               editable && !addingPayment ? (
@@ -327,6 +370,14 @@ function InvoiceStatus({ homeId, project }: { homeId: number; project: ProjectDe
         <ExternalLink aria-hidden className="size-4" />
         Open the invoice
       </a>
+    );
+  }
+  if (project.hasInvoice) {
+    return (
+      <p className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+        <FileText aria-hidden className="size-4" />
+        Invoice attached below
+      </p>
     );
   }
   if (project.noInvoice) {

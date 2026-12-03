@@ -34,6 +34,8 @@ import { vendorsRouter } from './features/vendors/vendors.routes.ts';
 import { createVendorsService } from './features/vendors/vendors.service.ts';
 import { maintenanceRouter } from './features/maintenance/maintenance.routes.ts';
 import { createMaintenanceService } from './features/maintenance/maintenance.service.ts';
+import { attachmentsRouter } from './features/attachments/attachments.routes.ts';
+import { createAttachmentsService } from './features/attachments/attachments.service.ts';
 import { paymentsRouter } from './features/payments/payments.routes.ts';
 import { plansRouter } from './features/plans/plans.routes.ts';
 import { createPlansService } from './features/plans/plans.service.ts';
@@ -109,6 +111,7 @@ export function createApp({
     maintenance,
     payments,
     plans,
+    attachments: createAttachmentsService(db, requireAccess),
     todos: createTodosService(components, projects, maintenance, payments, plans),
     find: createFindService(db, requireAccess),
   };
@@ -198,6 +201,10 @@ export function createApp({
   app.use('/homes/:homeId/find', findRouter(services.find));
   app.use('/homes/:homeId/maintenance', maintenanceRouter(services.maintenance));
   app.use('/homes/:homeId/payments', paymentsRouter(services.payments));
+  app.use(
+    '/homes/:homeId/projects/:projectId/attachments',
+    attachmentsRouter(services.attachments),
+  );
   app.use('/homes/:homeId/plans', plansRouter(services.plans));
   app.use('/invites', invitesRouter(services.homes));
 

@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3db94bffe286c9921d577255dc129961e3ab5ccb79ee8c4fe22004dad3a798a5'>;
+  StorageHashBase<'d4ceff62af4c6bf21a74d3a52cf937b6f4190a0e526ef138e8a245522a9b9837'>;
 export type ExecutionHash =
-  ExecutionHashBase<'dadb180aedb02dcf9213d21b9b7cfdfdac347277507f713e2b6651d61ce5ee4b'>;
+  ExecutionHashBase<'49ed532df9de931e5db737c4bb1fb751e570871d6e0183e0701b2654d73ba280'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -356,6 +356,7 @@ export namespace Models {
     name: FieldOutputTypes['public']['Home']['name'];
     updatedAt: FieldOutputTypes['public']['Home']['updatedAt'];
     yearBuilt: FieldOutputTypes['public']['Home']['yearBuilt'];
+    attachments: public_ProjectAttachment[];
     componentUnits: public_ComponentUnit[];
     components: public_Component[];
     invites: public_HomeInvite[];
@@ -367,6 +368,7 @@ export namespace Models {
     servicePlans: public_ServicePlan[];
     vendors: public_Vendor[];
     readonly [RelationKeys]?:
+      | 'attachments'
       | 'componentUnits'
       | 'components'
       | 'invites'
@@ -462,6 +464,7 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Project']['updatedAt'];
     vendorId: FieldOutputTypes['public']['Project']['vendorId'];
     warranty: FieldOutputTypes['public']['Project']['warranty'];
+    attachments: public_ProjectAttachment[];
     components: public_ProjectComponent[];
     home: public_Home;
     lineItems: public_ProjectLineItem[];
@@ -471,6 +474,7 @@ export namespace Models {
     vendor: public_Vendor | null;
     warranties: public_Warranty[];
     readonly [RelationKeys]?:
+      | 'attachments'
       | 'components'
       | 'home'
       | 'lineItems'
@@ -479,6 +483,20 @@ export namespace Models {
       | 'servicePlan'
       | 'vendor'
       | 'warranties';
+  };
+  export type public_ProjectAttachment = {
+    createdAt: FieldOutputTypes['public']['ProjectAttachment']['createdAt'];
+    homeId: FieldOutputTypes['public']['ProjectAttachment']['homeId'];
+    id: FieldOutputTypes['public']['ProjectAttachment']['id'];
+    kind: FieldOutputTypes['public']['ProjectAttachment']['kind'];
+    name: FieldOutputTypes['public']['ProjectAttachment']['name'];
+    note: FieldOutputTypes['public']['ProjectAttachment']['note'];
+    position: FieldOutputTypes['public']['ProjectAttachment']['position'];
+    projectId: FieldOutputTypes['public']['ProjectAttachment']['projectId'];
+    url: FieldOutputTypes['public']['ProjectAttachment']['url'];
+    home: public_Home;
+    project: public_Project;
+    readonly [RelationKeys]?: 'home' | 'project';
   };
   export type public_ProjectComponent = {
     action: FieldOutputTypes['public']['ProjectComponent']['action'];
@@ -602,6 +620,7 @@ export declare const models: {
     MaintenanceTask: Models.public_MaintenanceTask;
     Payment: Models.public_Payment;
     Project: Models.public_Project;
+    ProjectAttachment: Models.public_ProjectAttachment;
     ProjectComponent: Models.public_ProjectComponent;
     ProjectLineItem: Models.public_ProjectLineItem;
     Room: Models.public_Room;
@@ -1661,6 +1680,118 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ProjectAttachment: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly kind: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly note: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly position: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly projectId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ProjectAttachment_homeId_idx_b04ce4f0';
+                  readonly prefix: 'ProjectAttachment_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProjectAttachment_projectId_idx_a96e4d92';
+                  readonly prefix: 'ProjectAttachment_projectId_idx';
+                  readonly columns: readonly ['projectId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProjectAttachment_projectId_position_idx_8e0c4225';
+                  readonly prefix: 'ProjectAttachment_projectId_position_idx';
+                  readonly columns: readonly ['projectId', 'position'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProjectAttachment';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProjectAttachment';
+                    readonly columns: readonly ['projectId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Project';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly ProjectComponent: {
               columns: {
                 readonly action: {
@@ -2442,6 +2573,10 @@ type ContractBase = Omit<
     };
     readonly Payment: { readonly namespace: 'public' & NamespaceId; readonly model: 'Payment' };
     readonly Project: { readonly namespace: 'public' & NamespaceId; readonly model: 'Project' };
+    readonly ProjectAttachment: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ProjectAttachment';
+    };
     readonly ProjectComponent: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ProjectComponent';
@@ -2756,6 +2891,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly attachments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProjectAttachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
               readonly componentUnits: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3348,6 +3494,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly attachments: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ProjectAttachment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['projectId'];
+                };
+              };
               readonly components: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3462,6 +3619,88 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly vendorId: { readonly column: 'vendorId' };
                 readonly warranty: { readonly column: 'warranty' };
+              };
+            };
+          };
+          readonly ProjectAttachment: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly kind: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly note: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly position: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly projectId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly url: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly project: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Project';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['projectId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ProjectAttachment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly kind: { readonly column: 'kind' };
+                readonly name: { readonly column: 'name' };
+                readonly note: { readonly column: 'note' };
+                readonly position: { readonly column: 'position' };
+                readonly projectId: { readonly column: 'projectId' };
+                readonly url: { readonly column: 'url' };
               };
             };
           };
@@ -4314,6 +4553,18 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Project';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ProjectAttachment';
+            readonly field: 'createdAt';
             readonly namespace: 'public';
           };
         },

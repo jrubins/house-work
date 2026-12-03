@@ -12,6 +12,7 @@ import {
   lineItemMoney,
   requiredText,
 } from './common.ts';
+import { AttachmentSchema, attachmentFields } from './attachments.ts';
 import { ComponentActionSchema } from './components.ts';
 import { PaymentMethodSchema, PaymentSchema, paymentFields } from './payments.ts';
 
@@ -68,6 +69,10 @@ export const ProjectSummarySchema = z.object({
   invoiceUrl: z.string().nullable(),
   /** The work came with no invoice. */
   noInvoice: z.boolean(),
+  /** An invoice is on file: the invoice link, or an attachment that's an invoice. */
+  hasInvoice: z.boolean(),
+  /** How many files are attached. */
+  attachmentCount: z.number().int(),
   warranty: z.string().nullable(),
   room: Ref.nullable(),
   vendor: Ref.nullable(),
@@ -110,6 +115,8 @@ export const ProjectDetailSchema = ProjectSummarySchema.extend({
   warranties: z.array(WarrantySchema),
   /** Oldest first. */
   payments: z.array(PaymentSchema),
+  /** Files that belong with the job (invoices, quotes, photos…), in the order added. */
+  attachments: z.array(AttachmentSchema),
   /** Things that look wrong but were saved anyway, e.g. line items that don't add up. */
   warnings: z.array(z.string()),
   createdAt: z.iso.datetime(),
@@ -250,6 +257,8 @@ export const LogProjectInputSchema = ProjectInputSchema.extend({
     .array(warrantyRules(z.object({ ...warrantyFields, componentName: optionalText(120) })))
     .max(20)
     .default([]),
+  /** Files that belong with the job: invoices, quotes, receipts, photos (Drive links). */
+  attachments: z.array(z.object(attachmentFields)).max(50).default([]),
   /** Payments made for the job (installments, deposits), each with its own date. */
   payments: z.array(z.object(paymentFields)).max(50).default([]),
   /** Log it even if the same vendor's invoice number is already logged. */

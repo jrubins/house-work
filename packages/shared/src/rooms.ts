@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CircuitRefSchema } from './circuits.ts';
 import { CategorySchema, optionalText, requiredText } from './common.ts';
 
 export const RoomSchema = z.object({
@@ -17,6 +18,8 @@ export const RoomSummarySchema = RoomSchema.extend({
   spendByCategory: z.array(z.object({ category: CategorySchema, costCents: z.number().int() })),
   /** Names of the components located in this room. */
   componentNames: z.array(z.string()),
+  /** The breakers that power it. */
+  circuits: z.array(CircuitRefSchema),
 });
 export type RoomSummary = z.infer<typeof RoomSummarySchema>;
 

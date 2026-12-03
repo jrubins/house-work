@@ -1,4 +1,9 @@
 import {
+  AddCircuitsInputSchema,
+  CircuitListQuerySchema,
+  CircuitPatchSchema,
+  CircuitSchema,
+  PanelDirectorySchema,
   AddComponentPhotosInputSchema,
   AddComponentPhotosResultSchema,
   ComponentPhotoParamsSchema,
@@ -63,6 +68,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { AttachmentsService } from '../attachments/attachments.service.ts';
+import type { CircuitsService } from '../circuits/circuits.service.ts';
 import type { ChecklistService } from '../checklist/checklist.service.ts';
 import type { ComponentsService } from '../components/components.service.ts';
 import type { DocumentsService } from '../documents/documents.service.ts';
@@ -98,6 +104,7 @@ export interface McpServices {
   rentalSummary: RentalSummaryService;
   documents: DocumentsService;
   checklist: ChecklistService;
+  circuits: CircuitsService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -365,6 +372,74 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     },
     async ({ homeId, id, ...changes }) =>
       result(await services.components.patch(userId, homeId, id, changes)),
+  );
+
+  server.registerTool(
+    'get_panel_directory',
+    {
+      title: 'Get a panel’s circuit directory',
+      description:
+        'The breakers in an electrical panel or subpanel (a component: find it with list_components), in slot order: each with its position ("7", "1/3" for a 2-pole 240 V breaker, "14A" for half of a tandem), amps, breaker type, label, the rooms and components it powers, and testedOn (null while it’s only copied from the panel label). For a subpanel, fedBy is the breaker in another panel that feeds it.',
+      inputSchema: HomeItemParamsSchema.describe('id is the panel component’s id.'),
+      outputSchema: PanelDirectorySchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, id }) => result(await services.circuits.directory(userId, homeId, id)),
+  );
+
+  server.registerTool(
+    'list_circuits',
+    {
+      title: 'Find breakers',
+      description:
+        'Breakers across all the home’s panels, optionally only those in one panel (panelId), powering a room (roomId) or component (componentId), or whose label, notes, rooms or components contain words (q, e.g. "freezer"). Use it to answer "which breaker is the garage on?". A component’s own breakers are also in get_component (poweredBy).',
+      inputSchema: homeParams.extend(CircuitListQuerySchema.shape),
+      outputSchema: z.object({ circuits: CircuitSchema.array() }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ homeId, ...query }) =>
+      result({ circuits: await services.circuits.list(userId, homeId, query) }),
+  );
+
+  server.registerTool(
+    'add_circuits',
+    {
+      title: 'Add breakers to a panel',
+      description:
+        'Add breakers to an electrical panel’s directory (id is the panel component; add one with add_component and catalogKey "electrical_panel" if it isn’t there yet). Panels number slots odd down the left and even down the right; slot is the first slot a breaker takes, and a 2-pole (240 V) breaker has poles 2 and also takes slot + 2. A tandem breaker is half a slot: tandem "A" (top) or "B" (bottom). breakerType is standard, gfci, afci or dual. Copying a photo of the panel’s door label: enter each line with the label as written, link the rooms (roomIds from list_rooms) and components (componentIds, e.g. the water heater or a subpanel the breaker feeds) it clearly powers, and leave testedOn empty: only set testedOn (today’s date) when the user switched the breaker off and checked. Breakers that would overlap are refused as a whole; nothing is added.',
+      inputSchema: HomeItemParamsSchema.extend(AddCircuitsInputSchema.shape),
+      outputSchema: PanelDirectorySchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.circuits.add(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'update_circuit',
+    {
+      title: 'Update a breaker',
+      description:
+        'Change a breaker (id from get_panel_directory or list_circuits): its slot, poles, tandem half, amps, breaker type, label, notes, testedOn, or the rooms and components it powers (roomIds and componentIds replace the lists). Send only the fields that change: those left out keep their values, and null clears one. While the user tests breakers, set testedOn to today’s date for each one they confirm, and fix the label and rooms to what they found.',
+      inputSchema: HomeItemParamsSchema.extend(CircuitPatchSchema.shape),
+      outputSchema: CircuitSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...changes }) =>
+      result(await services.circuits.patch(userId, homeId, id, changes)),
+  );
+
+  server.registerTool(
+    'delete_circuit',
+    {
+      title: 'Remove a breaker',
+      description: 'Remove a breaker from its panel’s directory. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.circuits.remove(userId, homeId, id);
+      return { content: [{ type: 'text' as const, text: `Removed breaker ${id}.` }] };
+    },
   );
 
   server.registerTool(

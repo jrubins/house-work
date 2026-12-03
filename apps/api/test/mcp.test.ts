@@ -3,6 +3,8 @@ import type { Server } from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import {
   ChecklistSchema,
+  CircuitSchema,
+  PanelDirectorySchema,
   ApiErrorSchema,
   ComponentDetailSchema,
   HomeSchema,
@@ -102,6 +104,11 @@ describe('MCP endpoint', () => {
         'get_rental_summary',
         'add_documents',
         'set_tax_treatment',
+        'get_panel_directory',
+        'list_circuits',
+        'add_circuits',
+        'update_circuit',
+        'delete_circuit',
       ]),
     );
     await client.close();
@@ -134,6 +141,61 @@ describe('MCP endpoint', () => {
       notes: 'Filter is 16x25x4',
     });
     expect((await update({ manufacturedOn: null })).manufacturedOn).toBeNull();
+    await client.close();
+  });
+
+  it('copies a panel directory, then marks breakers tested one field at a time', async () => {
+    const userId = uniqueUserId();
+    const house = houseApi(app, await bearer(userId));
+    const home = await house.home(unique('Panel'));
+    const panel = await house.component(home.id, { name: 'Main panel', category: 'electrical' });
+    const garage = await house.room(home.id, 'Garage');
+    const client = await connect(userId);
+
+    const added = PanelDirectorySchema.parse(
+      (
+        await client.callTool({
+          name: 'add_circuits',
+          arguments: {
+            homeId: home.id,
+            id: panel.id,
+            circuits: [
+              { slot: 1, poles: 2, amps: 40, label: 'Range' },
+              { slot: 6, amps: 20, label: 'Garage', roomIds: [garage.id], breakerType: 'gfci' },
+            ],
+          },
+        })
+      ).structuredContent,
+    );
+    expect(added.untested).toBe(2);
+    const garageBreaker = added.circuits.find((c) => c.label === 'Garage');
+    if (!garageBreaker) throw new Error('No garage breaker');
+
+    const tested = CircuitSchema.parse(
+      (
+        await client.callTool({
+          name: 'update_circuit',
+          arguments: { homeId: home.id, id: garageBreaker.id, testedOn: '2026-12-03' },
+        })
+      ).structuredContent,
+    );
+    // Everything not sent stays as it was.
+    expect(tested).toMatchObject({
+      position: '6',
+      amps: 20,
+      breakerType: 'gfci',
+      label: 'Garage',
+      testedOn: '2026-12-03',
+      rooms: [{ id: garage.id, name: 'Garage' }],
+    });
+
+    const found = await client.callTool({
+      name: 'list_circuits',
+      arguments: { homeId: home.id, roomId: garage.id },
+    });
+    expect(
+      z.object({ circuits: CircuitSchema.array() }).parse(found.structuredContent).circuits,
+    ).toEqual([tested]);
     await client.close();
   });
 
@@ -378,6 +440,8 @@ describe('MCP endpoint', () => {
       documentsExpiring: [],
       jobsToClassify: [],
       rentShortfalls: [],
+      panelsWithoutDirectory: [],
+      panelsWithUntestedCircuits: [],
       // The water heater now has its model number, but no nameplate photo yet.
       componentsWithoutNameplate: [expect.objectContaining({ id: heater.id })],
     });

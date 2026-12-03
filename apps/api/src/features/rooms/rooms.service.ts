@@ -1,6 +1,9 @@
 import type { Db } from '@app/db';
 import {
   CategorySchema,
+  TandemSchema,
+  byPosition,
+  circuitPosition,
   type Category,
   type Room,
   type RoomInput,
@@ -32,7 +35,7 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
     /** Every room with its spending, components and latest work, sorted by name. */
     async list(userId: string, homeId: number): Promise<RoomSummary[]> {
       await requireAccess(userId, homeId, 'view');
-      const [rooms, projects, components] = await Promise.all([
+      const [rooms, projects, components, circuitLinks] = await Promise.all([
         db.orm.public.Room.where({ homeId })
           .orderBy([(r) => r.name.asc(), (r) => r.id.asc()])
           .limit(500)
@@ -46,7 +49,40 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
           .select('roomId', 'name')
           .orderBy([(c) => c.name.asc(), (c) => c.id.asc()])
           .all(),
+        db.orm.public.Circuit.where({ homeId })
+          .include('panel', (panel) => panel.select('id', 'name'))
+          .include('rooms', (links) => links.select('roomId'))
+          .limit(5000)
+          .all(),
       ]);
+      const circuits = circuitLinks
+        .flatMap((circuit) => {
+          if (!circuit.panel) return [];
+          const placement = {
+            slot: circuit.slot,
+            poles: circuit.poles,
+            tandem: circuit.tandem ? TandemSchema.parse(circuit.tandem) : null,
+          };
+          return [
+            {
+              roomIds: circuit.rooms.map((link) => link.roomId),
+              ref: {
+                id: circuit.id,
+                panel: { id: circuit.panel.id, name: circuit.panel.name },
+                position: circuitPosition(placement),
+                label: circuit.label,
+                amps: circuit.amps,
+                volts: circuit.poles > 1 ? 240 : 120,
+              },
+              placement,
+            },
+          ];
+        })
+        .toSorted(
+          (a, b) =>
+            a.ref.panel.name.localeCompare(b.ref.panel.name) ||
+            byPosition(a.placement, b.placement),
+        );
       return rooms.map((room) => {
         const work = projects.filter((p) => p.roomId === room.id);
         const byCategory = new Map<Category, number>();
@@ -67,6 +103,7 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
             .map(([category, costCents]) => ({ category, costCents }))
             .toSorted((a, b) => b.costCents - a.costCents),
           componentNames: components.filter((c) => c.roomId === room.id).map((c) => c.name),
+          circuits: circuits.filter((c) => c.roomIds.includes(room.id)).map((c) => c.ref),
         };
       });
     },

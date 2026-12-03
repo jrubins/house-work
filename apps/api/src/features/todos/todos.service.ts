@@ -3,6 +3,7 @@ import type { Plan, Todos } from '@app/shared';
 /** An ISO date a number of days after another. */
 const addDays = (iso: string, days: number) =>
   new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
+import type { CircuitsService } from '../circuits/circuits.service.ts';
 import type { ComponentsService } from '../components/components.service.ts';
 import type { MaintenanceService } from '../maintenance/maintenance.service.ts';
 import type { PaymentsService } from '../payments/payments.service.ts';
@@ -24,7 +25,12 @@ export function createTodosService(
   maintenance: MaintenanceService,
   payments: PaymentsService,
   plans: PlansService,
-  rentals: { leases: LeasesService; requests: RequestsService; documents: DocumentsService },
+  rentals: {
+    leases: LeasesService;
+    requests: RequestsService;
+    documents: DocumentsService;
+    circuits: CircuitsService;
+  },
 ) {
   return {
     async list(userId: string, homeId: number): Promise<Todos> {
@@ -76,6 +82,7 @@ export function createTodosService(
                 }))
             : [],
       );
+      const panels = await rentals.circuits.panels(userId, homeId);
       const bySoonest = (a: Plan, b: Plan) => (a.renewsOn ?? '').localeCompare(b.renewsOn ?? '');
       return {
         componentsWithoutModel: allComponents.filter((c) => !c.model),
@@ -89,6 +96,8 @@ export function createTodosService(
         documentsExpiring,
         rentShortfalls,
         componentsWithoutNameplate: await components.withoutNameplate(userId, homeId),
+        panelsWithoutDirectory: panels.filter((p) => p.circuits === 0),
+        panelsWithUntestedCircuits: panels.filter((p) => p.untested > 0),
         jobsToClassify: allProjects.filter((p) => p.homeUse === 'rental' && !p.taxTreatment),
         unmatchedPayments,
         plansRenewing: active.filter((p) => within(p.renewsOn, 30)).toSorted(bySoonest),

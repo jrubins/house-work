@@ -1,6 +1,6 @@
 import { CATEGORY_LABELS, type RoomSummary } from '@app/shared';
 import { Link } from '@tanstack/react-router';
-import { Pencil } from 'lucide-react';
+import { Pencil, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { categoryColor } from '@/lib/categories';
 import { formatDate, formatMoney, plural } from '@/lib/format';
@@ -73,6 +73,24 @@ export function RoomCard({ homeId, room, onEdit }: RoomCardProps) {
           {room.componentNames.map((name, index) => (
             <li key={`${name}-${index}`} className="bg-muted rounded-full px-2.5 py-1 text-xs">
               {name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {room.circuits.length > 0 ? (
+        <ul aria-label="Breakers" className="flex flex-col gap-0.5 text-xs">
+          {room.circuits.map((circuit) => (
+            <li key={circuit.id} className="flex items-baseline gap-1.5">
+              <Zap aria-hidden className="text-primary size-3 shrink-0 self-center" />
+              <Link
+                to="/homes/$homeId/components/$componentId"
+                params={{ homeId, componentId: circuit.panel.id }}
+                className="text-link underline underline-offset-2"
+              >
+                {circuit.panel.name} {circuit.position}
+              </Link>
+              <span className="text-muted-foreground truncate">{circuit.label}</span>
             </li>
           ))}
         </ul>

@@ -10,6 +10,8 @@ import {
   type ComponentUnit,
   type ComponentWork,
   PlanStatusSchema,
+  TandemSchema,
+  circuitPosition,
   planCovers,
   planTerm,
   NAMEPLATE_EQUIPMENT,
@@ -189,8 +191,34 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
           },
         ];
       });
+      const feeds = await db.orm.public.CircuitComponent.where({ componentId: id })
+        .include('circuit', (circuit) =>
+          circuit.include('panel', (panel) => panel.select('id', 'name')),
+        )
+        .all();
+      const poweredBy = feeds
+        .flatMap(({ circuit }) => {
+          if (!circuit?.panel) return [];
+          const placement = {
+            slot: circuit.slot,
+            poles: circuit.poles,
+            tandem: circuit.tandem ? TandemSchema.parse(circuit.tandem) : null,
+          };
+          return [
+            {
+              id: circuit.id,
+              panel: { id: circuit.panel.id, name: circuit.panel.name },
+              position: circuitPosition(placement),
+              label: circuit.label,
+              amps: circuit.amps,
+              volts: circuit.poles > 1 ? 240 : 120,
+            },
+          ];
+        })
+        .toSorted((a, b) => a.panel.name.localeCompare(b.panel.name) || a.id - b.id);
       return {
         ...toComponent(row),
+        poweredBy,
         photos: sortPhotos(photos.filter((p) => p.unitId === null).map(toPhoto)),
         history,
         previousUnits,

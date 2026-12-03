@@ -1,4 +1,5 @@
 import type {
+  Circuit,
   Component,
   ComponentDetail,
   Home,
@@ -274,6 +275,7 @@ export const sampleComponent: ComponentDetail = {
     },
   ],
   photos: [],
+  poweredBy: [],
   servicePlans: [
     {
       id: 1,
@@ -308,6 +310,16 @@ export const sampleRoomSummaries: RoomSummary[] = [
       { category: 'plumbing', costCents: 114000 },
     ],
     componentNames: ['Countertops', 'Kitchen faucet', 'Dishwasher'],
+    circuits: [
+      {
+        id: 7,
+        panel: { id: 20, name: 'Main panel' },
+        position: '7',
+        label: 'Kitchen counter outlets',
+        amps: 20,
+        volts: 120,
+      },
+    ],
   },
   {
     id: 4,
@@ -318,6 +330,7 @@ export const sampleRoomSummaries: RoomSummary[] = [
     lastWorkOn: null,
     spendByCategory: [],
     componentNames: [],
+    circuits: [],
   },
 ];
 
@@ -363,3 +376,89 @@ export const sampleSummary: HomeSummary = {
     { name: 'Dishwasher', expiresOn: '2027-03-01', componentId: 6, projectId: null },
   ],
 };
+
+const mainPanel = { id: 20, name: 'Main panel' };
+
+/** A panel directory: a 2-pole dryer breaker, tandem lights, a subpanel feed. */
+export const sampleCircuits: Circuit[] = [
+  {
+    id: 1,
+    panel: mainPanel,
+    slot: 1,
+    poles: 2,
+    tandem: null,
+    position: '1/3',
+    volts: 240,
+    amps: 30,
+    breakerType: 'standard',
+    label: 'Dryer',
+    notes: null,
+    testedOn: '2026-11-28',
+    rooms: [{ id: 5, name: 'Laundry' }],
+    components: [{ id: 12, name: 'Dryer', isPanel: false }],
+  },
+  {
+    id: 2,
+    panel: mainPanel,
+    slot: 2,
+    poles: 1,
+    tandem: null,
+    position: '2',
+    volts: 120,
+    amps: 20,
+    breakerType: 'gfci',
+    label: 'Kitchen counter outlets',
+    notes: 'Trips when the kettle and toaster run together',
+    testedOn: null,
+    rooms: [{ id: 3, name: 'Kitchen' }],
+    components: [],
+  },
+  {
+    id: 3,
+    panel: mainPanel,
+    slot: 6,
+    poles: 1,
+    tandem: 'A',
+    position: '6A',
+    volts: 120,
+    amps: 15,
+    breakerType: 'afci',
+    label: 'Hall lights',
+    notes: null,
+    testedOn: null,
+    rooms: [],
+    components: [],
+  },
+  {
+    id: 4,
+    panel: mainPanel,
+    slot: 6,
+    poles: 1,
+    tandem: 'B',
+    position: '6B',
+    volts: 120,
+    amps: 15,
+    breakerType: 'standard',
+    label: 'Porch light',
+    notes: null,
+    testedOn: null,
+    rooms: [],
+    components: [],
+  },
+  {
+    id: 5,
+    panel: mainPanel,
+    slot: 8,
+    poles: 2,
+    tandem: null,
+    position: '8/10',
+    volts: 240,
+    amps: 60,
+    breakerType: 'standard',
+    label: 'Garage subpanel',
+    notes: null,
+    testedOn: null,
+    rooms: [],
+    components: [{ id: 21, name: 'Garage subpanel', isPanel: true }],
+  },
+];

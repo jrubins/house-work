@@ -27,6 +27,7 @@ model Home {
   documents      HomeDocument[]
   checklist      ChecklistAnswer[]
   componentPhotos ComponentPhoto[]
+  circuits        Circuit[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -78,6 +79,7 @@ model Room {
 
   components Component[]
   projects   Project[]
+  circuits   CircuitRoom[]
 
   @@unique([homeId, name])
 }
@@ -148,6 +150,10 @@ model Component {
   previousUnits ComponentUnit[]
   photos        ComponentPhoto[]
   servicePlans  ServicePlanComponent[]
+  // An electrical panel's breakers.
+  circuits      Circuit[]
+  // The breakers that power it.
+  poweredBy     CircuitComponent[]
 
   @@index([homeId, name])
 }
@@ -596,5 +602,56 @@ model ComponentPhoto {
   createdAt   DateTime       @default(now()) @onCreate(now())
 
   @@index([homeId])
+  @@index([componentId])
+}
+
+// One breaker in an electrical panel's directory: what it's labelled and what it powers.
+model Circuit {
+  id          Int       @id @default(autoincrement())
+  homeId      Int
+  home        Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  // The panel (an electrical panel component) the breaker is in.
+  panelId     Int
+  panel       Component @relation(fields: [panelId], references: [id], onDelete: Cascade)
+  // The first slot it takes; a 2-pole breaker also takes slot + 2.
+  slot        Int
+  poles       Int
+  // A tandem (half-size) breaker's half of the slot: A or B.
+  tandem      String?
+  amps        Int?
+  // standard | gfci | afci | dual
+  breakerType String
+  label       String
+  notes       String?
+  // When someone switched it off to check what it powers; null while it's copied from a label.
+  testedOn    Date?
+  createdAt   DateTime  @default(now()) @onCreate(now())
+
+  rooms      CircuitRoom[]
+  components CircuitComponent[]
+
+  @@index([homeId])
+  @@index([panelId])
+}
+
+model CircuitRoom {
+  id        Int     @id @default(autoincrement())
+  circuitId Int
+  circuit   Circuit @relation(fields: [circuitId], references: [id], onDelete: Cascade)
+  roomId    Int
+  room      Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([circuitId])
+  @@index([roomId])
+}
+
+model CircuitComponent {
+  id          Int       @id @default(autoincrement())
+  circuitId   Int
+  circuit     Circuit   @relation(fields: [circuitId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@index([circuitId])
   @@index([componentId])
 }

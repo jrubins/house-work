@@ -9,6 +9,7 @@ import {
   requiredText,
 } from './common.ts';
 import { CATALOG } from './checklist.ts';
+import { CircuitRefSchema } from './circuits.ts';
 import { ComponentPhotoSchema, NameplateChangeSchema } from './photos.ts';
 
 /** How a project touched a component. */
@@ -94,6 +95,8 @@ export const ComponentDetailSchema = ComponentSchema.extend({
   photos: z.array(ComponentPhotoSchema),
   /** Units it replaced, most recently removed first. */
   previousUnits: z.array(ComponentUnitSchema),
+  /** The breakers that power it. */
+  poweredBy: z.array(CircuitRefSchema),
   /** Active service plans covering it, with when each renews or ends. */
   servicePlans: z.array(
     z.object({

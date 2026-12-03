@@ -50,6 +50,8 @@ export function TodosPage() {
     jobsToClassify,
     rentShortfalls,
     componentsWithoutNameplate,
+    panelsWithoutDirectory,
+    panelsWithUntestedCircuits,
   } = todos;
 
   return (
@@ -386,6 +388,38 @@ export function TodosPage() {
                 : undefined
             }
           />
+        </Panel>
+      ) : null}
+
+      {panelsWithoutDirectory.length + panelsWithUntestedCircuits.length > 0 ? (
+        <Panel
+          title={`Breaker directories (${panelsWithoutDirectory.length + panelsWithUntestedCircuits.length})`}
+        >
+          <p className="text-muted-foreground -mt-2 text-sm">
+            List each panel’s breakers from the label on its door (or share a photo of it with
+            Claude), then switch breakers off one at a time to confirm what they power.
+          </p>
+          <ul className="divide-y">
+            {[...panelsWithoutDirectory, ...panelsWithUntestedCircuits].map((status) => (
+              <li
+                key={status.panel.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"
+              >
+                <Link
+                  to="/homes/$homeId/components/$componentId"
+                  params={{ homeId: home.id, componentId: status.panel.id }}
+                  className="flex-1 font-semibold hover:underline"
+                >
+                  {status.panel.name}
+                </Link>
+                <span className="text-muted-foreground text-sm">
+                  {status.circuits === 0
+                    ? 'No breakers listed'
+                    : `${status.untested} of ${plural(status.circuits, 'breaker')} not tested`}
+                </span>
+              </li>
+            ))}
+          </ul>
         </Panel>
       ) : null}
 

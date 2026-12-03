@@ -38,6 +38,8 @@ import { attachmentsRouter } from './features/attachments/attachments.routes.ts'
 import { createAttachmentsService } from './features/attachments/attachments.service.ts';
 import { documentsRouter } from './features/documents/documents.routes.ts';
 import { createDocumentsService } from './features/documents/documents.service.ts';
+import { circuitsRouter, panelCircuitsRouter } from './features/circuits/circuits.routes.ts';
+import { createCircuitsService } from './features/circuits/circuits.service.ts';
 import { checklistRouter } from './features/checklist/checklist.routes.ts';
 import { createChecklistService } from './features/checklist/checklist.service.ts';
 import { paymentsRouter } from './features/payments/payments.routes.ts';
@@ -117,6 +119,7 @@ export function createApp({
   const leases = createLeasesService(db, requireAccess);
   const requests = createRequestsService(db, requireAccess);
   const documents = createDocumentsService(db, requireAccess);
+  const circuits = createCircuitsService(db, requireAccess);
   const services = {
     homes: createHomesService(db, requireAccess, config.WEB_URL),
     rooms: createRoomsService(db, requireAccess),
@@ -132,11 +135,13 @@ export function createApp({
     requests,
     documents,
     checklist: createChecklistService(db, requireAccess),
+    circuits,
     rentalSummary: createRentalSummaryService(db, requireAccess, leases),
     todos: createTodosService(components, projects, maintenance, payments, plans, {
       leases,
       requests,
       documents,
+      circuits,
     }),
     find: createFindService(db, requireAccess),
   };
@@ -219,7 +224,9 @@ export function createApp({
   app.use('/homes', homesRouter(services.homes));
   app.use('/homes/:homeId/rooms', roomsRouter(services.rooms));
   app.use('/homes/:homeId/vendors', vendorsRouter(services.vendors));
+  app.use('/homes/:homeId/components/:id/circuits', panelCircuitsRouter(services.circuits));
   app.use('/homes/:homeId/components', componentsRouter(services.components));
+  app.use('/homes/:homeId/circuits', circuitsRouter(services.circuits));
   app.use('/homes/:homeId/projects', projectsRouter(services.projects));
   app.use('/homes/:homeId/summary', summaryRouter(services.summary));
   app.use('/homes/:homeId/todos', todosRouter(services.todos));

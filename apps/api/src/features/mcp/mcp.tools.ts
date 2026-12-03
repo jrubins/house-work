@@ -1,5 +1,6 @@
 import {
   AddComponentPhotosInputSchema,
+  AddComponentPhotosResultSchema,
   ComponentPhotoParamsSchema,
   ChecklistSchema,
   CatalogKeySchema,
@@ -357,13 +358,13 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Update a component',
       description:
-        'Update what is installed for a component (make, model, serial number, install date, expected life, warranty, room, notes). This REPLACES its details: call get_component first and send back every field, changing only what is new. A field you leave out is cleared.',
-      inputSchema: HomeItemParamsSchema.extend(ComponentInputSchema.shape),
+        'Change a component’s details (name, category, room, location, make, model, serial number, manufacture date, install date, expected life, warranty end, notes). Send only the fields that change: those left out keep their values, and null clears one.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentInputSchema.partial().shape),
       outputSchema: ComponentDetailSchema,
       annotations: { idempotentHint: true },
     },
-    async ({ homeId, id, ...input }) =>
-      result(await services.components.update(userId, homeId, id, input)),
+    async ({ homeId, id, ...changes }) =>
+      result(await services.components.patch(userId, homeId, id, changes)),
   );
 
   server.registerTool(
@@ -960,9 +961,9 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Add photos of a component',
       description:
-        "Attach photos to a component as links (e.g. Google Drive files the user shares), each marked nameplate (the rating label or data plate), overview (the whole unit), location (where it is) or issue (a problem worth recording), with a short caption and the date taken if known. When a photo shows the nameplate, read it and pass what it says in nameplate: make, model, serialNumber and manufacturedOn (the manufacture date; many serial numbers encode it, so decode it when the maker's format is clear and say how). Only legible values are filled in; leave the rest null. Find the component first (list_components, find_by_name, or get_checklist for the item), or add it with add_component. Photos belong to the unit installed now; when it's replaced they move with it into its history.",
+        "Attach photos to a component as links (e.g. Google Drive files the user shares), each marked nameplate (the rating label or data plate), overview (the whole unit), location (where it is) or issue (a problem worth recording), with a short caption and the date taken if known. When a photo shows the nameplate, read it and pass what it says in nameplate: make, model, serialNumber and manufacturedOn (the manufacture date; many serial numbers encode it, so decode it when the maker's format is clear and say how). Only legible values are filled in; leave the rest null. If the reply lists replaced values (a different make, model, serial number or date was already there), tell the user what changed from what to what: the old value is also kept in the component's notes, and update_component can put it back. Don't put descriptions in the model field; they belong in notes. Find the component first (list_components, find_by_name, or get_checklist for the item), or add it with add_component. Photos belong to the unit installed now; when it's replaced they move with it into its history.",
       inputSchema: HomeItemParamsSchema.extend(AddComponentPhotosInputSchema.shape),
-      outputSchema: ComponentDetailSchema,
+      outputSchema: AddComponentPhotosResultSchema,
     },
     async ({ homeId, id, ...input }) =>
       result(await services.components.addPhotos(userId, homeId, id, input)),

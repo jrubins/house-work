@@ -1,4 +1,4 @@
-import { ComponentDetailSchema, TodosSchema } from '@app/shared';
+import { AddComponentPhotosResultSchema, ComponentDetailSchema, TodosSchema } from '@app/shared';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { asNewUser, createTestApp, unique } from './helpers.ts';
@@ -63,6 +63,39 @@ describe('component photos', () => {
       make: 'Rheem',
       photos: [{ kind: 'nameplate' }, { kind: 'overview' }],
     });
+  });
+
+  it('reports and keeps a value the nameplate replaced', async () => {
+    const { auth, house, home } = await setup();
+    const dryer = await house.component(home.id, {
+      name: unique('Dryer'),
+      model: 'DLGX4001WH (7.4 cu ft gas, steam, sensor dry)',
+      make: 'LG',
+      notes: 'Bought at Abt',
+    });
+
+    const res = await request(app)
+      .post(`/homes/${home.id}/components/${dryer.id}/photos`)
+      .set('Authorization', auth)
+      .send({
+        photos: [{ kind: 'nameplate', url: drive('dryer') }],
+        nameplate: { make: 'LG', model: 'DLGX4001W', serialNumber: '412KWDK00123' },
+      })
+      .expect(201);
+    const after = AddComponentPhotosResultSchema.parse(res.body);
+
+    expect(after).toMatchObject({ model: 'DLGX4001W', serialNumber: '412KWDK00123' });
+    // The make didn't change and the serial number was empty: only the model is reported.
+    expect(after.replaced).toEqual([
+      {
+        field: 'model',
+        previous: 'DLGX4001WH (7.4 cu ft gas, steam, sensor dry)',
+        value: 'DLGX4001W',
+      },
+    ]);
+    expect(after.notes).toMatch(
+      /^Bought at Abt\nModel was “DLGX4001WH \(7\.4 cu ft gas, steam, sensor dry\)” before the nameplate photo of \d{4}-\d{2}-\d{2}\.$/,
+    );
   });
 
   it('suggests a nameplate photo for major equipment that has none', async () => {

@@ -9,7 +9,7 @@ import {
   requiredText,
 } from './common.ts';
 import { CATALOG } from './checklist.ts';
-import { ComponentPhotoSchema } from './photos.ts';
+import { ComponentPhotoSchema, NameplateChangeSchema } from './photos.ts';
 
 /** How a project touched a component. */
 export const COMPONENT_ACTIONS = [
@@ -160,3 +160,12 @@ export function unitForWork(
   const after = units.filter((unit) => completedOn < unit.removedOn);
   return after.toSorted((a, b) => a.removedOn.localeCompare(b.removedOn))[0]?.id ?? null;
 }
+
+/**
+ * The reply to adding photos: the component, and any value the nameplate replaced (the old
+ * value is also kept in the component's notes).
+ */
+export const AddComponentPhotosResultSchema = ComponentDetailSchema.extend({
+  replaced: z.array(NameplateChangeSchema),
+});
+export type AddComponentPhotosResult = z.infer<typeof AddComponentPhotosResultSchema>;

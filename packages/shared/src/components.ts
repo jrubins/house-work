@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   CategorySchema,
+  IdSchema,
   optionalDate,
   optionalId,
   optionalInt,
@@ -117,9 +118,13 @@ export type ComponentUnit = z.infer<typeof ComponentUnitSchema>;
 export const ComponentDetailSchema = ComponentSchema.extend({
   /** Newest first. */
   history: z.array(ComponentWorkSchema),
+  /** Its details room by room, for a whole-house component (Windows, Ductwork), by room. */
+  roomNotes: z.array(
+    z.object({ room: z.object({ id: z.number().int(), name: z.string() }), note: z.string() }),
+  ),
   /** Things to check, open ones first. */
   checks: z.array(ComponentCheckSchema),
-  /** Photos of the unit installed now, nameplate first. */
+  /** Photos of the unit installed now, and others it's tagged in; nameplate first. */
   photos: z.array(ComponentPhotoSchema),
   /** Units it replaced, most recently removed first. */
   previousUnits: z.array(ComponentUnitSchema),
@@ -228,3 +233,15 @@ export const ComponentCheckParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
   checkId: z.coerce.number().int().positive(),
 });
+
+/**
+ * PUT /homes/:homeId/components/:id/rooms: a whole-house component's notes room by room. Each
+ * replaces that room's note; an empty note removes it. Other rooms stay as they are.
+ */
+export const ComponentRoomNotesInputSchema = z.object({
+  rooms: z
+    .array(z.object({ roomId: IdSchema, note: optionalText(1000) }))
+    .min(1, 'Give at least one room')
+    .max(50),
+});
+export type ComponentRoomNotesInput = z.infer<typeof ComponentRoomNotesInputSchema>;

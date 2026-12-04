@@ -25,6 +25,7 @@ export const Route = createFileRoute('/homes/$homeId/components/$componentId')({
             : null,
         ),
       queryClient.ensureQueryData(roomsQueryOptions(homeId)),
+      queryClient.ensureQueryData(componentsQueryOptions(homeId)),
       queryClient.ensureQueryData(maintenanceQueryOptions(homeId)),
     ]),
   component: ComponentPage,

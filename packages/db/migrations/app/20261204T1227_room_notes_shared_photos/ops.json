@@ -1,0 +1,807 @@
+[
+  {
+    "id": "table.ComponentPhotoTag",
+    "label": "Create table \"ComponentPhotoTag\"",
+    "summary": "Creates table \"ComponentPhotoTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ComponentPhotoTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ComponentPhotoTag\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhotoTag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ComponentPhotoTag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ComponentPhotoTag\"",
+        "sql": "CREATE TABLE \"public\".\"ComponentPhotoTag\" (\n  \"componentId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"photoId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ComponentPhotoTag\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhotoTag\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ComponentPhotoTag\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ComponentRoomNote",
+    "label": "Create table \"ComponentRoomNote\"",
+    "summary": "Creates table \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ComponentRoomNote\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ComponentRoomNote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ComponentRoomNote\"",
+        "sql": "CREATE TABLE \"public\".\"ComponentRoomNote\" (\n  \"componentId\" int4 NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"note\" text NOT NULL,\n  \"roomId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ComponentRoomNote\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ComponentRoomNote\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.ComponentPhoto.roomId",
+    "label": "Add column \"roomId\" to \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "roomId",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"roomId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentPhoto",
+          "roomId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"roomId\" on \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"roomId\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhoto\" ADD COLUMN \"roomId\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"roomId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentPhoto",
+          "roomId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"roomId\" on \"ComponentPhoto\""
+        }
+      },
+      {
+        "description": "verify column \"roomId\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentPhoto",
+          "roomId",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.ComponentPhoto.componentId",
+    "label": "Drop NOT NULL on \"ComponentPhoto\".\"componentId\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "componentId",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"componentId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentPhoto",
+          "componentId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"componentId\" on \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"componentId\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhoto\" ALTER COLUMN \"componentId\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"componentId\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "ComponentPhoto",
+          "componentId",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentPhoto.ComponentPhoto_roomId_idx_fe51d647",
+    "label": "Create index \"ComponentPhoto_roomId_idx_fe51d647\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentPhoto_roomId_idx_fe51d647",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentPhoto_roomId_idx_fe51d647\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_roomId_idx_fe51d647\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentPhoto_roomId_idx_fe51d647\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentPhoto_roomId_idx_fe51d647\"",
+        "sql": "CREATE INDEX \"ComponentPhoto_roomId_idx_fe51d647\" ON \"public\".\"ComponentPhoto\" (\"roomId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentPhoto_roomId_idx_fe51d647\" exists on \"ComponentPhoto\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhoto_roomId_idx_fe51d647\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentPhoto\"",
+          "btree",
+          "[\"roomId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentPhotoTag.ComponentPhotoTag_componentId_idx_34539a70",
+    "label": "Create index \"ComponentPhotoTag_componentId_idx_34539a70\" on \"ComponentPhotoTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentPhotoTag_componentId_idx_34539a70",
+        "table": "ComponentPhotoTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentPhotoTag_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhotoTag_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentPhotoTag_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentPhotoTag_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ComponentPhotoTag_componentId_idx_34539a70\" ON \"public\".\"ComponentPhotoTag\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentPhotoTag_componentId_idx_34539a70\" exists on \"ComponentPhotoTag\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhotoTag_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentPhotoTag\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentPhotoTag.ComponentPhotoTag_photoId_idx_76ade39a",
+    "label": "Create index \"ComponentPhotoTag_photoId_idx_76ade39a\" on \"ComponentPhotoTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentPhotoTag_photoId_idx_76ade39a",
+        "table": "ComponentPhotoTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentPhotoTag_photoId_idx_76ade39a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhotoTag_photoId_idx_76ade39a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentPhotoTag_photoId_idx_76ade39a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentPhotoTag_photoId_idx_76ade39a\"",
+        "sql": "CREATE INDEX \"ComponentPhotoTag_photoId_idx_76ade39a\" ON \"public\".\"ComponentPhotoTag\" (\"photoId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentPhotoTag_photoId_idx_76ade39a\" exists on \"ComponentPhotoTag\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentPhotoTag_photoId_idx_76ade39a\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentPhotoTag\"",
+          "btree",
+          "[\"photoId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentRoomNote.ComponentRoomNote_componentId_idx_34539a70",
+    "label": "Create index \"ComponentRoomNote_componentId_idx_34539a70\" on \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentRoomNote_componentId_idx_34539a70",
+        "table": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentRoomNote_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentRoomNote_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentRoomNote_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ComponentRoomNote_componentId_idx_34539a70\" ON \"public\".\"ComponentRoomNote\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentRoomNote_componentId_idx_34539a70\" exists on \"ComponentRoomNote\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentRoomNote\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentRoomNote.ComponentRoomNote_homeId_idx_b04ce4f0",
+    "label": "Create index \"ComponentRoomNote_homeId_idx_b04ce4f0\" on \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentRoomNote_homeId_idx_b04ce4f0",
+        "table": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentRoomNote_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentRoomNote_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentRoomNote_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ComponentRoomNote_homeId_idx_b04ce4f0\" ON \"public\".\"ComponentRoomNote\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentRoomNote_homeId_idx_b04ce4f0\" exists on \"ComponentRoomNote\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentRoomNote\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentRoomNote.ComponentRoomNote_roomId_idx_fe51d647",
+    "label": "Create index \"ComponentRoomNote_roomId_idx_fe51d647\" on \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentRoomNote_roomId_idx_fe51d647",
+        "table": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentRoomNote_roomId_idx_fe51d647\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote_roomId_idx_fe51d647\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentRoomNote_roomId_idx_fe51d647\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentRoomNote_roomId_idx_fe51d647\"",
+        "sql": "CREATE INDEX \"ComponentRoomNote_roomId_idx_fe51d647\" ON \"public\".\"ComponentRoomNote\" (\"roomId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentRoomNote_roomId_idx_fe51d647\" exists on \"ComponentRoomNote\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentRoomNote_roomId_idx_fe51d647\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentRoomNote\"",
+          "btree",
+          "[\"roomId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentPhoto.ComponentPhoto_roomId_fkey",
+    "label": "Add foreign key \"ComponentPhoto_roomId_fkey\" on \"ComponentPhoto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentPhoto_roomId_fkey",
+        "table": "ComponentPhoto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentPhoto_roomId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentPhoto_roomId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentPhoto_roomId_fkey\" on \"ComponentPhoto\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentPhoto_roomId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhoto\"\nADD CONSTRAINT \"ComponentPhoto_roomId_fkey\"\nFOREIGN KEY (\"roomId\")\nREFERENCES \"public\".\"Room\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentPhoto_roomId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentPhoto_roomId_fkey",
+          "public",
+          "\"public\".\"ComponentPhoto\"",
+          "f",
+          "[\"roomId\"]",
+          "\"public\".\"Room\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentPhotoTag.ComponentPhotoTag_photoId_fkey",
+    "label": "Add foreign key \"ComponentPhotoTag_photoId_fkey\" on \"ComponentPhotoTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentPhotoTag_photoId_fkey",
+        "table": "ComponentPhotoTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentPhotoTag_photoId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentPhotoTag_photoId_fkey",
+          "public",
+          "\"public\".\"ComponentPhotoTag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentPhotoTag_photoId_fkey\" on \"ComponentPhotoTag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentPhotoTag_photoId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhotoTag\"\nADD CONSTRAINT \"ComponentPhotoTag_photoId_fkey\"\nFOREIGN KEY (\"photoId\")\nREFERENCES \"public\".\"ComponentPhoto\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentPhotoTag_photoId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentPhotoTag_photoId_fkey",
+          "public",
+          "\"public\".\"ComponentPhotoTag\"",
+          "f",
+          "[\"photoId\"]",
+          "\"public\".\"ComponentPhoto\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentPhotoTag.ComponentPhotoTag_componentId_fkey",
+    "label": "Add foreign key \"ComponentPhotoTag_componentId_fkey\" on \"ComponentPhotoTag\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentPhotoTag_componentId_fkey",
+        "table": "ComponentPhotoTag"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentPhotoTag_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentPhotoTag_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentPhotoTag\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentPhotoTag_componentId_fkey\" on \"ComponentPhotoTag\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentPhotoTag_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentPhotoTag\"\nADD CONSTRAINT \"ComponentPhotoTag_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentPhotoTag_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentPhotoTag_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentPhotoTag\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentRoomNote.ComponentRoomNote_homeId_fkey",
+    "label": "Add foreign key \"ComponentRoomNote_homeId_fkey\" on \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentRoomNote_homeId_fkey",
+        "table": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentRoomNote_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentRoomNote_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentRoomNote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentRoomNote_homeId_fkey\" on \"ComponentRoomNote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentRoomNote_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentRoomNote\"\nADD CONSTRAINT \"ComponentRoomNote_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentRoomNote_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentRoomNote_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentRoomNote\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentRoomNote.ComponentRoomNote_componentId_fkey",
+    "label": "Add foreign key \"ComponentRoomNote_componentId_fkey\" on \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentRoomNote_componentId_fkey",
+        "table": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentRoomNote_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentRoomNote_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentRoomNote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentRoomNote_componentId_fkey\" on \"ComponentRoomNote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentRoomNote_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentRoomNote\"\nADD CONSTRAINT \"ComponentRoomNote_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentRoomNote_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentRoomNote_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentRoomNote\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentRoomNote.ComponentRoomNote_roomId_fkey",
+    "label": "Add foreign key \"ComponentRoomNote_roomId_fkey\" on \"ComponentRoomNote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentRoomNote_roomId_fkey",
+        "table": "ComponentRoomNote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentRoomNote_roomId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentRoomNote_roomId_fkey",
+          "public",
+          "\"public\".\"ComponentRoomNote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentRoomNote_roomId_fkey\" on \"ComponentRoomNote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentRoomNote_roomId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentRoomNote\"\nADD CONSTRAINT \"ComponentRoomNote_roomId_fkey\"\nFOREIGN KEY (\"roomId\")\nREFERENCES \"public\".\"Room\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentRoomNote_roomId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentRoomNote_roomId_fkey",
+          "public",
+          "\"public\".\"ComponentRoomNote\"",
+          "f",
+          "[\"roomId\"]",
+          "\"public\".\"Room\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

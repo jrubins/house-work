@@ -1,6 +1,7 @@
 import {
   ComponentCheckSchema,
   type ComponentCheckInput,
+  type ComponentRoomNotesInput,
   ComponentSchema,
   ComponentDetailSchema,
   type ComponentInput,
@@ -102,6 +103,18 @@ export function useDeleteComponentCheck(homeId: number, componentId: number) {
     mutationFn: (id: number) =>
       apiRequest(`/homes/${homeId}/components/${componentId}/checks/${id}`, null, {
         method: 'DELETE',
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
+  });
+}
+
+export function useSetComponentRoomNotes(homeId: number, componentId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ComponentRoomNotesInput) =>
+      apiRequest(`/homes/${homeId}/components/${componentId}/rooms`, ComponentDetailSchema, {
+        method: 'PUT',
+        body: JSON.stringify(input),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
   });

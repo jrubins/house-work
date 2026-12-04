@@ -7,6 +7,7 @@ import {
   type ComponentCheck,
   type ComponentCheckInput,
   type AddComponentChecksInput,
+  type ComponentRoomNotesInput,
   type ComponentDetail,
   type ComponentInput,
   type ComponentModelInput,
@@ -20,7 +21,6 @@ import {
   planTerm,
   NAMEPLATE_EQUIPMENT,
   NAMEPLATE_FIELD_LABELS,
-  PhotoKindSchema,
   catalogKeysFor,
   sortPhotos,
   unitForWork,
@@ -33,6 +33,7 @@ import {
 } from '@app/shared';
 import { HttpError, invalidReference, notFound } from '../../lib/http-error.ts';
 import type { RequireAccess } from '../homes/access.ts';
+import { checkPhotoLinks, componentPhotos, writeTags } from '../photos/photo-rows.ts';
 import { replaceUnit } from './units.ts';
 
 type ComponentRow = {
@@ -87,20 +88,16 @@ const toCheck = (row: {
   answer: string | null;
 }): ComponentCheck => ({ id: row.id, text: row.text, doneOn: row.doneOn, answer: row.answer });
 
-type PhotoRow = {
-  id: number;
-  kind: string;
-  url: string;
-  caption: string | null;
-  takenOn: string | null;
-};
-
-export const toPhoto = (row: PhotoRow): ComponentPhoto => ({
-  id: row.id,
-  kind: PhotoKindSchema.parse(row.kind),
-  url: row.url,
-  caption: row.caption,
-  takenOn: row.takenOn,
+/** A photo as listed, without which unit it was of. */
+const withoutUnit = (photo: ComponentPhoto & { unitId: number | null }): ComponentPhoto => ({
+  id: photo.id,
+  kind: photo.kind,
+  url: photo.url,
+  caption: photo.caption,
+  takenOn: photo.takenOn,
+  component: photo.component,
+  alsoShows: photo.alsoShows,
+  room: photo.room,
 });
 
 /** Components: the parts of a house that get replaced, with what's installed now. */
@@ -170,7 +167,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
             .include('vendor', (vendor) => vendor.select('name')),
         )
         .all();
-      const photos = await db.orm.public.ComponentPhoto.where({ homeId, componentId: id }).all();
+      const photos = await componentPhotos(db, homeId, id);
       const previousUnits: ComponentUnit[] = (
         await db.orm.public.ComponentUnit.where({ homeId, componentId: id })
           .orderBy([(u) => u.removedOn.desc(), (u) => u.id.desc()])
@@ -181,7 +178,7 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
         model: unit.model,
         serialNumber: unit.serialNumber,
         manufacturedOn: unit.manufacturedOn,
-        photos: sortPhotos(photos.filter((p) => p.unitId === unit.id).map(toPhoto)),
+        photos: sortPhotos(photos.filter((p) => p.unitId === unit.id).map(withoutUnit)),
         installedOn: unit.installedOn,
         removedOn: unit.removedOn,
       }));
@@ -255,11 +252,21 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       )
         .map(toCheck)
         .toSorted((a, b) => Number(a.doneOn !== null) - Number(b.doneOn !== null));
+      const roomNotes = (
+        await db.orm.public.ComponentRoomNote.where({ homeId, componentId: id })
+          .include('room', (room) => room.select('id', 'name'))
+          .all()
+      )
+        .flatMap((n) =>
+          n.room ? [{ room: { id: n.room.id, name: n.room.name }, note: n.note }] : [],
+        )
+        .toSorted((a, b) => a.room.name.localeCompare(b.room.name));
       return {
         ...toComponent(row),
+        roomNotes,
         checks,
         poweredBy,
-        photos: sortPhotos(photos.filter((p) => p.unitId === null).map(toPhoto)),
+        photos: sortPhotos(photos.filter((p) => p.unitId === null).map(withoutUnit)),
         history,
         previousUnits,
         servicePlans,
@@ -385,21 +392,42 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       if (!row) throw notFound(`Component ${id} not found`);
       const replaced: NameplateChange[] = [];
       const today = new Date().toISOString().slice(0, 10);
-      const urls = new Set(
-        (await db.orm.public.ComponentPhoto.where({ homeId, componentId: id }).all()).map(
-          (p) => p.url,
-        ),
-      );
+      for (const photo of input.photos) await checkPhotoLinks(db, homeId, photo);
       await db.transaction(async (tx) => {
-        for (const photo of input.photos) {
-          if (urls.has(photo.url)) continue;
-          urls.add(photo.url);
-          await tx.orm.public.ComponentPhoto.create({
+        for (const { alsoComponentIds, ...photo } of input.photos) {
+          // A link already in the home (another component's photo, or a room's) is tagged
+          // with this component instead of being kept twice.
+          const existing = await tx.orm.public.ComponentPhoto.where({
+            homeId,
+            url: photo.url,
+          }).first();
+          if (existing) {
+            if (existing.componentId === id) continue;
+            if (existing.componentId === null) {
+              await tx.orm.public.ComponentPhoto.where({ id: existing.id }).update({
+                componentId: id,
+              });
+            } else {
+              const tagged = await tx.orm.public.ComponentPhotoTag.where({
+                photoId: existing.id,
+                componentId: id,
+              }).first();
+              if (!tagged) {
+                await tx.orm.public.ComponentPhotoTag.create({
+                  photoId: existing.id,
+                  componentId: id,
+                });
+              }
+            }
+            continue;
+          }
+          const created = await tx.orm.public.ComponentPhoto.create({
             homeId,
             componentId: id,
             unitId: null,
             ...photo,
           });
+          await writeTags(tx, created, alsoComponentIds ?? []);
         }
         const read = input.nameplate;
         if (!read) return;
@@ -440,23 +468,61 @@ export function createComponentsService(db: Db, requireAccess: RequireAccess) {
       input: ComponentPhotoInput,
     ): Promise<ComponentDetail> {
       await requireAccess(userId, homeId, 'edit');
-      const row = await db.orm.public.ComponentPhoto.where({
-        homeId,
-        componentId: id,
-        id: photoId,
-      }).update(input);
-      if (!row) throw notFound(`Photo ${photoId} not found`);
+      await checkPhotoLinks(db, homeId, input);
+      const { alsoComponentIds, ...fields } = input;
+      const shown = (await componentPhotos(db, homeId, id)).some((p) => p.id === photoId);
+      if (!shown) throw notFound(`Photo ${photoId} not found`);
+      await db.transaction(async (tx) => {
+        const row = await tx.orm.public.ComponentPhoto.where({ homeId, id: photoId }).update(
+          fields,
+        );
+        if (row && alsoComponentIds !== undefined) await writeTags(tx, row, alsoComponentIds);
+      });
       return service.get(userId, homeId, id);
     },
 
+    /**
+     * Takes a photo off a component: deletes it if it's the component's own, or drops the tag
+     * if it only shows this component too (it stays on the others).
+     */
     async removePhoto(userId: string, homeId: number, id: number, photoId: number) {
       await requireAccess(userId, homeId, 'edit');
+      const photo = await db.orm.public.ComponentPhoto.where({ homeId, id: photoId }).first();
+      if (photo && photo.componentId !== id) {
+        const untagged = await db.orm.public.ComponentPhotoTag.where({
+          photoId,
+          componentId: id,
+        }).deleteAll();
+        if (untagged.length > 0) return;
+      }
       const deleted = await db.orm.public.ComponentPhoto.where({
         homeId,
         componentId: id,
         id: photoId,
       }).delete();
       if (!deleted) throw notFound(`Photo ${photoId} not found`);
+    },
+
+    /** Sets a whole-house component's notes for some rooms; an empty note removes one. */
+    async setRoomNotes(
+      userId: string,
+      homeId: number,
+      id: number,
+      input: ComponentRoomNotesInput,
+    ): Promise<ComponentDetail> {
+      await requireAccess(userId, homeId, 'edit');
+      const row = await db.orm.public.Component.where({ homeId, id }).first();
+      if (!row) throw notFound(`Component ${id} not found`);
+      for (const { roomId } of input.rooms) await checkRoom(homeId, roomId);
+      await db.transaction(async (tx) => {
+        for (const { roomId, note } of input.rooms) {
+          await tx.orm.public.ComponentRoomNote.where({ componentId: id, roomId }).deleteAll();
+          if (note) {
+            await tx.orm.public.ComponentRoomNote.create({ homeId, componentId: id, roomId, note });
+          }
+        }
+      });
+      return service.get(userId, homeId, id);
     },
 
     /** Major equipment (by checklist item) with no nameplate photo of the unit installed now. */

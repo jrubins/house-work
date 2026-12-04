@@ -23,12 +23,14 @@ import { LifespanBar } from '@/features/home-components/lifespan-bar';
 import { PreviousUnits } from '@/features/home-components/previous-units';
 import { CheckList } from '@/features/home-components/check-list';
 import { ConditionBadge } from '@/features/home-components/condition-badge';
+import { RoomNotes } from '@/features/home-components/room-notes';
 import {
   componentQueryOptions,
   componentsQueryOptions,
   useAddComponentChecks,
   useDeleteComponentCheck,
   useUpdateComponentCheck,
+  useSetComponentRoomNotes,
   useDeleteComponent,
   useReplaceComponentUnit,
   useUpdateComponent,
@@ -191,6 +193,9 @@ export function ComponentPage() {
   const [addingPhoto, setAddingPhoto] = useState(false);
   const addPhotos = useAddComponentPhotos(home.id, componentId);
   const deletePhoto = useDeleteComponentPhoto(home.id, componentId);
+  const { data: components } = useSuspenseQuery(componentsQueryOptions(home.id));
+  const otherComponents = components.filter((c) => c.id !== componentId);
+  const setRoomNotes = useSetComponentRoomNotes(home.id, componentId);
   const addChecks = useAddComponentChecks(home.id, componentId);
   const updateCheck = useUpdateComponentCheck(home.id, componentId);
   const deleteCheck = useDeleteComponentCheck(home.id, componentId);
@@ -370,6 +375,16 @@ export function ComponentPage() {
         <CircuitDirectory homeId={home.id} panelId={component.id} editable={editable} />
       ) : null}
 
+      {component.room === null || component.roomNotes.length > 0 ? (
+        <Panel title="By room">
+          <RoomNotes
+            notes={component.roomNotes}
+            rooms={rooms}
+            onSave={editable ? (input) => setRoomNotes.mutateAsync(input) : undefined}
+          />
+        </Panel>
+      ) : null}
+
       <Panel title="To check">
         <CheckList
           checks={component.checks}
@@ -402,6 +417,8 @@ export function ComponentPage() {
       >
         {addingPhoto ? (
           <PhotoForm
+            rooms={rooms}
+            components={otherComponents}
             onSubmit={async (photo) => {
               await addPhotos.mutateAsync({ photos: [photo], nameplate: null });
               setAddingPhoto(false);
@@ -417,6 +434,7 @@ export function ComponentPage() {
         ) : (
           <PhotoList
             photos={component.photos}
+            componentId={component.id}
             onDelete={
               editable
                 ? (photo) => {

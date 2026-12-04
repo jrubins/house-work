@@ -36,6 +36,14 @@
       "model": "ComponentPhoto",
       "namespace": "public"
     },
+    "ComponentPhotoTag": {
+      "model": "ComponentPhotoTag",
+      "namespace": "public"
+    },
+    "ComponentRoomNote": {
+      "model": "ComponentRoomNote",
+      "namespace": "public"
+    },
     "ComponentUnit": {
       "model": "ComponentUnit",
       "namespace": "public"
@@ -775,6 +783,21 @@
                   "namespace": "public"
                 }
               },
+              "photoTags": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhotoTag",
+                  "namespace": "public"
+                }
+              },
               "photos": {
                 "cardinality": "1:N",
                 "on": {
@@ -833,6 +856,21 @@
                 },
                 "to": {
                   "model": "Room",
+                  "namespace": "public"
+                }
+              },
+              "roomNotes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "componentId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentRoomNote",
                   "namespace": "public"
                 }
               },
@@ -1154,7 +1192,7 @@
                 }
               },
               "componentId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -1191,6 +1229,13 @@
                   "kind": "scalar"
                 }
               },
+              "roomId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "takenOn": {
                 "nullable": true,
                 "type": {
@@ -1216,7 +1261,7 @@
             "relations": {
               "component": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "componentId"
@@ -1243,6 +1288,37 @@
                 },
                 "to": {
                   "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "room": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "roomId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Room",
+                  "namespace": "public"
+                }
+              },
+              "tags": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "photoId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhotoTag",
                   "namespace": "public"
                 }
               },
@@ -1283,6 +1359,9 @@
                 "kind": {
                   "column": "kind"
                 },
+                "roomId": {
+                  "column": "roomId"
+                },
                 "takenOn": {
                   "column": "takenOn"
                 },
@@ -1295,6 +1374,190 @@
               },
               "namespaceId": "public",
               "table": "ComponentPhoto"
+            }
+          },
+          "ComponentPhotoTag": {
+            "fields": {
+              "componentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "photoId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "photo": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "photoId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhoto",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "componentId": {
+                  "column": "componentId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "photoId": {
+                  "column": "photoId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ComponentPhotoTag"
+            }
+          },
+          "ComponentRoomNote": {
+            "fields": {
+              "componentId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "homeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "note": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "roomId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "component": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "componentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Component",
+                  "namespace": "public"
+                }
+              },
+              "home": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "homeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "room": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "roomId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Room",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "componentId": {
+                  "column": "componentId"
+                },
+                "homeId": {
+                  "column": "homeId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "note": {
+                  "column": "note"
+                },
+                "roomId": {
+                  "column": "roomId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ComponentRoomNote"
             }
           },
           "ComponentUnit": {
@@ -1763,6 +2026,21 @@
                 },
                 "to": {
                   "model": "RentPayment",
+                  "namespace": "public"
+                }
+              },
+              "roomNotes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "homeId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentRoomNote",
                   "namespace": "public"
                 }
               },
@@ -4251,6 +4529,21 @@
                   "namespace": "public"
                 }
               },
+              "componentNotes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "roomId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentRoomNote",
+                  "namespace": "public"
+                }
+              },
               "components": {
                 "cardinality": "1:N",
                 "on": {
@@ -4279,6 +4572,21 @@
                 },
                 "to": {
                   "model": "Home",
+                  "namespace": "public"
+                }
+              },
+              "photos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "roomId"
+                  ]
+                },
+                "to": {
+                  "model": "ComponentPhoto",
                   "namespace": "public"
                 }
               },
@@ -6124,7 +6432,7 @@
                 "componentId": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
-                  "nullable": false
+                  "nullable": true
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -6156,6 +6464,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "roomId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "takenOn": {
                   "codecId": "pg/date-string@1",
@@ -6233,6 +6546,26 @@
                     "namespaceId": "public",
                     "tableName": "ComponentUnit"
                   }
+                },
+                {
+                  "index": {
+                    "name": "ComponentPhoto_roomId_idx_fe51d647"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "roomId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhoto"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Room"
+                  }
                 }
               ],
               "indexes": [
@@ -6254,10 +6587,234 @@
                 },
                 {
                   "columns": [
+                    "roomId"
+                  ],
+                  "name": "ComponentPhoto_roomId_idx_fe51d647",
+                  "prefix": "ComponentPhoto_roomId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "unitId"
                   ],
                   "name": "ComponentPhoto_unitId_idx_be785412",
                   "prefix": "ComponentPhoto_unitId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "ComponentPhotoTag": {
+              "columns": {
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "photoId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ComponentPhotoTag_photoId_idx_76ade39a"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "photoId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhotoTag"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhoto"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ComponentPhotoTag_componentId_idx_34539a70"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentPhotoTag"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "ComponentPhotoTag_componentId_idx_34539a70",
+                  "prefix": "ComponentPhotoTag_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "photoId"
+                  ],
+                  "name": "ComponentPhotoTag_photoId_idx_76ade39a",
+                  "prefix": "ComponentPhotoTag_photoId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "ComponentRoomNote": {
+              "columns": {
+                "componentId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "homeId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "note": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "roomId": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ComponentRoomNote_homeId_idx_b04ce4f0"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "homeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentRoomNote"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Home"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ComponentRoomNote_componentId_idx_34539a70"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "componentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentRoomNote"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Component"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ComponentRoomNote_roomId_idx_fe51d647"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "roomId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ComponentRoomNote"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Room"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "componentId"
+                  ],
+                  "name": "ComponentRoomNote_componentId_idx_34539a70",
+                  "prefix": "ComponentRoomNote_componentId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "homeId"
+                  ],
+                  "name": "ComponentRoomNote_homeId_idx_b04ce4f0",
+                  "prefix": "ComponentRoomNote_homeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "roomId"
+                  ],
+                  "name": "ComponentRoomNote_roomId_idx_fe51d647",
+                  "prefix": "ComponentRoomNote_roomId_idx",
                   "unique": false
                 }
               ],
@@ -9373,7 +9930,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5f03eab5d10c0cbc7b8ecb1ebe413f65aa5ec340b4e211d0e9bced6ffc327741"
+    "storageHash": "1ed2958a831f8e02b204c7db47e472e320d7b0331b190bed1d6b4969e99c1a16"
   },
   "execution": {
     "executionHash": "7a05d271dcd0a0eb5f6c570661ea220e617ae780f1406e2f09316b0523928c7d",

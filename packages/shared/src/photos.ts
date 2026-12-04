@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalDate, optionalText, optionalUrl } from './common.ts';
+import { IdSchema, optionalDate, optionalId, optionalText, optionalUrl } from './common.ts';
 
 /** What a component photo shows. */
 export const PHOTO_KINDS = ['nameplate', 'overview', 'location', 'issue'] as const;
@@ -13,13 +13,25 @@ export const PHOTO_KIND_LABELS: Record<PhotoKind, string> = {
   issue: 'Issue',
 };
 
-/** A photo of a component, kept elsewhere (a Google Drive link) and listed here. */
+const Ref = z.object({ id: z.number().int(), name: z.string() });
+
+/**
+ * A photo of a component or a room, kept elsewhere (a Google Drive link) and listed here. One
+ * photo can show several components and a room: it belongs to one component and is tagged
+ * with the others, so it's kept once.
+ */
 export const ComponentPhotoSchema = z.object({
   id: z.number().int(),
   kind: PhotoKindSchema,
   url: z.string(),
   caption: z.string().nullable(),
   takenOn: z.iso.date().nullable(),
+  /** The component it belongs to; null for a photo of a room. */
+  component: Ref.nullable(),
+  /** Other components it also shows. */
+  alsoShows: z.array(Ref),
+  /** The room it shows, if any. */
+  room: Ref.nullable(),
 });
 export type ComponentPhoto = z.infer<typeof ComponentPhotoSchema>;
 
@@ -30,6 +42,10 @@ export const ComponentPhotoInputSchema = z.object({
     .transform((value) => value ?? ''),
   caption: optionalText(300),
   takenOn: optionalDate,
+  /** The room it shows. */
+  roomId: optionalId,
+  /** Other components it also shows; left out, they stay as they are. */
+  alsoComponentIds: z.array(IdSchema).max(20).optional(),
 });
 export type ComponentPhotoInput = z.infer<typeof ComponentPhotoInputSchema>;
 export type ComponentPhotoInputForm = z.input<typeof ComponentPhotoInputSchema>;
@@ -81,3 +97,24 @@ export const NameplateChangeSchema = z.object({
   value: z.string(),
 });
 export type NameplateChange = z.infer<typeof NameplateChangeSchema>;
+
+/** /homes/:homeId/photos/:id: a photo wherever it's shown. */
+export const PhotoPatchSchema = z
+  .object({
+    kind: PhotoKindSchema,
+    caption: optionalText(300),
+    takenOn: optionalDate,
+    roomId: optionalId,
+    alsoComponentIds: z.array(IdSchema).max(20),
+  })
+  .partial();
+export type PhotoPatch = z.infer<typeof PhotoPatchSchema>;
+
+/** POST /homes/:homeId/rooms/:id/photos: photos of a room, not of any one component. */
+export const AddRoomPhotosInputSchema = z.object({
+  photos: z
+    .array(ComponentPhotoInputSchema.omit({ roomId: true }))
+    .min(1, 'Add at least one photo')
+    .max(30),
+});
+export type AddRoomPhotosInput = z.infer<typeof AddRoomPhotosInputSchema>;

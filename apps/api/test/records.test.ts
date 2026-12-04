@@ -63,6 +63,8 @@ describe('rooms', () => {
       ],
       componentNames: ['Dishwasher'],
       circuits: [],
+      componentNotes: [],
+      photos: [],
     });
   });
 

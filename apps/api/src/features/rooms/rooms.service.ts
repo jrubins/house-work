@@ -4,6 +4,7 @@ import {
   TandemSchema,
   byPosition,
   circuitPosition,
+  sortPhotos,
   type Category,
   type Room,
   type RoomInput,
@@ -12,6 +13,7 @@ import {
 } from '@app/shared';
 import { conflict, notFound } from '../../lib/http-error.ts';
 import type { RequireAccess } from '../homes/access.ts';
+import { roomPhotos } from '../photos/photo-rows.ts';
 
 const toRoom = (row: { id: number; name: string; floor: string | null }): Room => ({
   id: row.id,
@@ -35,7 +37,7 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
     /** Every room with its spending, components and latest work, sorted by name. */
     async list(userId: string, homeId: number): Promise<RoomSummary[]> {
       await requireAccess(userId, homeId, 'view');
-      const [rooms, projects, components, circuitLinks] = await Promise.all([
+      const [rooms, projects, components, circuitLinks, notes, photos] = await Promise.all([
         db.orm.public.Room.where({ homeId })
           .orderBy([(r) => r.name.asc(), (r) => r.id.asc()])
           .limit(500)
@@ -54,6 +56,10 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
           .include('rooms', (links) => links.select('roomId'))
           .limit(5000)
           .all(),
+        db.orm.public.ComponentRoomNote.where({ homeId })
+          .include('component', (component) => component.select('id', 'name'))
+          .all(),
+        roomPhotos(db, homeId),
       ]);
       const circuits = circuitLinks
         .flatMap((circuit) => {
@@ -104,6 +110,14 @@ export function createRoomsService(db: Db, requireAccess: RequireAccess) {
             .toSorted((a, b) => b.costCents - a.costCents),
           componentNames: components.filter((c) => c.roomId === room.id).map((c) => c.name),
           circuits: circuits.filter((c) => c.roomIds.includes(room.id)).map((c) => c.ref),
+          componentNotes: notes
+            .flatMap((n) =>
+              n.roomId === room.id && n.component
+                ? [{ component: { id: n.component.id, name: n.component.name }, note: n.note }]
+                : [],
+            )
+            .toSorted((a, b) => a.component.name.localeCompare(b.component.name)),
+          photos: sortPhotos(photos.filter((p) => p.roomId === room.id).map((p) => p.photo)),
         };
       });
     },

@@ -20,6 +20,8 @@ export const WithWork: Story = {
     await expect(
       canvas.getByRole('img', { name: /Finishes \$11,600, Plumbing \$1,140/ }),
     ).toBeVisible();
+    await expect(canvas.getByText('2 casement, over the sink')).toBeVisible();
+    await expect(canvas.getByRole('link', { name: 'Kitchen from the doorway' })).toBeVisible();
   },
 };
 

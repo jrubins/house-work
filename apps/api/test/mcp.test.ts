@@ -112,6 +112,10 @@ describe('MCP endpoint', () => {
         'add_component_checks',
         'update_component_check',
         'delete_component_check',
+        'set_component_room_notes',
+        'add_room_photos',
+        'update_photo',
+        'delete_photo',
       ]),
     );
     await client.close();

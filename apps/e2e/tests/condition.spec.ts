@@ -12,7 +12,7 @@ test('marks a component broken and works through things to check', async ({
   await page.goto(`/homes/${home.id}/components/${fan.id}`);
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.getByLabel('Condition').selectOption('not_working');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Not working').first()).toBeVisible();
 
   const checks = page.getByRole('region', { name: 'To check' });

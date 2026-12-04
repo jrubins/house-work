@@ -1,4 +1,8 @@
 import {
+  AddRoomPhotosInputSchema,
+  ComponentPhotoSchema,
+  ComponentRoomNotesInputSchema,
+  PhotoPatchSchema,
   AddComponentChecksInputSchema,
   ComponentCheckInputSchema,
   ComponentCheckParamsSchema,
@@ -72,6 +76,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { AttachmentsService } from '../attachments/attachments.service.ts';
+import type { PhotosService } from '../photos/photos.service.ts';
 import type { CircuitsService } from '../circuits/circuits.service.ts';
 import type { ChecklistService } from '../checklist/checklist.service.ts';
 import type { ComponentsService } from '../components/components.service.ts';
@@ -109,6 +114,7 @@ export interface McpServices {
   documents: DocumentsService;
   checklist: ChecklistService;
   circuits: CircuitsService;
+  photos: PhotosService;
 }
 
 /** A tool result carrying structured output (and the same as text, for older clients). */
@@ -492,10 +498,69 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
   );
 
   server.registerTool(
+    'set_component_room_notes',
+    {
+      title: 'Set a component’s notes room by room',
+      description:
+        'For a whole-house component (Windows, Ductwork, Flooring, Light fixtures…), record what it is like in each room as its own note ("Bedroom: 2 double-hung, one painted shut") instead of one long notes field. Each note replaces that room’s note; an empty or null note removes it; rooms left out stay as they are. Rooms by id (list_rooms). The notes show on the component and on each room.',
+      inputSchema: HomeItemParamsSchema.extend(ComponentRoomNotesInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.setRoomNotes(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'add_room_photos',
+    {
+      title: 'Add photos of a room',
+      description:
+        'Attach photos of a room itself (not of one component) as links, each with a kind (usually overview or issue), caption and date taken. Give alsoComponentIds for components the photo shows. A link already in the home (a component’s photo) is tagged with the room instead of being added again. The room’s photos are listed in list_rooms.',
+      inputSchema: HomeItemParamsSchema.extend(AddRoomPhotosInputSchema.shape).describe(
+        'id is the room’s id.',
+      ),
+      outputSchema: z.object({ photos: ComponentPhotoSchema.array() }),
+    },
+    async ({ homeId, id, ...input }) =>
+      result({ photos: await services.photos.addToRoom(userId, homeId, id, input) }),
+  );
+
+  server.registerTool(
+    'update_photo',
+    {
+      title: 'Update a photo',
+      description:
+        'Change a photo (id from get_component or list_rooms) wherever it’s shown: its kind, caption, date taken, the room it shows (roomId), or the other components it shows (alsoComponentIds replaces them). Send only what changes. To fix a photo attached twice, tag the one with the other component and delete the duplicate with delete_photo.',
+      inputSchema: HomeItemParamsSchema.extend(PhotoPatchSchema.shape),
+      outputSchema: ComponentPhotoSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, ...changes }) =>
+      result(await services.photos.patch(userId, homeId, id, changes)),
+  );
+
+  server.registerTool(
+    'delete_photo',
+    {
+      title: 'Delete a photo',
+      description:
+        'Delete a photo everywhere it shows (its component, the components it’s tagged with and its room); the file itself stays where it is. Confirm with the user.',
+      inputSchema: HomeItemParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id }) => {
+      await services.photos.remove(userId, homeId, id);
+      return { content: [{ type: 'text' as const, text: `Deleted photo ${id}.` }] };
+    },
+  );
+
+  server.registerTool(
     'list_rooms',
     {
       title: 'List rooms',
-      description: 'The rooms of a home with their spending and components.',
+      description:
+        'The rooms of a home with their spending, components, breakers, whole-house components’ notes for each room, and photos of the room.',
       inputSchema: homeParams,
       outputSchema: z.object({ rooms: RoomSummarySchema.array() }),
       annotations: { readOnlyHint: true },
@@ -1085,7 +1150,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Add photos of a component',
       description:
-        "Attach photos to a component as links (e.g. Google Drive files the user shares), each marked nameplate (the rating label or data plate), overview (the whole unit), location (where it is) or issue (a problem worth recording), with a short caption and the date taken if known. When a photo shows the nameplate, read it and pass what it says in nameplate: make, model, serialNumber and manufacturedOn (the manufacture date; many serial numbers encode it, so decode it when the maker's format is clear and say how). Only legible values are filled in; leave the rest null. If the reply lists replaced values (a different make, model, serial number or date was already there), tell the user what changed from what to what: the old value is also kept in the component's notes, and update_component can put it back. Don't put descriptions in the model field; they belong in notes. Find the component first (list_components, find_by_name, or get_checklist for the item), or add it with add_component. Photos belong to the unit installed now; when it's replaced they move with it into its history.",
+        "Attach photos to a component as links (e.g. Google Drive files the user shares), each marked nameplate (the rating label or data plate), overview (the whole unit), location (where it is) or issue (a problem worth recording), with a short caption and the date taken if known. When a photo shows the nameplate, read it and pass what it says in nameplate: make, model, serialNumber and manufacturedOn (the manufacture date; many serial numbers encode it, so decode it when the maker's format is clear and say how). Only legible values are filled in; leave the rest null. If the reply lists replaced values (a different make, model, serial number or date was already there), tell the user what changed from what to what: the old value is also kept in the component's notes, and update_component can put it back. Don't put descriptions in the model field; they belong in notes. Find the component first (list_components, find_by_name, or get_checklist for the item), or add it with add_component. Photos belong to the unit installed now; when it's replaced they move with it into its history. When a photo also shows other components (a hallway shot with a vent and a thermostat) give their ids in alsoComponentIds, and the room in roomId, rather than attaching it twice: it's kept once and shows on each. A link already in the home is tagged with this component instead of being added again.",
       inputSchema: HomeItemParamsSchema.extend(AddComponentPhotosInputSchema.shape),
       outputSchema: AddComponentPhotosResultSchema,
     },
@@ -1098,7 +1163,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Remove a component photo',
       description:
-        'Remove a photo from a component (only the link here; the file stays where it is). Confirm with the user.',
+        'Take a photo off a component (only the link here; the file stays where it is). A photo that belongs to another component and only also shows this one just loses the tag. To delete a photo everywhere use delete_photo. Confirm with the user.',
       inputSchema: ComponentPhotoParamsSchema,
       annotations: { destructiveHint: true },
     },

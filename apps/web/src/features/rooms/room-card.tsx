@@ -1,6 +1,6 @@
-import { CATEGORY_LABELS, type RoomSummary } from '@app/shared';
+import { CATEGORY_LABELS, PHOTO_KIND_LABELS, type RoomSummary } from '@app/shared';
 import { Link } from '@tanstack/react-router';
-import { Pencil, Zap } from 'lucide-react';
+import { Camera, Pencil, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { categoryColor } from '@/lib/categories';
 import { formatDate, formatMoney, plural } from '@/lib/format';
@@ -73,6 +73,44 @@ export function RoomCard({ homeId, room, onEdit }: RoomCardProps) {
           {room.componentNames.map((name, index) => (
             <li key={`${name}-${index}`} className="bg-muted rounded-full px-2.5 py-1 text-xs">
               {name}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {room.componentNotes.length > 0 ? (
+        <dl aria-label="Notes" className="flex flex-col gap-1 text-xs">
+          {room.componentNotes.map(({ component, note }) => (
+            <div key={component.id}>
+              <dt className="inline font-semibold">
+                <Link
+                  to="/homes/$homeId/components/$componentId"
+                  params={{ homeId, componentId: component.id }}
+                  className="hover:underline"
+                >
+                  {component.name}
+                </Link>
+                :{' '}
+              </dt>
+              <dd className="text-muted-foreground inline">{note}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {room.photos.length > 0 ? (
+        <ul aria-label="Photos" className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          {room.photos.map((photo) => (
+            <li key={photo.id} className="flex items-center gap-1">
+              <Camera aria-hidden className="text-muted-foreground size-3" />
+              <a
+                href={photo.url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-link underline underline-offset-2"
+              >
+                {photo.caption ?? PHOTO_KIND_LABELS[photo.kind]}
+              </a>
             </li>
           ))}
         </ul>

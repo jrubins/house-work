@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CircuitRefSchema } from './circuits.ts';
+import { ComponentPhotoSchema } from './photos.ts';
 import { CategorySchema, optionalText, requiredText } from './common.ts';
 
 export const RoomSchema = z.object({
@@ -20,6 +21,12 @@ export const RoomSummarySchema = RoomSchema.extend({
   componentNames: z.array(z.string()),
   /** The breakers that power it. */
   circuits: z.array(CircuitRefSchema),
+  /** Whole-house components' notes for this room ("Windows: 2 double-hung"). */
+  componentNotes: z.array(
+    z.object({ component: z.object({ id: z.number().int(), name: z.string() }), note: z.string() }),
+  ),
+  /** Photos showing the room. */
+  photos: z.array(ComponentPhotoSchema),
 });
 export type RoomSummary = z.infer<typeof RoomSummarySchema>;
 

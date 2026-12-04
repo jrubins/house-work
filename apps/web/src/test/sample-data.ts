@@ -284,6 +284,7 @@ export const sampleComponent: ComponentDetail = {
     },
   ],
   photos: [],
+  roomNotes: [],
   checks: [],
   poweredBy: [],
   servicePlans: [
@@ -330,6 +331,19 @@ export const sampleRoomSummaries: RoomSummary[] = [
         volts: 120,
       },
     ],
+    componentNotes: [{ component: { id: 30, name: 'Windows' }, note: '2 casement, over the sink' }],
+    photos: [
+      {
+        id: 40,
+        kind: 'overview',
+        url: 'https://drive.google.com/file/d/kitchen/view',
+        caption: 'Kitchen from the doorway',
+        takenOn: null,
+        component: null,
+        alsoShows: [],
+        room: { id: 3, name: 'Kitchen' },
+      },
+    ],
   },
   {
     id: 4,
@@ -341,6 +355,8 @@ export const sampleRoomSummaries: RoomSummary[] = [
     spendByCategory: [],
     componentNames: [],
     circuits: [],
+    componentNotes: [],
+    photos: [],
   },
 ];
 

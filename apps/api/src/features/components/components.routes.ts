@@ -3,6 +3,7 @@ import {
   AddComponentChecksInputSchema,
   ComponentCheckInputSchema,
   ComponentCheckParamsSchema,
+  ComponentRoomNotesInputSchema,
   AddComponentPhotosInputSchema,
   ComponentPhotoInputSchema,
   ComponentPhotoParamsSchema,
@@ -88,6 +89,12 @@ export function componentsRouter(service: ComponentsService): Router {
     const { homeId, id, checkId } = validate(ComponentCheckParamsSchema, req.params);
     await service.removeCheck(currentUserId(req), homeId, id, checkId);
     res.status(204).end();
+  });
+
+  router.put('/:id/rooms', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(ComponentRoomNotesInputSchema, req.body);
+    res.json(await service.setRoomNotes(currentUserId(req), homeId, id, input));
   });
 
   router.delete('/:id', async (req, res) => {

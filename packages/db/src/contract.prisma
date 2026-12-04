@@ -30,6 +30,7 @@ model Home {
   circuits        Circuit[]
   componentChecks ComponentCheck[]
   componentItems  ComponentChecklistItem[]
+  roomNotes       ComponentRoomNote[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -82,6 +83,8 @@ model Room {
   components Component[]
   projects   Project[]
   circuits   CircuitRoom[]
+  photos     ComponentPhoto[]
+  componentNotes ComponentRoomNote[]
 
   @@unique([homeId, name])
 }
@@ -161,6 +164,8 @@ model Component {
   checks        ComponentCheck[]
   // Other checklist items it also is (a smoke and CO detector in one).
   alsoItems     ComponentChecklistItem[]
+  photoTags     ComponentPhotoTag[]
+  roomNotes     ComponentRoomNote[]
 
   @@index([homeId, name])
 }
@@ -594,22 +599,56 @@ model ChecklistAnswer {
 // A photo of a component (a link, e.g. a Google Drive file). Photos of the unit installed now
 // have no unitId; when the unit is replaced they move to the archived unit.
 model ComponentPhoto {
-  id          Int            @id @default(autoincrement())
+  id          Int                 @id @default(autoincrement())
   homeId      Int
-  home        Home           @relation(fields: [homeId], references: [id], onDelete: Cascade)
-  componentId Int
-  component   Component      @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  home        Home                @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  // The component it belongs to; null for a photo of a room.
+  componentId Int?
+  component   Component?          @relation(fields: [componentId], references: [id], onDelete: Cascade)
   unitId      Int?
-  unit        ComponentUnit? @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unit        ComponentUnit?      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  // The room it shows, if any.
+  roomId      Int?
+  room        Room?               @relation(fields: [roomId], references: [id], onDelete: SetNull)
   // nameplate | overview | location | issue
   kind        String
   url         String
   caption     String?
   takenOn     Date?
-  createdAt   DateTime       @default(now()) @onCreate(now())
+  createdAt   DateTime            @default(now()) @onCreate(now())
+
+  // Other components the photo also shows.
+  tags ComponentPhotoTag[]
 
   @@index([homeId])
   @@index([componentId])
+}
+
+model ComponentPhotoTag {
+  id          Int            @id @default(autoincrement())
+  photoId     Int
+  photo       ComponentPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component      @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@index([photoId])
+  @@index([componentId])
+}
+
+// A whole-house component's details for one room (Windows in the bedroom: "2 double-hung").
+model ComponentRoomNote {
+  id          Int       @id @default(autoincrement())
+  homeId      Int
+  home        Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  roomId      Int
+  room        Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  note        String
+
+  @@index([homeId])
+  @@index([componentId])
+  @@index([roomId])
 }
 
 // One breaker in an electrical panel's directory: what it's labelled and what it powers.

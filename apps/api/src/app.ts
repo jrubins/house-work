@@ -40,6 +40,8 @@ import { documentsRouter } from './features/documents/documents.routes.ts';
 import { createDocumentsService } from './features/documents/documents.service.ts';
 import { circuitsRouter, panelCircuitsRouter } from './features/circuits/circuits.routes.ts';
 import { createCircuitsService } from './features/circuits/circuits.service.ts';
+import { photosRouter, roomPhotosRouter } from './features/photos/photos.routes.ts';
+import { createPhotosService } from './features/photos/photos.service.ts';
 import { checklistRouter } from './features/checklist/checklist.routes.ts';
 import { createChecklistService } from './features/checklist/checklist.service.ts';
 import { paymentsRouter } from './features/payments/payments.routes.ts';
@@ -136,6 +138,7 @@ export function createApp({
     documents,
     checklist: createChecklistService(db, requireAccess),
     circuits,
+    photos: createPhotosService(db, requireAccess),
     rentalSummary: createRentalSummaryService(db, requireAccess, leases),
     todos: createTodosService(components, projects, maintenance, payments, plans, {
       leases,
@@ -222,7 +225,9 @@ export function createApp({
     }),
   );
   app.use('/homes', homesRouter(services.homes));
+  app.use('/homes/:homeId/rooms/:id/photos', roomPhotosRouter(services.photos));
   app.use('/homes/:homeId/rooms', roomsRouter(services.rooms));
+  app.use('/homes/:homeId/photos', photosRouter(services.photos));
   app.use('/homes/:homeId/vendors', vendorsRouter(services.vendors));
   app.use('/homes/:homeId/components/:id/circuits', panelCircuitsRouter(services.circuits));
   app.use('/homes/:homeId/components', componentsRouter(services.components));

@@ -14,16 +14,21 @@ const ICONS: Record<PhotoKind, LucideIcon> = {
 interface PhotoListProps {
   /** Already in display order (nameplate first). */
   photos: readonly ComponentPhoto[];
+  /** The component whose page this is: other components the photo shows are named. */
+  componentId?: number;
   onDelete?: (photo: ComponentPhoto) => void;
 }
 
-/** A component's photos as cards that open the photo, nameplate first. */
-export function PhotoList({ photos, onDelete }: PhotoListProps) {
+/** A component's (or a room's) photos as cards that open the photo, nameplate first. */
+export function PhotoList({ photos, componentId, onDelete }: PhotoListProps) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {photos.map((photo) => {
         const Icon = ICONS[photo.kind];
         const label = photo.caption ?? PHOTO_KIND_LABELS[photo.kind];
+        const others = [photo.component, ...photo.alsoShows].filter(
+          (c): c is NonNullable<typeof c> => c !== null && c.id !== componentId,
+        );
         return (
           <li
             key={photo.id}
@@ -46,7 +51,13 @@ export function PhotoList({ photos, onDelete }: PhotoListProps) {
               <span className="text-muted-foreground text-xs">
                 {PHOTO_KIND_LABELS[photo.kind]}
                 {photo.takenOn ? ` · taken ${formatDate(photo.takenOn)}` : ''}
+                {photo.room ? ` · ${photo.room.name}` : ''}
               </span>
+              {others.length > 0 ? (
+                <span className="text-muted-foreground text-xs">
+                  Also shows {others.map((c) => c.name).join(', ')}
+                </span>
+              ) : null}
             </span>
             {onDelete ? (
               <Button

@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5f03eab5d10c0cbc7b8ecb1ebe413f65aa5ec340b4e211d0e9bced6ffc327741'>;
+  StorageHashBase<'1ed2958a831f8e02b204c7db47e472e320d7b0331b190bed1d6b4969e99c1a16'>;
 export type ExecutionHash =
   ExecutionHashBase<'7a05d271dcd0a0eb5f6c570661ea220e617ae780f1406e2f09316b0523928c7d'>;
 export type ProfileHash =
@@ -377,10 +377,12 @@ export namespace Models {
     circuits: public_Circuit[];
     home: public_Home;
     maintenance: public_MaintenanceTask[];
+    photoTags: public_ComponentPhotoTag[];
     photos: public_ComponentPhoto[];
     poweredBy: public_CircuitComponent[];
     previousUnits: public_ComponentUnit[];
     room: public_Room | null;
+    roomNotes: public_ComponentRoomNote[];
     servicePlans: public_ServicePlanComponent[];
     warranties: public_Warranty[];
     work: public_ProjectComponent[];
@@ -390,10 +392,12 @@ export namespace Models {
       | 'circuits'
       | 'home'
       | 'maintenance'
+      | 'photoTags'
       | 'photos'
       | 'poweredBy'
       | 'previousUnits'
       | 'room'
+      | 'roomNotes'
       | 'servicePlans'
       | 'warranties'
       | 'work';
@@ -426,13 +430,35 @@ export namespace Models {
     homeId: FieldOutputTypes['public']['ComponentPhoto']['homeId'];
     id: FieldOutputTypes['public']['ComponentPhoto']['id'];
     kind: FieldOutputTypes['public']['ComponentPhoto']['kind'];
+    roomId: FieldOutputTypes['public']['ComponentPhoto']['roomId'];
     takenOn: FieldOutputTypes['public']['ComponentPhoto']['takenOn'];
     unitId: FieldOutputTypes['public']['ComponentPhoto']['unitId'];
     url: FieldOutputTypes['public']['ComponentPhoto']['url'];
+    component: public_Component | null;
+    home: public_Home;
+    room: public_Room | null;
+    tags: public_ComponentPhotoTag[];
+    unit: public_ComponentUnit | null;
+    readonly [RelationKeys]?: 'component' | 'home' | 'room' | 'tags' | 'unit';
+  };
+  export type public_ComponentPhotoTag = {
+    componentId: FieldOutputTypes['public']['ComponentPhotoTag']['componentId'];
+    id: FieldOutputTypes['public']['ComponentPhotoTag']['id'];
+    photoId: FieldOutputTypes['public']['ComponentPhotoTag']['photoId'];
+    component: public_Component;
+    photo: public_ComponentPhoto;
+    readonly [RelationKeys]?: 'component' | 'photo';
+  };
+  export type public_ComponentRoomNote = {
+    componentId: FieldOutputTypes['public']['ComponentRoomNote']['componentId'];
+    homeId: FieldOutputTypes['public']['ComponentRoomNote']['homeId'];
+    id: FieldOutputTypes['public']['ComponentRoomNote']['id'];
+    note: FieldOutputTypes['public']['ComponentRoomNote']['note'];
+    roomId: FieldOutputTypes['public']['ComponentRoomNote']['roomId'];
     component: public_Component;
     home: public_Home;
-    unit: public_ComponentUnit | null;
-    readonly [RelationKeys]?: 'component' | 'home' | 'unit';
+    room: public_Room;
+    readonly [RelationKeys]?: 'component' | 'home' | 'room';
   };
   export type public_ComponentUnit = {
     componentId: FieldOutputTypes['public']['ComponentUnit']['componentId'];
@@ -474,6 +500,7 @@ export namespace Models {
     periods: public_HomePeriod[];
     projects: public_Project[];
     rentPayments: public_RentPayment[];
+    roomNotes: public_ComponentRoomNote[];
     rooms: public_Room[];
     servicePlans: public_ServicePlan[];
     tenantRequests: public_TenantRequest[];
@@ -496,6 +523,7 @@ export namespace Models {
       | 'periods'
       | 'projects'
       | 'rentPayments'
+      | 'roomNotes'
       | 'rooms'
       | 'servicePlans'
       | 'tenantRequests'
@@ -751,10 +779,13 @@ export namespace Models {
     id: FieldOutputTypes['public']['Room']['id'];
     name: FieldOutputTypes['public']['Room']['name'];
     circuits: public_CircuitRoom[];
+    componentNotes: public_ComponentRoomNote[];
     components: public_Component[];
     home: public_Home;
+    photos: public_ComponentPhoto[];
     projects: public_Project[];
-    readonly [RelationKeys]?: 'circuits' | 'components' | 'home' | 'projects';
+    readonly [RelationKeys]?:
+      'circuits' | 'componentNotes' | 'components' | 'home' | 'photos' | 'projects';
   };
   export type public_ServicePlan = {
     autoRenew: FieldOutputTypes['public']['ServicePlan']['autoRenew'];
@@ -867,6 +898,8 @@ export declare const models: {
     ComponentCheck: Models.public_ComponentCheck;
     ComponentChecklistItem: Models.public_ComponentChecklistItem;
     ComponentPhoto: Models.public_ComponentPhoto;
+    ComponentPhotoTag: Models.public_ComponentPhotoTag;
+    ComponentRoomNote: Models.public_ComponentRoomNote;
     ComponentUnit: Models.public_ComponentUnit;
     Home: Models.public_Home;
     HomeDocument: Models.public_HomeDocument;
@@ -1592,7 +1625,7 @@ type ContractBase = Omit<
                 readonly componentId: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly createdAt: {
@@ -1623,6 +1656,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly roomId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly takenOn: {
@@ -1657,6 +1696,12 @@ type ContractBase = Omit<
                   readonly name: 'ComponentPhoto_homeId_idx_b04ce4f0';
                   readonly prefix: 'ComponentPhoto_homeId_idx';
                   readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ComponentPhoto_roomId_idx_fe51d647';
+                  readonly prefix: 'ComponentPhoto_roomId_idx';
+                  readonly columns: readonly ['roomId'];
                   readonly unique: false;
                 },
                 {
@@ -1700,6 +1745,184 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ComponentUnit';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentPhoto';
+                    readonly columns: readonly ['roomId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Room';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ComponentPhotoTag: {
+              columns: {
+                readonly componentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly photoId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ComponentPhotoTag_componentId_idx_34539a70';
+                  readonly prefix: 'ComponentPhotoTag_componentId_idx';
+                  readonly columns: readonly ['componentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ComponentPhotoTag_photoId_idx_76ade39a';
+                  readonly prefix: 'ComponentPhotoTag_photoId_idx';
+                  readonly columns: readonly ['photoId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentPhotoTag';
+                    readonly columns: readonly ['photoId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentPhoto';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentPhotoTag';
+                    readonly columns: readonly ['componentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ComponentRoomNote: {
+              columns: {
+                readonly componentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly note: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly roomId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ComponentRoomNote_componentId_idx_34539a70';
+                  readonly prefix: 'ComponentRoomNote_componentId_idx';
+                  readonly columns: readonly ['componentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ComponentRoomNote_homeId_idx_b04ce4f0';
+                  readonly prefix: 'ComponentRoomNote_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ComponentRoomNote_roomId_idx_fe51d647';
+                  readonly prefix: 'ComponentRoomNote_roomId_idx';
+                  readonly columns: readonly ['roomId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentRoomNote';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentRoomNote';
+                    readonly columns: readonly ['componentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentRoomNote';
+                    readonly columns: readonly ['roomId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Room';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4363,6 +4586,14 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ComponentPhoto';
     };
+    readonly ComponentPhotoTag: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ComponentPhotoTag';
+    };
+    readonly ComponentRoomNote: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ComponentRoomNote';
+    };
     readonly ComponentUnit: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ComponentUnit';
@@ -4845,6 +5076,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['componentId'];
                 };
               };
+              readonly photoTags: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentPhotoTag';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['componentId'];
+                };
+              };
               readonly photos: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4885,6 +5127,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['roomId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly roomNotes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentRoomNote';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['componentId'];
                 };
               };
               readonly servicePlans: {
@@ -5078,7 +5331,7 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly componentId: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly createdAt: {
@@ -5101,6 +5354,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly roomId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly takenOn: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
@@ -5121,7 +5378,7 @@ type ContractBase = Omit<
                   readonly model: 'Component';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['componentId'];
                   readonly targetFields: readonly ['id'];
@@ -5134,6 +5391,26 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['homeId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly room: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Room' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['roomId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly tags: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentPhotoTag';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['photoId'];
                 };
               };
               readonly unit: {
@@ -5159,9 +5436,128 @@ type ContractBase = Omit<
                 readonly homeId: { readonly column: 'homeId' };
                 readonly id: { readonly column: 'id' };
                 readonly kind: { readonly column: 'kind' };
+                readonly roomId: { readonly column: 'roomId' };
                 readonly takenOn: { readonly column: 'takenOn' };
                 readonly unitId: { readonly column: 'unitId' };
                 readonly url: { readonly column: 'url' };
+              };
+            };
+          };
+          readonly ComponentPhotoTag: {
+            readonly fields: {
+              readonly componentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly photoId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly component: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['componentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly photo: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentPhoto';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['photoId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ComponentPhotoTag';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly componentId: { readonly column: 'componentId' };
+                readonly id: { readonly column: 'id' };
+                readonly photoId: { readonly column: 'photoId' };
+              };
+            };
+          };
+          readonly ComponentRoomNote: {
+            readonly fields: {
+              readonly componentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly note: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly roomId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly component: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['componentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly room: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Room' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['roomId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ComponentRoomNote';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly componentId: { readonly column: 'componentId' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly note: { readonly column: 'note' };
+                readonly roomId: { readonly column: 'roomId' };
               };
             };
           };
@@ -5479,6 +5875,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'RentPayment';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
+              readonly roomNotes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentRoomNote';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -7012,6 +7419,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['roomId'];
                 };
               };
+              readonly componentNotes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentRoomNote';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['roomId'];
+                };
+              };
               readonly components: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -7030,6 +7448,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['homeId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly photos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentPhoto';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['roomId'];
                 };
               };
               readonly projects: {

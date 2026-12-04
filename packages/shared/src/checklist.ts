@@ -98,6 +98,22 @@ export const CATALOG: readonly CatalogItem[] = [
   item('well_pump', 'Well pump', 'plumbing', 15, ['well'], false),
   item('septic', 'Septic system', 'plumbing', 30, ['septic'], false),
   item('outdoor_spigots', 'Outdoor spigots', 'plumbing', null, ['hose bib', 'spigot', 'sillcock']),
+  item('toilets', 'Toilets', 'plumbing', 25, ['toilet', 'commode', 'wc']),
+  item('sinks_faucets', 'Sinks and faucets', 'plumbing', 15, [
+    'sink',
+    'faucet',
+    'faucets',
+    'vanity faucet',
+    'kitchen faucet',
+  ]),
+  item('shower_valves', 'Shower and tub valves', 'plumbing', 20, [
+    'shower valve',
+    'tub valve',
+    'mixing valve',
+    'shower faucet',
+    'tub faucet',
+    'shower',
+  ]),
   item('sprinklers', 'Lawn sprinkler system', 'plumbing', 20, ['irrigation', 'sprinkler'], false),
   // Electrical and safety
   item('electrical_panel', 'Electrical panel', 'electrical', 40, [
@@ -125,11 +141,47 @@ export const CATALOG: readonly CatalogItem[] = [
   ),
   item('radon_fan', 'Radon mitigation fan', 'electrical', 10, ['radon'], false),
   item('ceiling_fans', 'Ceiling fans', 'electrical', 15, ['ceiling fan'], false),
+  item('bath_exhaust_fans', 'Bathroom exhaust fans', 'electrical', 10, [
+    'exhaust fan',
+    'bath fan',
+    'bathroom fan',
+    'vent fan',
+    'ventilation fan',
+  ]),
+  item('gfci_outlets', 'GFCI outlets', 'electrical', 15, ['gfci', 'gfi', 'gfci outlet']),
+  item('light_fixtures', 'Light fixtures', 'electrical', 20, [
+    'light fixture',
+    'light',
+    'lights',
+    'lighting',
+    'chandelier',
+    'sconce',
+    'pendant',
+    'vanity light',
+  ]),
   // Roof and exterior
   item('roof', 'Roof', 'roof_exterior', 25, ['shingles', 'roofing']),
   item('gutters', 'Gutters and downspouts', 'roof_exterior', 25, ['gutter', 'downspout']),
   item('siding', 'Siding', 'roof_exterior', 30, ['exterior cladding']),
   item('windows', 'Windows', 'roof_exterior', 25, ['window']),
+  item(
+    'window_coverings',
+    'Window shades and blinds',
+    'finishes',
+    10,
+    [
+      'window shade',
+      'window shades',
+      'window blinds',
+      'window treatments',
+      'window coverings',
+      'shades',
+      'blinds',
+      'curtains',
+      'drapes',
+    ],
+    false,
+  ),
   item('exterior_doors', 'Exterior doors', 'roof_exterior', 30, [
     'front door',
     'back door',
@@ -197,6 +249,16 @@ export function catalogKeyFor(component: { name: string; catalogKey: string | nu
   return best?.key ?? null;
 }
 
+/** Every checklist item a component counts for: its own and any it also is. */
+export const catalogKeysFor = (component: {
+  name: string;
+  catalogKey: string | null;
+  alsoCatalogKeys?: readonly string[];
+}) => {
+  const own = catalogKeyFor(component);
+  return [...new Set([...(own ? [own] : []), ...(component.alsoCatalogKeys ?? [])])];
+};
+
 export const CHECKLIST_STATUSES = ['have', 'missing', 'unanswered'] as const;
 export type ChecklistStatus = (typeof CHECKLIST_STATUSES)[number];
 
@@ -258,6 +320,7 @@ export const NAMEPLATE_EQUIPMENT: ReadonlySet<string> = new Set([
   'electrical_panel',
   'generator',
   'radon_fan',
+  'bath_exhaust_fans',
   'garage_door_opener',
   'refrigerator',
   'range',

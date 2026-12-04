@@ -1,4 +1,6 @@
 import {
+  ComponentCheckSchema,
+  type ComponentCheckInput,
   ComponentSchema,
   ComponentDetailSchema,
   type ComponentInput,
@@ -63,6 +65,43 @@ export function useReplaceComponentUnit(homeId: number) {
       apiRequest(`/homes/${homeId}/components/${id}/replace`, ComponentDetailSchema, {
         method: 'POST',
         body: JSON.stringify(input),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
+  });
+}
+
+// Checks show on the component, the components list and the to-do list: refresh the home.
+
+export function useAddComponentChecks(homeId: number, componentId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (texts: string[]) =>
+      apiRequest(`/homes/${homeId}/components/${componentId}/checks`, ComponentDetailSchema, {
+        method: 'POST',
+        body: JSON.stringify({ checks: texts.map((text) => ({ text })) }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
+  });
+}
+
+export function useUpdateComponentCheck(homeId: number, componentId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: ComponentCheckInput }) =>
+      apiRequest(`/homes/${homeId}/components/${componentId}/checks/${id}`, ComponentCheckSchema, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
+  });
+}
+
+export function useDeleteComponentCheck(homeId: number, componentId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      apiRequest(`/homes/${homeId}/components/${componentId}/checks/${id}`, null, {
+        method: 'DELETE',
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
   });

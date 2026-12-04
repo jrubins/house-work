@@ -1,0 +1,570 @@
+[
+  {
+    "id": "table.ComponentCheck",
+    "label": "Create table \"ComponentCheck\"",
+    "summary": "Creates table \"ComponentCheck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ComponentCheck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ComponentCheck\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentCheck\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ComponentCheck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ComponentCheck\"",
+        "sql": "CREATE TABLE \"public\".\"ComponentCheck\" (\n  \"answer\" text,\n  \"componentId\" int4 NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"doneOn\" date,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"text\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ComponentCheck\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentCheck\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ComponentCheck\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.ComponentChecklistItem",
+    "label": "Create table \"ComponentChecklistItem\"",
+    "summary": "Creates table \"ComponentChecklistItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ComponentChecklistItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ComponentChecklistItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentChecklistItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ComponentChecklistItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ComponentChecklistItem\"",
+        "sql": "CREATE TABLE \"public\".\"ComponentChecklistItem\" (\n  \"componentId\" int4 NOT NULL,\n  \"homeId\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"key\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ComponentChecklistItem\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentChecklistItem\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ComponentChecklistItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Component.condition",
+    "label": "Add column \"condition\" to \"Component\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "condition",
+        "table": "Component"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"condition\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "condition"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"condition\" on \"Component\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"condition\"",
+        "sql": "ALTER TABLE \"public\".\"Component\" ADD COLUMN \"condition\" text DEFAULT 'working' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"condition\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "condition"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"condition\" on \"Component\""
+        }
+      },
+      {
+        "description": "verify column \"condition\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "condition",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"condition\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Component",
+          "condition",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentCheck.ComponentCheck_componentId_idx_34539a70",
+    "label": "Create index \"ComponentCheck_componentId_idx_34539a70\" on \"ComponentCheck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentCheck_componentId_idx_34539a70",
+        "table": "ComponentCheck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentCheck_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentCheck_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentCheck_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentCheck_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ComponentCheck_componentId_idx_34539a70\" ON \"public\".\"ComponentCheck\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentCheck_componentId_idx_34539a70\" exists on \"ComponentCheck\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentCheck_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentCheck\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentCheck.ComponentCheck_homeId_idx_b04ce4f0",
+    "label": "Create index \"ComponentCheck_homeId_idx_b04ce4f0\" on \"ComponentCheck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentCheck_homeId_idx_b04ce4f0",
+        "table": "ComponentCheck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentCheck_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentCheck_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentCheck_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentCheck_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ComponentCheck_homeId_idx_b04ce4f0\" ON \"public\".\"ComponentCheck\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentCheck_homeId_idx_b04ce4f0\" exists on \"ComponentCheck\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentCheck_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentCheck\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentChecklistItem.ComponentChecklistItem_componentId_idx_34539a70",
+    "label": "Create index \"ComponentChecklistItem_componentId_idx_34539a70\" on \"ComponentChecklistItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentChecklistItem_componentId_idx_34539a70",
+        "table": "ComponentChecklistItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentChecklistItem_componentId_idx_34539a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentChecklistItem_componentId_idx_34539a70\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentChecklistItem_componentId_idx_34539a70\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentChecklistItem_componentId_idx_34539a70\"",
+        "sql": "CREATE INDEX \"ComponentChecklistItem_componentId_idx_34539a70\" ON \"public\".\"ComponentChecklistItem\" (\"componentId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentChecklistItem_componentId_idx_34539a70\" exists on \"ComponentChecklistItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentChecklistItem_componentId_idx_34539a70\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentChecklistItem\"",
+          "btree",
+          "[\"componentId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ComponentChecklistItem.ComponentChecklistItem_homeId_idx_b04ce4f0",
+    "label": "Create index \"ComponentChecklistItem_homeId_idx_b04ce4f0\" on \"ComponentChecklistItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ComponentChecklistItem_homeId_idx_b04ce4f0",
+        "table": "ComponentChecklistItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ComponentChecklistItem_homeId_idx_b04ce4f0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentChecklistItem_homeId_idx_b04ce4f0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ComponentChecklistItem_homeId_idx_b04ce4f0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ComponentChecklistItem_homeId_idx_b04ce4f0\"",
+        "sql": "CREATE INDEX \"ComponentChecklistItem_homeId_idx_b04ce4f0\" ON \"public\".\"ComponentChecklistItem\" (\"homeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ComponentChecklistItem_homeId_idx_b04ce4f0\" exists on \"ComponentChecklistItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ComponentChecklistItem_homeId_idx_b04ce4f0\"",
+          "i",
+          "I",
+          "\"public\".\"ComponentChecklistItem\"",
+          "btree",
+          "[\"homeId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentCheck.ComponentCheck_homeId_fkey",
+    "label": "Add foreign key \"ComponentCheck_homeId_fkey\" on \"ComponentCheck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentCheck_homeId_fkey",
+        "table": "ComponentCheck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentCheck_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentCheck_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentCheck\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentCheck_homeId_fkey\" on \"ComponentCheck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentCheck_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentCheck\"\nADD CONSTRAINT \"ComponentCheck_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentCheck_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentCheck_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentCheck\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentCheck.ComponentCheck_componentId_fkey",
+    "label": "Add foreign key \"ComponentCheck_componentId_fkey\" on \"ComponentCheck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentCheck_componentId_fkey",
+        "table": "ComponentCheck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentCheck_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentCheck_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentCheck\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentCheck_componentId_fkey\" on \"ComponentCheck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentCheck_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentCheck\"\nADD CONSTRAINT \"ComponentCheck_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentCheck_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentCheck_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentCheck\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentChecklistItem.ComponentChecklistItem_homeId_fkey",
+    "label": "Add foreign key \"ComponentChecklistItem_homeId_fkey\" on \"ComponentChecklistItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentChecklistItem_homeId_fkey",
+        "table": "ComponentChecklistItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentChecklistItem_homeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentChecklistItem_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentChecklistItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentChecklistItem_homeId_fkey\" on \"ComponentChecklistItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentChecklistItem_homeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentChecklistItem\"\nADD CONSTRAINT \"ComponentChecklistItem_homeId_fkey\"\nFOREIGN KEY (\"homeId\")\nREFERENCES \"public\".\"Home\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentChecklistItem_homeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentChecklistItem_homeId_fkey",
+          "public",
+          "\"public\".\"ComponentChecklistItem\"",
+          "f",
+          "[\"homeId\"]",
+          "\"public\".\"Home\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ComponentChecklistItem.ComponentChecklistItem_componentId_fkey",
+    "label": "Add foreign key \"ComponentChecklistItem_componentId_fkey\" on \"ComponentChecklistItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ComponentChecklistItem_componentId_fkey",
+        "table": "ComponentChecklistItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ComponentChecklistItem_componentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ComponentChecklistItem_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentChecklistItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ComponentChecklistItem_componentId_fkey\" on \"ComponentChecklistItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ComponentChecklistItem_componentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ComponentChecklistItem\"\nADD CONSTRAINT \"ComponentChecklistItem_componentId_fkey\"\nFOREIGN KEY (\"componentId\")\nREFERENCES \"public\".\"Component\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ComponentChecklistItem_componentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ComponentChecklistItem_componentId_fkey",
+          "public",
+          "\"public\".\"ComponentChecklistItem\"",
+          "f",
+          "[\"componentId\"]",
+          "\"public\".\"Component\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

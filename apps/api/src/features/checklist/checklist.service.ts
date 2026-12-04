@@ -2,7 +2,7 @@ import type { Db } from '@app/db';
 import {
   CATALOG,
   catalogItem,
-  catalogKeyFor,
+  catalogKeysFor,
   type Checklist,
   type ChecklistAnswerInput,
   type ChecklistItem,
@@ -30,6 +30,7 @@ export function createChecklistService(db: Db, requireAccess: RequireAccess) {
       const components = await db.orm.public.Component.where({ homeId })
         .select('id', 'name', 'catalogKey')
         .include('room', (room) => room.select('id', 'name'))
+        .include('alsoItems', (items) => items.select('key'))
         .orderBy([(c) => c.name.asc(), (c) => c.id.asc()])
         .all();
       const missing = new Set(
@@ -37,12 +38,16 @@ export function createChecklistService(db: Db, requireAccess: RequireAccess) {
       );
       const byKey = new Map<string, ChecklistItem['components']>();
       for (const component of components) {
-        const key = catalogKeyFor(component);
-        if (!key) continue;
-        byKey.set(key, [
-          ...(byKey.get(key) ?? []),
-          { id: component.id, name: component.name, room: component.room },
-        ]);
+        const keys = catalogKeysFor({
+          ...component,
+          alsoCatalogKeys: component.alsoItems.map((i) => i.key),
+        });
+        for (const key of keys) {
+          byKey.set(key, [
+            ...(byKey.get(key) ?? []),
+            { id: component.id, name: component.name, room: component.room },
+          ]);
+        }
       }
       const items: ChecklistItem[] = CATALOG.map((entry) => {
         const own = byKey.get(entry.key) ?? [];

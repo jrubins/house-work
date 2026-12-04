@@ -109,6 +109,9 @@ describe('MCP endpoint', () => {
         'add_circuits',
         'update_circuit',
         'delete_circuit',
+        'add_component_checks',
+        'update_component_check',
+        'delete_component_check',
       ]),
     );
     await client.close();
@@ -196,6 +199,113 @@ describe('MCP endpoint', () => {
     expect(
       z.object({ circuits: CircuitSchema.array() }).parse(found.structuredContent).circuits,
     ).toEqual([tested]);
+    await client.close();
+  });
+
+  it('adds a component with only a name and category, and notes things to check', async () => {
+    const userId = uniqueUserId();
+    const home = await houseApi(app, await bearer(userId)).home(unique('Walkthrough'));
+    const client = await connect(userId);
+    const fan = ComponentDetailSchema.parse(
+      (
+        await client.callTool({
+          name: 'add_component',
+          arguments: {
+            homeId: home.id,
+            name: 'Hall bath exhaust fan',
+            category: 'electrical',
+            condition: 'not_working',
+          },
+        })
+      ).structuredContent,
+    );
+    expect(fan).toMatchObject({ condition: 'not_working', manufacturedOn: null, notes: null });
+
+    const checked = ComponentDetailSchema.parse(
+      (
+        await client.callTool({
+          name: 'add_component_checks',
+          arguments: { homeId: home.id, id: fan.id, checks: [{ text: 'Is the motor seized?' }] },
+        })
+      ).structuredContent,
+    );
+    const [check] = checked.checks;
+    if (!check) throw new Error('No check');
+    expect(checked.openChecks).toBe(1);
+
+    const todos = TodosSchema.parse(
+      (await client.callTool({ name: 'list_todos', arguments: { homeId: home.id } }))
+        .structuredContent,
+    );
+    expect(todos.componentsNeedingRepair.map((c) => c.id)).toEqual([fan.id]);
+    expect(todos.openChecks).toEqual([{ check, component: { id: fan.id, name: fan.name } }]);
+
+    await client.callTool({
+      name: 'update_component_check',
+      arguments: {
+        homeId: home.id,
+        id: fan.id,
+        checkId: check.id,
+        doneOn: '2026-12-03',
+        answer: 'Yes, seized',
+      },
+    });
+    const after = ComponentDetailSchema.parse(
+      (await client.callTool({ name: 'get_component', arguments: { homeId: home.id, id: fan.id } }))
+        .structuredContent,
+    );
+    expect(after.checks).toEqual([
+      { id: check.id, text: 'Is the motor seized?', doneOn: '2026-12-03', answer: 'Yes, seized' },
+    ]);
+    expect(after.openChecks).toBe(0);
+    await client.close();
+  });
+
+  it('counts one device for two checklist items', async () => {
+    const userId = uniqueUserId();
+    const home = await houseApi(app, await bearer(userId)).home(unique('Nest'));
+    const client = await connect(userId);
+    const nest = ComponentDetailSchema.parse(
+      (
+        await client.callTool({
+          name: 'add_component',
+          arguments: {
+            homeId: home.id,
+            name: 'Nest Protect',
+            category: 'electrical',
+            catalogKey: 'smoke_detectors',
+          },
+        })
+      ).structuredContent,
+    );
+    await client.callTool({
+      name: 'update_component',
+      arguments: { homeId: home.id, id: nest.id, alsoCatalogKeys: ['co_detectors'] },
+    });
+    const checklist = ChecklistSchema.parse(
+      (await client.callTool({ name: 'get_checklist', arguments: { homeId: home.id } }))
+        .structuredContent,
+    );
+    for (const key of ['smoke_detectors', 'co_detectors']) {
+      expect(checklist.items.find((i) => i.key === key)).toMatchObject({
+        status: 'have',
+        components: [expect.objectContaining({ id: nest.id })],
+      });
+    }
+    // A later change that doesn't mention the other items keeps them.
+    const renamed = ComponentDetailSchema.parse(
+      (
+        await client.callTool({
+          name: 'update_component',
+          arguments: { homeId: home.id, id: nest.id, condition: 'needs_repair' },
+        })
+      ).structuredContent,
+    );
+    expect(renamed).toMatchObject({
+      alsoCatalogKeys: ['co_detectors'],
+      catalogKey: 'smoke_detectors',
+      condition: 'needs_repair',
+    });
     await client.close();
   });
 
@@ -442,6 +552,8 @@ describe('MCP endpoint', () => {
       rentShortfalls: [],
       panelsWithoutDirectory: [],
       panelsWithUntestedCircuits: [],
+      componentsNeedingRepair: [],
+      openChecks: [],
       // The water heater now has its model number, but no nameplate photo yet.
       componentsWithoutNameplate: [expect.objectContaining({ id: heater.id })],
     });

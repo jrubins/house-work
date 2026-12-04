@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import {
+  AddComponentChecksInputSchema,
+  ComponentCheckInputSchema,
+  ComponentCheckParamsSchema,
   AddComponentPhotosInputSchema,
   ComponentPhotoInputSchema,
   ComponentPhotoParamsSchema,
@@ -66,6 +69,24 @@ export function componentsRouter(service: ComponentsService): Router {
   router.delete('/:id/photos/:photoId', async (req, res) => {
     const { homeId, id, photoId } = validate(ComponentPhotoParamsSchema, req.params);
     await service.removePhoto(currentUserId(req), homeId, id, photoId);
+    res.status(204).end();
+  });
+
+  router.post('/:id/checks', async (req, res) => {
+    const { homeId, id } = validate(HomeItemParamsSchema, req.params);
+    const input = validate(AddComponentChecksInputSchema, req.body);
+    res.status(201).json(await service.addChecks(currentUserId(req), homeId, id, input));
+  });
+
+  router.put('/:id/checks/:checkId', async (req, res) => {
+    const { homeId, id, checkId } = validate(ComponentCheckParamsSchema, req.params);
+    const input = validate(ComponentCheckInputSchema, req.body);
+    res.json(await service.updateCheck(currentUserId(req), homeId, id, checkId, input));
+  });
+
+  router.delete('/:id/checks/:checkId', async (req, res) => {
+    const { homeId, id, checkId } = validate(ComponentCheckParamsSchema, req.params);
+    await service.removeCheck(currentUserId(req), homeId, id, checkId);
     res.status(204).end();
   });
 

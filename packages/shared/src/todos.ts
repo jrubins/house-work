@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PanelStatusSchema } from './circuits.ts';
-import { ComponentSchema } from './components.ts';
+import { ComponentCheckSchema, ComponentSchema } from './components.ts';
 import { MaintenanceTaskSchema } from './maintenance.ts';
 import { PaymentSchema } from './payments.ts';
 import { PlanSchema } from './plans.ts';
@@ -49,6 +49,15 @@ export const TodosSchema = z.object({
   ),
   /** Jobs done while the home was rented, not yet marked repair or improvement. */
   jobsToClassify: z.array(ProjectSummarySchema),
+  /** Components that need repair or don't work, by name. */
+  componentsNeedingRepair: z.array(ComponentSchema),
+  /** Things still to check on components, oldest first. */
+  openChecks: z.array(
+    z.object({
+      check: ComponentCheckSchema,
+      component: z.object({ id: z.number().int(), name: z.string() }),
+    }),
+  ),
   /** Electrical panels with no breakers listed yet. */
   panelsWithoutDirectory: z.array(PanelStatusSchema),
   /** Panels with breakers copied from a label that no one has tested yet. */
@@ -73,5 +82,7 @@ export const countTodos = (todos: Todos) =>
   todos.jobsToClassify.length +
   todos.rentShortfalls.length +
   todos.componentsWithoutNameplate.length +
+  todos.componentsNeedingRepair.length +
+  todos.openChecks.length +
   todos.panelsWithoutDirectory.length +
   todos.panelsWithUntestedCircuits.length;

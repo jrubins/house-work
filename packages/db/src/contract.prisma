@@ -28,6 +28,8 @@ model Home {
   checklist      ChecklistAnswer[]
   componentPhotos ComponentPhoto[]
   circuits        Circuit[]
+  componentChecks ComponentCheck[]
+  componentItems  ComponentChecklistItem[]
   invites    HomeInvite[]
   rooms      Room[]
   vendors    Vendor[]
@@ -141,6 +143,8 @@ model Component {
   expectedLifeYears Int?
   warrantyExpiresOn Date?
   notes             String?
+  // working | needs_repair | not_working
+  condition         String             @default("working")
   createdAt         DateTime           @default(now()) @onCreate(now())
   updatedAt         temporal.UpdatedAt
 
@@ -154,6 +158,9 @@ model Component {
   circuits      Circuit[]
   // The breakers that power it.
   poweredBy     CircuitComponent[]
+  checks        ComponentCheck[]
+  // Other checklist items it also is (a smoke and CO detector in one).
+  alsoItems     ComponentChecklistItem[]
 
   @@index([homeId, name])
 }
@@ -653,5 +660,35 @@ model CircuitComponent {
   component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
 
   @@index([circuitId])
+  @@index([componentId])
+}
+
+// Something to check on a component next time ("test the GFCI"), and what was found.
+model ComponentCheck {
+  id          Int       @id @default(autoincrement())
+  homeId      Int
+  home        Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  text        String
+  // When it was checked; null while it's still open.
+  doneOn      Date?
+  answer      String?
+  createdAt   DateTime  @default(now()) @onCreate(now())
+
+  @@index([homeId])
+  @@index([componentId])
+}
+
+// A further home checklist item a component counts for, beyond its catalogKey.
+model ComponentChecklistItem {
+  id          Int       @id @default(autoincrement())
+  homeId      Int
+  home        Home      @relation(fields: [homeId], references: [id], onDelete: Cascade)
+  componentId Int
+  component   Component @relation(fields: [componentId], references: [id], onDelete: Cascade)
+  key         String
+
+  @@index([homeId])
   @@index([componentId])
 }

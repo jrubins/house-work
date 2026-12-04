@@ -1,7 +1,8 @@
 import type { Component } from '@app/shared';
 import { Link } from '@tanstack/react-router';
 import { CategoryLabel } from '@/components/category';
-import { formatDate } from '@/lib/format';
+import { formatDate, plural } from '@/lib/format';
+import { ConditionBadge } from './condition-badge';
 import { formatAge, lifespan } from './lifespan';
 import { LifespanBar } from './lifespan-bar';
 
@@ -49,8 +50,14 @@ export function ComponentList({ homeId, components, today }: ComponentListProps)
                   >
                     {component.name}
                   </Link>
-                  <div className="text-xs">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     <CategoryLabel category={component.category} className="font-normal" />
+                    <ConditionBadge condition={component.condition} />
+                    {component.openChecks > 0 ? (
+                      <span className="text-muted-foreground">
+                        {plural(component.openChecks, 'thing')} to check
+                      </span>
+                    ) : null}
                   </div>
                 </td>
                 <td className="px-4 py-3">

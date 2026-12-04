@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d7c98ac993185975e8db7f76383bcc03d1e88536dcc56d2aac8f9188215fe180'>;
+  StorageHashBase<'5f03eab5d10c0cbc7b8ecb1ebe413f65aa5ec340b4e211d0e9bced6ffc327741'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ab0f1ea2ab54d860436a43003c3c120e05db964f44b08018656606d073d135ad'>;
+  ExecutionHashBase<'7a05d271dcd0a0eb5f6c570661ea220e617ae780f1406e2f09316b0523928c7d'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -356,6 +356,7 @@ export namespace Models {
   export type public_Component = {
     catalogKey: FieldOutputTypes['public']['Component']['catalogKey'];
     category: FieldOutputTypes['public']['Component']['category'];
+    condition: FieldOutputTypes['public']['Component']['condition'];
     createdAt: FieldOutputTypes['public']['Component']['createdAt'];
     expectedLifeYears: FieldOutputTypes['public']['Component']['expectedLifeYears'];
     homeId: FieldOutputTypes['public']['Component']['homeId'];
@@ -371,6 +372,8 @@ export namespace Models {
     serialNumber: FieldOutputTypes['public']['Component']['serialNumber'];
     updatedAt: FieldOutputTypes['public']['Component']['updatedAt'];
     warrantyExpiresOn: FieldOutputTypes['public']['Component']['warrantyExpiresOn'];
+    alsoItems: public_ComponentChecklistItem[];
+    checks: public_ComponentCheck[];
     circuits: public_Circuit[];
     home: public_Home;
     maintenance: public_MaintenanceTask[];
@@ -382,6 +385,8 @@ export namespace Models {
     warranties: public_Warranty[];
     work: public_ProjectComponent[];
     readonly [RelationKeys]?:
+      | 'alsoItems'
+      | 'checks'
       | 'circuits'
       | 'home'
       | 'maintenance'
@@ -392,6 +397,27 @@ export namespace Models {
       | 'servicePlans'
       | 'warranties'
       | 'work';
+  };
+  export type public_ComponentCheck = {
+    answer: FieldOutputTypes['public']['ComponentCheck']['answer'];
+    componentId: FieldOutputTypes['public']['ComponentCheck']['componentId'];
+    createdAt: FieldOutputTypes['public']['ComponentCheck']['createdAt'];
+    doneOn: FieldOutputTypes['public']['ComponentCheck']['doneOn'];
+    homeId: FieldOutputTypes['public']['ComponentCheck']['homeId'];
+    id: FieldOutputTypes['public']['ComponentCheck']['id'];
+    text: FieldOutputTypes['public']['ComponentCheck']['text'];
+    component: public_Component;
+    home: public_Home;
+    readonly [RelationKeys]?: 'component' | 'home';
+  };
+  export type public_ComponentChecklistItem = {
+    componentId: FieldOutputTypes['public']['ComponentChecklistItem']['componentId'];
+    homeId: FieldOutputTypes['public']['ComponentChecklistItem']['homeId'];
+    id: FieldOutputTypes['public']['ComponentChecklistItem']['id'];
+    key: FieldOutputTypes['public']['ComponentChecklistItem']['key'];
+    component: public_Component;
+    home: public_Home;
+    readonly [RelationKeys]?: 'component' | 'home';
   };
   export type public_ComponentPhoto = {
     caption: FieldOutputTypes['public']['ComponentPhoto']['caption'];
@@ -434,6 +460,8 @@ export namespace Models {
     attachments: public_ProjectAttachment[];
     checklist: public_ChecklistAnswer[];
     circuits: public_Circuit[];
+    componentChecks: public_ComponentCheck[];
+    componentItems: public_ComponentChecklistItem[];
     componentPhotos: public_ComponentPhoto[];
     componentUnits: public_ComponentUnit[];
     components: public_Component[];
@@ -454,6 +482,8 @@ export namespace Models {
       | 'attachments'
       | 'checklist'
       | 'circuits'
+      | 'componentChecks'
+      | 'componentItems'
       | 'componentPhotos'
       | 'componentUnits'
       | 'components'
@@ -834,6 +864,8 @@ export declare const models: {
     CircuitComponent: Models.public_CircuitComponent;
     CircuitRoom: Models.public_CircuitRoom;
     Component: Models.public_Component;
+    ComponentCheck: Models.public_ComponentCheck;
+    ComponentChecklistItem: Models.public_ComponentChecklistItem;
     ComponentPhoto: Models.public_ComponentPhoto;
     ComponentUnit: Models.public_ComponentUnit;
     Home: Models.public_Home;
@@ -1224,6 +1256,16 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly condition: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'working'>;
+                  };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1366,6 +1408,174 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Room';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ComponentCheck: {
+              columns: {
+                readonly answer: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly componentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly doneOn: {
+                  readonly dataType: 'pg/date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly text: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ComponentCheck_componentId_idx_34539a70';
+                  readonly prefix: 'ComponentCheck_componentId_idx';
+                  readonly columns: readonly ['componentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ComponentCheck_homeId_idx_b04ce4f0';
+                  readonly prefix: 'ComponentCheck_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentCheck';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentCheck';
+                    readonly columns: readonly ['componentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ComponentChecklistItem: {
+              columns: {
+                readonly componentId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly homeId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ComponentChecklistItem_componentId_idx_34539a70';
+                  readonly prefix: 'ComponentChecklistItem_componentId_idx';
+                  readonly columns: readonly ['componentId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ComponentChecklistItem_homeId_idx_b04ce4f0';
+                  readonly prefix: 'ComponentChecklistItem_homeId_idx';
+                  readonly columns: readonly ['homeId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentChecklistItem';
+                    readonly columns: readonly ['homeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Home';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ComponentChecklistItem';
+                    readonly columns: readonly ['componentId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Component';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -4141,6 +4351,14 @@ type ContractBase = Omit<
       readonly model: 'CircuitRoom';
     };
     readonly Component: { readonly namespace: 'public' & NamespaceId; readonly model: 'Component' };
+    readonly ComponentCheck: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ComponentCheck';
+    };
+    readonly ComponentChecklistItem: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ComponentChecklistItem';
+    };
     readonly ComponentPhoto: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ComponentPhoto';
@@ -4500,6 +4718,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly condition: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4570,6 +4792,28 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly alsoItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentChecklistItem';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['componentId'];
+                };
+              };
+              readonly checks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentCheck';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['componentId'];
+                };
+              };
               readonly circuits: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4683,6 +4927,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly catalogKey: { readonly column: 'catalogKey' };
                 readonly category: { readonly column: 'category' };
+                readonly condition: { readonly column: 'condition' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly expectedLifeYears: { readonly column: 'expectedLifeYears' };
                 readonly homeId: { readonly column: 'homeId' };
@@ -4698,6 +4943,131 @@ type ContractBase = Omit<
                 readonly serialNumber: { readonly column: 'serialNumber' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly warrantyExpiresOn: { readonly column: 'warrantyExpiresOn' };
+              };
+            };
+          };
+          readonly ComponentCheck: {
+            readonly fields: {
+              readonly answer: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly componentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly doneOn: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly text: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly component: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['componentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ComponentCheck';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly answer: { readonly column: 'answer' };
+                readonly componentId: { readonly column: 'componentId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly doneOn: { readonly column: 'doneOn' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly text: { readonly column: 'text' };
+              };
+            };
+          };
+          readonly ComponentChecklistItem: {
+            readonly fields: {
+              readonly componentId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly homeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly component: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Component';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['componentId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly home: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Home' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['homeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ComponentChecklistItem';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly componentId: { readonly column: 'componentId' };
+                readonly homeId: { readonly column: 'homeId' };
+                readonly id: { readonly column: 'id' };
+                readonly key: { readonly column: 'key' };
               };
             };
           };
@@ -4955,6 +5325,28 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Circuit';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
+              readonly componentChecks: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentCheck';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['homeId'];
+                };
+              };
+              readonly componentItems: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ComponentChecklistItem';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -7352,6 +7744,18 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Component';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ComponentCheck';
+            readonly field: 'createdAt';
             readonly namespace: 'public';
           };
         },

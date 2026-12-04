@@ -1,4 +1,8 @@
 import {
+  AddComponentChecksInputSchema,
+  ComponentCheckInputSchema,
+  ComponentCheckParamsSchema,
+  ComponentCheckSchema,
   AddCircuitsInputSchema,
   CircuitListQuerySchema,
   CircuitPatchSchema,
@@ -353,11 +357,15 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     'add_component',
     {
       title: 'Add a component',
-      description: 'Add a component to track, such as "Water heater" or "Roof".',
-      inputSchema: homeParams.extend(ComponentInputSchema.shape),
+      description:
+        'Add a component to track, such as "Water heater" or "Roof". Only name and category are required: leave out anything not known yet. Set catalogKey to its home checklist item, and alsoCatalogKeys for other items the same device is (a Nest Protect is smoke_detectors and also co_detectors). condition is working (the default), needs_repair or not_working.',
+      inputSchema: homeParams.extend(
+        ComponentInputSchema.partial().required({ name: true, category: true }).shape,
+      ),
       outputSchema: ComponentDetailSchema,
     },
-    async ({ homeId, ...input }) => result(await services.components.create(userId, homeId, input)),
+    async ({ homeId, ...input }) =>
+      result(await services.components.create(userId, homeId, ComponentInputSchema.parse(input))),
   );
 
   server.registerTool(
@@ -365,7 +373,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Update a component',
       description:
-        'Change a component’s details (name, category, room, location, make, model, serial number, manufacture date, install date, expected life, warranty end, notes). Send only the fields that change: those left out keep their values, and null clears one.',
+        'Change a component’s details (name, category, room, location, checklist items, condition, make, model, serial number, manufacture date, install date, expected life, warranty end, notes). Mark something broken with condition needs_repair or not_working (and back to working once fixed); alsoCatalogKeys replaces the other checklist items it counts for. Send only the fields that change: those left out keep their values, and null clears one.',
       inputSchema: HomeItemParamsSchema.extend(ComponentInputSchema.partial().shape),
       outputSchema: ComponentDetailSchema,
       annotations: { idempotentHint: true },
@@ -439,6 +447,47 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     async ({ homeId, id }) => {
       await services.circuits.remove(userId, homeId, id);
       return { content: [{ type: 'text' as const, text: `Removed breaker ${id}.` }] };
+    },
+  );
+
+  server.registerTool(
+    'add_component_checks',
+    {
+      title: 'Add things to check on a component',
+      description:
+        'Note open questions about a component to look into on the next walkthrough ("test the GFCI", "do the cross handles do anything?", "read the manufacture date"), instead of putting them in its notes. They show on the component and in list_todos until resolved with update_component_check.',
+      inputSchema: HomeItemParamsSchema.extend(AddComponentChecksInputSchema.shape),
+      outputSchema: ComponentDetailSchema,
+    },
+    async ({ homeId, id, ...input }) =>
+      result(await services.components.addChecks(userId, homeId, id, input)),
+  );
+
+  server.registerTool(
+    'update_component_check',
+    {
+      title: 'Resolve or change a check',
+      description:
+        'Record what was found for a check on a component (id is the component, checkId the check from get_component or list_todos): set doneOn to the date it was checked and answer to what was found, or change its text. Send only the fields that change. If the answer belongs in the component’s details (a model number, a manufacture date) also update the component.',
+      inputSchema: ComponentCheckParamsSchema.extend(ComponentCheckInputSchema.partial().shape),
+      outputSchema: ComponentCheckSchema,
+      annotations: { idempotentHint: true },
+    },
+    async ({ homeId, id, checkId, ...changes }) =>
+      result(await services.components.patchCheck(userId, homeId, id, checkId, changes)),
+  );
+
+  server.registerTool(
+    'delete_component_check',
+    {
+      title: 'Remove a check',
+      description: 'Remove a check from a component (one no longer worth doing).',
+      inputSchema: ComponentCheckParamsSchema,
+      annotations: { destructiveHint: true },
+    },
+    async ({ homeId, id, checkId }) => {
+      await services.components.removeCheck(userId, homeId, id, checkId);
+      return { content: [{ type: 'text' as const, text: `Removed check ${checkId}.` }] };
     },
   );
 
@@ -1013,7 +1062,7 @@ export function createMcpServer(services: McpServices, userId: string): McpServe
     {
       title: 'Answer the home checklist',
       description:
-        "Record answers on the home checklist, many at once. For an item the home has, give the rooms it's in by name (rooms are matched, or created): one component is added per room, named after the item, with its typical life, unless one is already in that room. For several in one room (e.g. two water heaters), add the second with add_component and its catalogKey. For an item the home doesn't have, set has false. Then fill in makes and models with update_component as the user finds them.",
+        "Record answers on the home checklist, many at once. For an item the home has, give the rooms it's in by name (rooms are matched, or created): one component is added per room, named after the item, with its typical life, unless one is already in that room. For several in one room (e.g. two water heaters), add the second with add_component and its catalogKey. When a device the home already has also covers an item (a combined smoke and CO detector), don't answer it here: add the key to that component's alsoCatalogKeys with update_component. For an item the home doesn't have, set has false. Then fill in makes and models with update_component as the user finds them.",
       inputSchema: homeParams.extend({
         answers: z
           .array(

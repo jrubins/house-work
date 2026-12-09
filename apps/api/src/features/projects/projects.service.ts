@@ -522,7 +522,10 @@ export function createProjectsService(db: Db, requireAccess: RequireAccess) {
       return service.get(userId, homeId, id);
     },
 
-    /** Projects paid in part (amount paid below the total), newest first. */
+    /**
+     * Projects with part of their total still owed (amount paid below the total), newest first.
+     * An empty amount paid with no payments means paid in full, so those are left out.
+     */
     async balances(
       userId: string,
       homeId: number,

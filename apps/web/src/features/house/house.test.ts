@@ -1,7 +1,7 @@
 import type { MaintenanceTask } from '@app/shared';
 import { describe, expect, it } from 'vitest';
 import { sampleComponents, sampleRooms } from '@/test/sample-data';
-import { HouseSearchSchema, houseRooms, pickRoom } from './house';
+import { HouseSearchSchema, houseRooms, pickRoom, roomsByFloor } from './house';
 
 const task = (over: Partial<MaintenanceTask>): MaintenanceTask => ({
   id: 1,
@@ -68,5 +68,46 @@ describe('HouseSearchSchema', () => {
       add: true,
     });
     expect(HouseSearchSchema.parse({ room: 'garage' })).toEqual({ room: undefined });
+  });
+});
+
+describe('roomsByFloor', () => {
+  const room = (id: number, floor: string | null) => ({ id, name: `Room ${id}`, floor });
+  const grouped = (floors: (string | null)[]) =>
+    roomsByFloor(
+      houseRooms(
+        floors.map((floor, i) => room(i + 1, floor)),
+        [],
+        [],
+        today,
+      ),
+    ).map((g) => [g.floor, g.rooms.map((r) => r.key)]);
+
+  it('puts floors bottom to top, then outside, then rooms with no floor', () => {
+    expect(grouped(['Upstairs', 'Garage', 'Main floor', null, 'Basement', 'Sunroom'])).toEqual([
+      ['Basement', [5]],
+      ['Main floor', [3]],
+      ['Upstairs', [1]],
+      ['Sunroom', [6]],
+      ['Garage', [2]],
+      [null, [4]],
+    ]);
+  });
+
+  it('orders numbered levels and treats spelling variants as one floor', () => {
+    expect(grouped(['Level 2', 'level  2', 'Level 1'])).toEqual([
+      ['Level 1', [3]],
+      ['Level 2', [1, 2]],
+    ]);
+  });
+
+  it('keeps "No room" with the rooms that have no floor', () => {
+    const rooms = houseRooms(sampleRooms, sampleComponents, [], today);
+    expect(roomsByFloor(rooms).map((g) => [g.floor, g.rooms.map((r) => r.key)])).toEqual([
+      ['Lower level', [1]],
+      ['Main floor', [2]],
+      ['Upstairs', [3]],
+      [null, ['none']],
+    ]);
   });
 });

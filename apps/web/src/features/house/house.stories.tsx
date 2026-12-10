@@ -39,6 +39,24 @@ export const Rooms: Story = {
       canvas.getByRole('link', { name: /Basement.*needs attention.*2/ }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(canvas.getByRole('link', { name: /No room.*1/ })).toBeVisible();
+    // Rooms are grouped by floor, bottom floor first; rooms with no floor go under Other.
+    const floors = canvas.getAllByRole('group').map((g) => g.firstElementChild?.textContent);
+    await expect(floors).toEqual(['Lower level', 'Main floor', 'Upstairs', 'Other']);
+    await expect(
+      within(canvas.getByRole('group', { name: 'Upstairs' })).getByRole('link', {
+        name: /Hall bathroom/,
+      }),
+    ).toBeVisible();
+  },
+};
+
+/** A home whose rooms have no floors: one plain list. */
+export const NoFloors: Story = {
+  args: { rooms: rooms.map((room) => ({ ...room, floor: null })) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText('Other')).toBeNull();
+    await expect(canvas.getByRole('link', { name: /Kitchen/ })).toBeVisible();
   },
 };
 

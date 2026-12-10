@@ -112,8 +112,8 @@ function houseBuilders(api: APIRequestContext) {
     async home(name = unique('Linden Lane')) {
       return HomeSchema.parse(await post('/homes', { name, displayName: 'Jo' }));
     },
-    async room(homeId: number, name = unique('Room')) {
-      return RoomSchema.parse(await post(`/homes/${homeId}/rooms`, { name }));
+    async room(homeId: number, name = unique('Room'), floor: string | null = null) {
+      return RoomSchema.parse(await post(`/homes/${homeId}/rooms`, { name, floor }));
     },
     async vendor(homeId: number, name = unique('Vendor')) {
       return VendorSchema.parse(await post(`/homes/${homeId}/vendors`, { name }));

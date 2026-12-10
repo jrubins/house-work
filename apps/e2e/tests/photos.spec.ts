@@ -9,7 +9,8 @@ test('adds a nameplate photo to a component, clearing its to-do', async ({
   const name = unique('Water heater');
   const heater = await house.component(home.id, { name, catalogKey: 'water_heater' });
 
-  await page.goto(`/homes/${home.id}/todos`);
+  await page.goto(`/homes/${home.id}`);
+  await page.getByText(/^Fill in later/).click();
   const todo = page.getByRole('region', { name: /Nameplate photos to take/ });
   await expect(todo.getByRole('link', { name })).toBeVisible();
 
@@ -24,7 +25,7 @@ test('adds a nameplate photo to a component, clearing its to-do', async ({
   );
   await capture('component-photos');
 
-  await page.goto(`/homes/${home.id}/todos`);
+  await page.goto(`/homes/${home.id}`);
   await expect(page.getByRole('link', { name })).toHaveCount(0);
   expect(heater.id).toBeGreaterThan(0);
 });

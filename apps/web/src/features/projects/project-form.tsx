@@ -674,7 +674,7 @@ export function ProjectForm({
         <form.Subscribe selector={(state) => state.isSubmitting}>
           {(isSubmitting) => (
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving…' : project ? 'Save changes' : 'Save to timeline'}
+              {isSubmitting ? 'Saving…' : project ? 'Save changes' : 'Save to history'}
             </Button>
           )}
         </form.Subscribe>

@@ -1,12 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
-import { sampleComponents, sampleProject, sampleProjects, sampleRooms } from '@/test/sample-data';
-import { ProjectCard } from './project-card';
+import { sampleComponents, sampleProject, sampleRooms } from '@/test/sample-data';
 import { ProjectForm } from './project-form';
 import { QuickAdd } from './quick-add';
-import { groupProjects } from './timeline';
-import { TimelineControls } from './timeline-controls';
-import { TimelineList } from './timeline-list';
 
 const vendors = [
   {
@@ -66,7 +62,7 @@ export const LogWork: Story = {
     await userEvent.type(canvas.getByLabelText('Total cost'), '2,350');
     await userEvent.click(canvas.getByRole('button', { name: 'Add a component' }));
     await userEvent.selectOptions(canvas.getByLabelText('Component 1'), 'Water heater (Basement)');
-    await userEvent.click(canvas.getByRole('button', { name: 'Save to timeline' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Save to history' }));
     await waitFor(() =>
       expect(args.onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -93,46 +89,13 @@ export const ValidationErrors: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText('Total cost'), 'twelve');
-    await userEvent.click(canvas.getByRole('button', { name: 'Save to timeline' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Save to history' }));
     await expect(await canvas.findByText('Say what was done')).toBeVisible();
     await expect(canvas.getByText('Enter an amount like 1,250.00')).toBeVisible();
     await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };
 
-export const Card: Story = {
-  render: () => <ProjectCard homeId={1} project={sampleProject} />,
-};
-
-export const Timeline: Story = {
-  render: () => <TimelineList homeId={1} groups={groupProjects(sampleProjects, 'year')} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('region', { name: '2026' })).toBeVisible();
-    await expect(canvas.getByRole('region', { name: '2025' })).toBeVisible();
-  },
-};
-
-export const Controls: Story = {
-  render: () => (
-    <TimelineControls
-      search={{ view: 'room' }}
-      projects={sampleProjects}
-      rooms={sampleRooms}
-      onChange={fn()}
-    />
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: 'By room' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await expect(canvas.getByRole('button', { name: /Heating & cooling/ })).toBeVisible();
-  },
-};
-
-/** Adds a missing option inline; Enter adds it instead of submitting the outer form. */
 export const QuickAddOption: Story = {
   render: () => <QuickAdd noun="vendor" onAdd={fn(async () => {})} />,
   play: async ({ canvasElement }) => {

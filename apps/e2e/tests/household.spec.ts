@@ -39,7 +39,7 @@ test('an owner invites someone, who joins with the access they were given', asyn
 
   // Sam is in, read-only.
   await expect(samPage.getByRole('heading', { level: 1, name: home.name })).toBeVisible();
-  await expect(samPage.getByRole('link', { name: 'Log work' })).toHaveCount(0);
+  await expect(samPage.getByRole('link', { name: 'Log a job' })).toHaveCount(0);
   await samContext.close();
 
   // The owner sees Sam in the household.

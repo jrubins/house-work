@@ -1,4 +1,4 @@
-import { countTodos } from '@app/shared';
+import { countTodoGroup } from '@app/shared';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
 import { AppShell } from '@/components/app-shell';
@@ -7,7 +7,7 @@ import { homesQueryOptions, membersQueryOptions } from '@/features/homes/queries
 import { todosQueryOptions } from '@/features/todos/queries';
 import { useSession } from '@/lib/session';
 
-/** Everything inside one home: the sidebar and the page. */
+/** Everything inside one home: the top bar, the tabs and the page. */
 export function HomeLayout() {
   const homeId = useHomeId();
   const home = useCurrentHome();
@@ -25,7 +25,7 @@ export function HomeLayout() {
       members={members}
       user={user}
       onSignOut={() => void signOut()}
-      todoCount={todos ? countTodos(todos) : 0}
+      needsYouCount={todos ? countTodoGroup(todos, 'needsYou') : 0}
     >
       <Outlet />
     </AppShell>

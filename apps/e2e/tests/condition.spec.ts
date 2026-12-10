@@ -23,10 +23,11 @@ test('marks a component broken and works through things to check', async ({
   );
   await capture('component-checks');
 
-  await page.goto(`/homes/${home.id}/todos`);
+  await page.goto(`/homes/${home.id}`);
   await expect(
     page.getByRole('region', { name: /Needs repair/ }).getByRole('link', { name }),
   ).toBeVisible();
+  await page.getByText(/^Fill in later/).click();
   const todo = page.getByRole('region', { name: /Things to check/ });
   await expect(todo).toContainText('Is the motor seized?');
   await capture('todos-repair');

@@ -1,46 +1,48 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource-variable/bricolage-grotesque';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  /* House Work palette: cool grey ground, navy sidebar, cobalt actions, marigold highlights. */
-  --background: #f2f3f6;
-  --foreground: #161b26;
+  --radius: 1rem;
+  /* House Work palette ("Soft"): sage ground, forest-green actions, peach highlights. */
+  --background: #eef2ec;
+  --foreground: #1c2a22;
   --card: #ffffff;
-  --card-foreground: #161b26;
+  --card-foreground: #1c2a22;
   --popover: #ffffff;
-  --popover-foreground: #161b26;
-  --primary: #3451c6;
+  --popover-foreground: #1c2a22;
+  --primary: #2e6b4f;
   --primary-foreground: #ffffff;
-  --secondary: #eef0f5;
-  --secondary-foreground: #161b26;
-  --muted: #eef0f5;
-  --muted-foreground: #5a6273;
-  --accent: #eef1fb;
-  --accent-foreground: #1f3389;
+  --secondary: #f2f5f0;
+  --secondary-foreground: #1c2a22;
+  --muted: #f2f5f0;
+  --muted-foreground: #56655c;
+  --accent: #e1efe6;
+  --accent-foreground: #1f4d38;
   --destructive: #a33a17;
-  --border: #e2e5eb;
-  --input: #d2d7e0;
-  --ring: #3451c6;
-  --chart-1: #3451c6;
-  --link: #2c46ae;
+  --border: #dce3d8;
+  --input: #cfd8ca;
+  --ring: #2e6b4f;
+  --chart-1: #2e6b4f;
+  --link: #24583f;
+  /* The warm highlight (the add banner, "coming up" panels) and its text. */
+  --highlight: #f7d9c2;
+  --highlight-foreground: #3a2518;
+  /* Money owed and other things that need you; text shade passes 4.5:1 on white. */
+  --owed: #9c3e22;
+  --owed-soft: #fbe6dc;
+  /* A calm blue for things that aren't urgent (a tile, a tag). */
+  --calm: #3a4799;
+  --calm-soft: #e4e8f8;
   /* A component past most of its expected life; text shade passes 4.5:1 on white. */
-  --worn: #b4441e;
+  --worn: #c2532e;
   --worn-foreground: #9a3412;
   --ageing: #b7791f;
-
-  --sidebar: #18213a;
-  --sidebar-foreground: #c9d0e0;
-  --sidebar-muted: #aeb7cc;
-  --sidebar-accent: #2b3758;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-primary: #f2b544;
-  --sidebar-primary-foreground: #161b26;
-  --sidebar-border: #2e3a5c;
+  /* A component with plenty of life left (age rings). */
+  --healthy: #5e9e7e;
 
   /* Member avatars, told apart by lightness too. */
   --avatar-1: #f2b544;
@@ -82,20 +84,20 @@
 }
 
 @theme inline {
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading:
+    'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', ui-sans-serif, sans-serif;
   --color-link: var(--link);
   --color-worn: var(--worn);
   --color-worn-foreground: var(--worn-foreground);
   --color-ageing: var(--ageing);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-muted: var(--sidebar-muted);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-border: var(--sidebar-border);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-owed: var(--owed);
+  --color-owed-soft: var(--owed-soft);
+  --color-calm: var(--calm);
+  --color-calm-soft: var(--calm-soft);
+  --color-healthy: var(--healthy);
   --color-avatar-1: var(--avatar-1);
   --color-avatar-2: var(--avatar-2);
   --color-avatar-3: var(--avatar-3);

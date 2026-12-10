@@ -2,10 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { sampleSummary } from '@/test/sample-data';
 import { SpendByYearChart } from './spend-by-year-chart';
-import { StatTiles } from './stat-tiles';
 
 const meta = {
-  title: 'Overview/SpendByYearChart',
+  title: 'History/SpendByYearChart',
   component: SpendByYearChart,
   args: { data: sampleSummary.spendByYear },
 } satisfies Meta<typeof SpendByYearChart>;
@@ -23,10 +22,3 @@ export const ByYear: Story = {
 };
 
 export const NoSpending: Story = { args: { data: [] } };
-
-export const Tiles: Story = {
-  render: () => <StatTiles summary={sampleSummary} />,
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('$43,520')).toBeVisible();
-  },
-};

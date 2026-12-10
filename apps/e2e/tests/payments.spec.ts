@@ -30,8 +30,9 @@ test('records installments on a job and matches an imported payment', async ({
     },
   });
   expect(imported.ok()).toBe(true);
-  // Added behind the page's back (as Claude would), so load the To do page afresh.
-  await page.goto(`/homes/${home.id}/todos`);
+  // Added behind the page's back (as Claude would), so load the Now page afresh.
+  await page.goto(`/homes/${home.id}`);
+  await page.getByText(/^Fill in later/).click();
   const toMatch = page.getByRole('region', { name: /Payments to match/ });
   await toMatch.getByLabel('Job for the $400 payment on Mar 2, 2026').selectOption(String(job.id));
   await capture('todos-payments-to-match');

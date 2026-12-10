@@ -36,6 +36,6 @@ test('attaches several files to a job, and an attached invoice counts as on file
   await page.getByRole('button', { name: 'Remove Data plate' }).click();
   await expect(page.getByRole('link', { name: 'Data plate' })).toHaveCount(0);
 
-  await page.getByRole('link', { name: /To do/ }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Now/ }).click();
   await expect(page.getByText(title)).toHaveCount(0);
 });

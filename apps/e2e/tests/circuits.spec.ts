@@ -29,7 +29,8 @@ test('builds a panel’s breaker directory and tests a breaker', async ({
     },
   });
 
-  await page.goto(`/homes/${home.id}/todos`);
+  await page.goto(`/homes/${home.id}`);
+  await page.getByText(/^Fill in later/).click();
   const todo = page.getByRole('region', { name: /Breaker directories/ });
   await expect(todo.getByText('2 of 2 breakers not tested')).toBeVisible();
   await todo.getByRole('link', { name: panelName }).click();

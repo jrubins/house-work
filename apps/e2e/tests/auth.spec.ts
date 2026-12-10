@@ -27,6 +27,7 @@ test.describe('signed out', () => {
 test('signs out', async ({ page, user, house }) => {
   await house.home();
   await page.goto('/');
+  await page.getByText('More', { exact: true }).click();
   await expect(page.getByText(user.userId)).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
@@ -55,8 +56,9 @@ test("doesn't show other users' homes", async ({ page, api, house, playwright })
 
   // Our own home opens, and theirs isn't offered.
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: mine.name })).toBeVisible();
-  await page.getByRole('complementary', { name: 'Sidebar' }).getByText(mine.name).click();
+  const banner = page.getByRole('banner');
+  await expect(banner.getByText(mine.name)).toBeVisible();
+  await banner.getByText(mine.name).click();
   await expect(page.getByRole('link', { name: 'Add a home' })).toBeVisible();
   await expect(page.getByText(foreignName)).toHaveCount(0);
   // Asking the API for it directly is a 404: it doesn't exist for us.

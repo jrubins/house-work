@@ -1,6 +1,6 @@
 import { expect, test, unique } from './fixtures.ts';
 
-test('schedules maintenance on a component and marks it done from the To do page', async ({
+test('schedules maintenance on a component and marks it done from the Now page', async ({
   page,
   house,
   capture,
@@ -17,10 +17,10 @@ test('schedules maintenance on a component and marks it done from the To do page
   await expect(page.getByText(task)).toBeVisible();
   await expect(page.getByText('Never done')).toBeVisible();
 
-  await page.getByRole('link', { name: /To do/ }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Now/ }).click();
   const due = page.getByRole('region', { name: /Maintenance due/ });
   await expect(due.getByText(task)).toBeVisible();
-  await capture('todos-maintenance');
+  await capture('now-maintenance');
 
   await due.getByRole('button', { name: `Done: ${task}` }).click();
   await expect(page.getByText(task)).toHaveCount(0);

@@ -46,7 +46,11 @@ test('adds a component and edits its details', async ({ page, house, capture }) 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Performance 50')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Components', exact: true }).first().click();
+  await page.getByText('More', { exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'More pages' })
+    .getByRole('link', { name: 'Components' })
+    .click();
   await expect(page.getByRole('link', { name })).toBeVisible();
   await capture('components');
 });

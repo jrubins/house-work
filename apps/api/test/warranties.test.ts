@@ -134,15 +134,24 @@ describe('payments', () => {
       costEstimated: true,
       noInvoice: true,
     });
+    // No amount paid and no payments means paid in full; 0 means nothing paid yet.
+    const paidInFull = await house.project(home.id, { costCents: '80.00', noInvoice: true });
+    const unpaid = await house.project(home.id, {
+      costCents: '68.00',
+      amountPaidCents: '0',
+      noInvoice: true,
+    });
 
     expect(partial).toMatchObject({ amountPaidCents: 50000, paymentMethod: 'check' });
     expect(paid).toMatchObject({ costEstimated: true, paymentMethod: 'card' });
 
     const res = await request(app).get(`/homes/${home.id}/todos`).set('Authorization', auth);
     const { projectsWithBalance } = TodosSchema.parse(res.body);
-    expect(projectsWithBalance.map((b) => [b.project.id, b.balanceCents])).toEqual([
-      [partial.id, 150000],
-    ]);
+    const balances = projectsWithBalance.map((b) => [b.project.id, b.balanceCents]);
+    expect(balances).toContainEqual([partial.id, 150000]);
+    expect(balances).toContainEqual([unpaid.id, 6800]);
+    expect(balances.map(([id]) => id)).not.toContain(paid.id);
+    expect(balances.map(([id]) => id)).not.toContain(paidInFull.id);
   });
 
   it('rejects an unknown payment method', async () => {

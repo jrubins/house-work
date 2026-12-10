@@ -23,7 +23,7 @@ test('records warranties and payment, and shows a balance still owed', async ({
   await page.getByLabel('Warranty 2', { exact: true }).selectOption({ label: 'Parts' });
   await page.getByLabel('Ends').nth(1).fill('2035-12-01');
   await page.getByLabel('Covers').nth(1).selectOption({ label: furnace.name });
-  await page.getByRole('button', { name: 'Save to timeline' }).click();
+  await page.getByRole('button', { name: 'Save to history' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByText('Paid $6,000 by check · $3,000 still owed')).toBeVisible();
@@ -32,7 +32,7 @@ test('records warranties and payment, and shows a balance still owed', async ({
   await expect(warranties.getByText(`Parts · ${furnace.name}`)).toBeVisible();
   await capture('project-warranties');
 
-  await page.getByRole('link', { name: /To do/ }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Now/ }).click();
   await expect(page.getByText('$3,000 of $9,000 owed')).toBeVisible();
 });
 

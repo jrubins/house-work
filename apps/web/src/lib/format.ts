@@ -14,11 +14,12 @@ const DATE_STYLES = {
   long: { year: 'numeric', month: 'short', day: 'numeric' },
   dayMonth: { month: 'short', day: 'numeric' },
   monthYear: { year: 'numeric', month: 'short' },
+  weekday: { weekday: 'long', month: 'long', day: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 /**
  * Formats a calendar date (YYYY-MM-DD) without time-zone drift:
- * long "Nov 14, 2026", dayMonth "Nov 14", monthYear "Nov 2026".
+ * long "Nov 14, 2026", dayMonth "Nov 14", monthYear "Nov 2026", weekday "Thursday, December 10".
  */
 export function formatDate(iso: string, style: keyof typeof DATE_STYLES = 'long'): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {

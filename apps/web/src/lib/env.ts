@@ -10,6 +10,8 @@ export const env = {
    * production, Vite's proxy in development) keeps the session cookie first-party.
    */
   apiUrl: (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, ''),
+  /** The API's MCP endpoint, which people add to Claude as a custom connector. */
+  mcpUrl: import.meta.env.VITE_MCP_URL || undefined,
   sentry: {
     dsn: import.meta.env.VITE_SENTRY_DSN || undefined,
     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || import.meta.env.MODE,

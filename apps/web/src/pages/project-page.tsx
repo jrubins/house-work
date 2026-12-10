@@ -48,11 +48,11 @@ export function ProjectPage() {
         eyebrow={
           <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <Link
-              to="/homes/$homeId/timeline"
+              to="/homes/$homeId/history"
               params={{ homeId: home.id }}
               className="hover:underline"
             >
-              Timeline
+              History
             </Link>
             <span aria-hidden>/</span>
             <CategoryLabel category={project.category} />
@@ -81,7 +81,7 @@ export function ProjectPage() {
                   deleteProject
                     .mutateAsync(project.id)
                     .then(() =>
-                      navigate({ to: '/homes/$homeId/timeline', params: { homeId: home.id } }),
+                      navigate({ to: '/homes/$homeId/history', params: { homeId: home.id } }),
                     )
                     .catch(setError);
                 }}
@@ -405,8 +405,8 @@ function InvoiceStatus({ homeId, project }: { homeId: number; project: ProjectDe
     <p className="text-muted-foreground text-sm">
       No invoice on file yet.{' '}
       <Link
-        to="/homes/$homeId/todos"
-        params={{ homeId }}
+        to="/homes/$homeId/projects/$projectId/edit"
+        params={{ homeId, projectId: project.id }}
         className="text-link font-medium hover:underline"
       >
         Add its link

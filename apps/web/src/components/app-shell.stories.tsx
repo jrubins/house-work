@@ -14,6 +14,7 @@ const meta = {
     members: sampleMembers,
     user: { id: 'user_01', email: 'jo@example.com', name: 'Jo Rivera' },
     onSignOut: fn(),
+    needsYouCount: 3,
     children: <Panel title="Page content">The page renders here.</Panel>,
   },
 } satisfies Meta<typeof AppShell>;
@@ -21,37 +22,51 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Owners see Log work and Invite; sign-out is at the bottom of the sidebar. */
+/** Three tabs, with how many things need you on Now; the rest of the pages are under More. */
 export const Owner: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole('link', { name: 'Log work' })[0]).toBeVisible();
+    const main = canvas.getByRole('navigation', { name: 'Main' });
+    await expect(within(main).getByRole('link', { name: /Now.*3 need you/ })).toBeVisible();
+    await expect(within(main).getByRole('link', { name: 'History' })).toBeVisible();
+    await expect(canvas.getAllByRole('link', { name: 'Log a job' })[0]).toBeVisible();
+
+    await userEvent.click(canvas.getByText('More'));
+    const more = canvas.getByRole('navigation', { name: 'More pages' });
+    await expect(within(more).getByRole('link', { name: 'Documents' })).toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Invite' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Sign out' }));
     await expect(args.onSignOut).toHaveBeenCalled();
   },
 };
 
-/** Viewers can't change anything: no Log work, no Invite. */
+/** Viewers can't change anything: no Log a job, no Invite. */
 export const Viewer: Story = {
-  args: { home: { ...sampleHome, role: 'viewer' } },
+  args: { home: { ...sampleHome, role: 'viewer' }, needsYouCount: 0 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole('link', { name: 'Log work' })).toBeNull();
+    await userEvent.click(canvas.getByText('More'));
+    await expect(canvas.queryByRole('link', { name: 'Log a job' })).toBeNull();
     await expect(canvas.queryByRole('link', { name: 'Invite' })).toBeNull();
   },
 };
 
-/** On a phone the sidebar becomes a top bar with a menu button. */
+/** The home's name opens a list of the user's other homes. */
+export const SwitchHome: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText('Switch home'));
+    await expect(canvas.getByRole('link', { name: 'The lake house' })).toBeVisible();
+  },
+};
+
+/** On a phone the tabs move to a bar along the bottom. */
 export const Phone: Story = {
   globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const menu = canvas.getByRole('button', { name: 'Open menu' });
-    await userEvent.click(menu);
-    await expect(canvas.getByRole('button', { name: 'Close menu' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    const tabs = canvas.getByRole('navigation', { name: 'Tabs' });
+    await expect(within(tabs).getByRole('link', { name: 'House' })).toBeVisible();
+    await expect(within(tabs).getByRole('link', { name: 'Log a job' })).toBeVisible();
   },
 };

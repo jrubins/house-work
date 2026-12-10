@@ -1,6 +1,6 @@
 import { expect, test, unique } from './fixtures.ts';
 
-test('fills in model numbers, invoices and totals from the To do page', async ({
+test('fills in model numbers, invoices and totals from the Now page', async ({
   page,
   house,
   api,
@@ -22,12 +22,13 @@ test('fills in model numbers, invoices and totals from the To do page', async ({
     lineItems: [{ description: 'Tune-up', amountCents: '180.00' }],
   });
 
+  // Gaps in the records wait, folded away, under Fill in later: 2 invoices, 1 model number,
+  // 1 total. Nothing needs the user now.
   await page.goto(`/homes/${home.id}`);
-  // The sidebar shows how many things are left: 2 invoices, 1 model number, 1 total.
-  await page.getByRole('link', { name: /To do/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'To do' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /To do 4 left/ })).toBeVisible();
-  await capture('todos');
+  await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toBeVisible();
+  await expect(page.getByText('Nothing needs you right now')).toBeVisible();
+  await page.getByText('Fill in later · 4').click();
+  await capture('now-fill-in-later');
 
   // A model number.
   await page.getByLabel(`Model number for ${heater.name}`).fill('XE50T10H45U0');
@@ -53,9 +54,9 @@ test('fills in model numbers, invoices and totals from the To do page', async ({
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('heading', { level: 1, name: furnace.title })).toBeVisible();
 
-  await page.getByRole('link', { name: /To do/ }).click();
-  await expect(page.getByText('All caught up')).toBeVisible();
-  await capture('todos-done');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Now' }).click();
+  await expect(page.getByText('Nothing needs you right now')).toBeVisible();
+  await expect(page.getByText(/Fill in later/)).toHaveCount(0);
 
   // The faucet job now opens its invoice from the project page.
   await page.goto(`/homes/${home.id}/projects/${faucet.id}`);
@@ -85,7 +86,7 @@ test('logs line item kinds and warns when they miss the total', async ({
   await page.getByLabel('Line 2 description').fill('Returning customer');
   await page.getByLabel('Amount', { exact: true }).nth(1).fill('20.00');
   await expect(page.getByText(/Line items add up to \$140/)).toBeVisible();
-  await page.getByRole('button', { name: 'Save to timeline' }).click();
+  await page.getByRole('button', { name: 'Save to history' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(page.getByText('No invoice for this job')).toBeVisible();

@@ -12,12 +12,16 @@ export function WelcomePage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="bg-sidebar text-sidebar-foreground flex items-center justify-between px-4 py-3">
-        <Link to="/" className="flex items-center gap-2 text-white">
-          <House aria-hidden className="text-sidebar-primary size-5" />
+      <header className="bg-card flex h-16 items-center justify-between border-b px-4">
+        <Link to="/" className="flex items-center gap-2">
+          <House aria-hidden className="text-primary size-6" />
           <span className="font-heading text-base font-bold">House Work</span>
         </Link>
-        <button type="button" className="text-sm hover:text-white" onClick={() => void signOut()}>
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground text-sm font-semibold"
+          onClick={() => void signOut()}
+        >
           Sign out
         </button>
       </header>

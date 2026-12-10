@@ -16,7 +16,7 @@ export function useCreateRoom(homeId: number) {
         method: 'POST',
         body: JSON.stringify(input),
       }),
-    // Records feed every page of the home (rooms, timeline, overview): refresh them all.
+    // Records feed every page of the home (Now, House, History, rooms): refresh them all.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['homes', homeId] }),
   });
 }

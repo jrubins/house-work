@@ -57,10 +57,11 @@ test('runs a rental: periods, a lease with a broker, rent, a request and documen
     },
   });
   expect(doc.ok()).toBe(true);
-  await page.goto(`/homes/${home.id}/todos`);
+  await page.goto(`/homes/${home.id}`);
   await expect(page.getByRole('region', { name: /Tenant requests to handle/ })).toBeVisible();
   await expect(page.getByRole('region', { name: /Documents expiring/ })).toBeVisible();
 
+  await page.getByText('More', { exact: true }).click();
   await page.getByRole('link', { name: 'Documents' }).click();
   await expect(page.getByRole('link', { name: 'Landlord policy' })).toBeVisible();
 });

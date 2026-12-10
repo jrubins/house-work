@@ -11,7 +11,7 @@ export function NewProjectPage() {
 
   return (
     <>
-      <PageHeader title="Log work" description="Record a repair, replacement or upgrade." />
+      <PageHeader title="Log a job" description="Record a repair, replacement or upgrade." />
       <ProjectFormContainer
         homeId={home.id}
         onSubmit={async (values) => {
@@ -22,7 +22,7 @@ export function NewProjectPage() {
           });
         }}
         onCancel={() =>
-          void navigate({ to: '/homes/$homeId/timeline', params: { homeId: home.id } })
+          void navigate({ to: '/homes/$homeId/history', params: { homeId: home.id } })
         }
       />
     </>

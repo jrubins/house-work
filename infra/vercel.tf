@@ -38,6 +38,7 @@ resource "vercel_project_environment_variables" "web" {
       # The browser calls the API at /api on the web app's own origin (rewrite in
       # apps/web/vercel.json), so the session cookie is first-party.
       VITE_API_URL                            = "/api"
+      VITE_MCP_URL                            = local.mcp_url
       VITE_SENTRY_DSN                         = data.sentry_key.web.dsn["public"]
       VITE_SENTRY_ENVIRONMENT                 = "production"
       VITE_SENTRY_TRACES_SAMPLE_RATE          = tostring(var.sentry_traces_sample_rate)

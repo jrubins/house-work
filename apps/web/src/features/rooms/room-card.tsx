@@ -19,9 +19,9 @@ export function RoomCard({ homeId, room, onEdit }: RoomCardProps) {
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-lg leading-tight font-semibold">
             <Link
-              to="/homes/$homeId/timeline"
+              to="/homes/$homeId/house"
               params={{ homeId }}
-              search={{ view: 'room', room: room.id }}
+              search={{ room: room.id }}
               className="hover:underline"
             >
               {room.name}

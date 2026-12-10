@@ -65,24 +65,47 @@ export const TodosSchema = z.object({
 });
 export type Todos = z.infer<typeof TodosSchema>;
 
+/** The checks that ask for something now: money owed, upkeep due, tenants, renewals, repairs. */
+export const NEEDS_YOU_CHECKS = [
+  'projectsWithBalance',
+  'maintenanceDue',
+  'openRequests',
+  'rentShortfalls',
+  'leasesEnding',
+  'documentsExpiring',
+  'plansRenewing',
+  'plansWithUnusedVisits',
+  'componentsNeedingRepair',
+] as const satisfies readonly (keyof Todos)[];
+
+/** The checks that find gaps in the records: nothing here is urgent. */
+export const FILL_IN_LATER_CHECKS = [
+  'projectsWithoutInvoice',
+  'projectsWithMismatchedTotals',
+  'projectsToConfirm',
+  'unmatchedPayments',
+  'jobsToClassify',
+  'openChecks',
+  'panelsWithoutDirectory',
+  'panelsWithUntestedCircuits',
+  'componentsWithoutNameplate',
+  'componentsWithoutModel',
+] as const satisfies readonly (keyof Todos)[];
+
+export type TodoGroup = 'needsYou' | 'fillInLater';
+
+const GROUP_CHECKS = { needsYou: NEEDS_YOU_CHECKS, fillInLater: FILL_IN_LATER_CHECKS };
+
+/** How many things one group of to-do checks found. */
+export const countTodoGroup = (todos: Todos, group: TodoGroup) =>
+  GROUP_CHECKS[group].reduce((total, key) => total + todos[key].length, 0);
+
+/** The to-dos with every check outside the group emptied, so a list shows only its group. */
+export const pickTodoGroup = (todos: Todos, group: TodoGroup): Todos => {
+  const other = group === 'needsYou' ? FILL_IN_LATER_CHECKS : NEEDS_YOU_CHECKS;
+  return { ...todos, ...Object.fromEntries(other.map((key) => [key, []])) };
+};
+
 /** How many things the to-do checks found. */
 export const countTodos = (todos: Todos) =>
-  todos.componentsWithoutModel.length +
-  todos.projectsWithoutInvoice.length +
-  todos.projectsWithMismatchedTotals.length +
-  todos.projectsWithBalance.length +
-  todos.maintenanceDue.length +
-  todos.projectsToConfirm.length +
-  todos.unmatchedPayments.length +
-  todos.plansRenewing.length +
-  todos.plansWithUnusedVisits.length +
-  todos.leasesEnding.length +
-  todos.openRequests.length +
-  todos.documentsExpiring.length +
-  todos.jobsToClassify.length +
-  todos.rentShortfalls.length +
-  todos.componentsWithoutNameplate.length +
-  todos.componentsNeedingRepair.length +
-  todos.openChecks.length +
-  todos.panelsWithoutDirectory.length +
-  todos.panelsWithUntestedCircuits.length;
+  countTodoGroup(todos, 'needsYou') + countTodoGroup(todos, 'fillInLater');

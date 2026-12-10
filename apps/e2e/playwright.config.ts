@@ -58,7 +58,12 @@ export default defineConfig({
       command: `pnpm --filter @app/web exec vite --port ${WEB_PORT} --strictPort`,
       url: `http://localhost:${WEB_PORT}`,
       // The web app calls /api on its own origin; Vite proxies it to the test API.
-      env: { VITE_API_URL: '/api', API_PROXY_TARGET: API_URL, VITE_SENTRY_DSN: '' },
+      env: {
+        VITE_API_URL: '/api',
+        API_PROXY_TARGET: API_URL,
+        VITE_SENTRY_DSN: '',
+        VITE_MCP_URL: `${API_URL}/mcp`,
+      },
       reuseExistingServer: !isCI,
       timeout: 120_000,
     },

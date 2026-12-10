@@ -42,7 +42,7 @@ test('logs a job and shows it in History and the component’s history', async (
 
   // History.
   await page.getByRole('link', { name: 'History', exact: true }).first().click();
-  await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
+  await expect(page.getByRole('button', { name: new RegExp(title) })).toBeVisible();
   await capture('history');
 
   // The component's history, with its install date moved to the replacement.

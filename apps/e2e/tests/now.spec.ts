@@ -29,8 +29,13 @@ test('the Now page offers quick actions and shows what is owed', async ({
   const actions = page.getByRole('navigation', { name: 'Quick actions' });
   await actions.getByRole('link', { name: /Record a payment.*\$800 owed on 1 job/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Owed' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('link', { name: new RegExp(job.title) })).toContainText('$800 owed');
+  await expect(page.getByRole('button', { name: 'Owed', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: new RegExp(job.title) })).toContainText(
+    '$800 owed',
+  );
 });
 
 test('shows the Claude connection steps', async ({ page, house }) => {

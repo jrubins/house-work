@@ -1,6 +1,8 @@
 import { COMPONENT_ACTION_LABELS, type ProjectSummary } from '@app/shared';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
+import { ArrowRight, ChevronDown } from 'lucide-react';
+import { useId, useState } from 'react';
 import { CategoryLabel } from '@/components/category';
 import { formatDate, formatMoney, formatWorkDate, plural } from '@/lib/format';
 import { isMilestone, isOwed, paymentNote, type HistoryYear } from './history';
@@ -28,7 +30,7 @@ export function YearRail({ years }: { years: readonly HistoryYear[] }) {
   );
 }
 
-/** Jobs down a vertical line, a year at a time; big jobs get a card of their own. */
+/** Jobs down a vertical line, a year at a time. Each job is one line that opens into a card. */
 export function HistoryTimeline({
   homeId,
   years,
@@ -54,12 +56,8 @@ export function HistoryTimeline({
           </h2>
           <ol className="flex flex-col">
             {y.projects.map((project) => (
-              <li key={project.id} className="relative py-2">
-                {isMilestone(project) ? (
-                  <MilestoneCard homeId={homeId} project={project} />
-                ) : (
-                  <JobLine homeId={homeId} project={project} />
-                )}
+              <li key={project.id} className="relative py-0.5">
+                <JobRow homeId={homeId} project={project} />
               </li>
             ))}
           </ol>
@@ -69,13 +67,14 @@ export function HistoryTimeline({
   );
 }
 
+/** Big jobs keep a bigger dot on the line, so they stand out even when every row is closed. */
 function Dot({ big }: { big: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
         'bg-primary ring-background absolute rounded-full ring-4',
-        big ? 'top-6 -left-[30px] size-3.5' : 'top-4 -left-[28px] size-2.5',
+        big ? 'top-[17px] -left-[30px] size-3.5' : 'top-[19px] -left-[28px] size-2.5',
       )}
     />
   );
@@ -93,73 +92,102 @@ function PaymentTag({ project }: { project: ProjectSummary }) {
   );
 }
 
-function JobLine({ homeId, project }: { homeId: number; project: ProjectSummary }) {
+/** One job: a line that opens, in place, into a card with its details and a link to the job. */
+export function JobRow({ homeId, project }: { homeId: number; project: ProjectSummary }) {
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
+  const big = isMilestone(project);
   const where = [project.vendor?.name, project.room?.name].filter(Boolean).join(' · ');
+  const date = project.dateApproximate
+    ? formatWorkDate(project)
+    : formatDate(project.completedOn, 'dayMonth');
   return (
     <>
-      <Dot big={false} />
-      <Link
-        to="/homes/$homeId/projects/$projectId"
-        params={{ homeId, projectId: project.id }}
-        className="hover:bg-card grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 rounded-2xl px-2 py-1.5 text-sm"
+      <Dot big={big} />
+      <div
+        className={cn(
+          'rounded-2xl border border-transparent',
+          open && 'bg-card border-border shadow-sm',
+        )}
       >
-        <span className="text-muted-foreground text-xs">
-          {project.dateApproximate
-            ? formatWorkDate(project)
-            : formatDate(project.completedOn, 'dayMonth')}
-        </span>
-        <span className="min-w-0">
-          <span className="font-semibold">{project.title}</span>
-          {where ? <span className="text-muted-foreground"> · {where}</span> : null}
-        </span>
-        <span className="flex flex-col items-end gap-0.5">
-          <span className="font-bold tabular-nums">{formatMoney(project.costCents)}</span>
-          <PaymentTag project={project} />
-        </span>
-      </Link>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailsId}
+          onClick={() => setOpen((o) => !o)}
+          className={cn(
+            'grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-baseline sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 rounded-2xl px-4 py-3 text-left text-sm',
+            !open && 'hover:bg-card',
+          )}
+        >
+          <span className="text-muted-foreground hidden text-xs sm:block">{date}</span>
+          <span className="min-w-0">
+            <span className="text-muted-foreground block text-xs sm:hidden">{date}</span>
+            <span className={big ? 'font-bold' : 'font-semibold'}>{project.title}</span>
+            {where && !open ? <span className="text-muted-foreground"> · {where}</span> : null}
+          </span>
+          <span className="flex flex-col items-end gap-0.5">
+            <span className="font-bold tabular-nums">{formatMoney(project.costCents)}</span>
+            <PaymentTag project={project} />
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={cn('text-muted-foreground size-4 self-center', open && 'rotate-180')}
+          />
+        </button>
+        {open ? <JobDetails id={detailsId} homeId={homeId} project={project} /> : null}
+      </div>
     </>
   );
 }
 
-function MilestoneCard({ homeId, project }: { homeId: number; project: ProjectSummary }) {
-  const things = project.components.map(
-    (c) => `${c.name} ${COMPONENT_ACTION_LABELS[c.action].toLowerCase()}`,
-  );
+function JobDetails({
+  id,
+  homeId,
+  project,
+}: {
+  id: string;
+  homeId: number;
+  project: ProjectSummary;
+}) {
+  const tags = [
+    ...project.components.map(
+      (c) => `${c.name} ${COMPONENT_ACTION_LABELS[c.action].toLowerCase()}`,
+    ),
+    project.warranty ? `Warranty: ${project.warranty}` : null,
+    project.hasInvoice ? 'Invoice on file' : null,
+  ].filter((tag) => tag !== null);
   return (
-    <>
-      <Dot big />
-      <Link
-        to="/homes/$homeId/projects/$projectId"
-        params={{ homeId, projectId: project.id }}
-        className="bg-card hover:border-primary flex flex-col gap-2 rounded-3xl border p-4 transition-shadow hover:shadow-md sm:p-5"
-      >
-        <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
-          <span>{formatWorkDate(project)}</span>
-          <CategoryLabel category={project.category} />
-        </span>
-        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span className="font-heading text-xl font-bold">{project.title}</span>
-          <span className="text-lg font-bold tabular-nums">{formatMoney(project.costCents)}</span>
-        </span>
-        <span className="text-muted-foreground text-sm">
+    <div
+      id={id}
+      className="flex flex-col gap-2.5 pt-0.5 pr-4 pb-4 pl-4 sm:pl-[calc(1rem+4.5rem+0.75rem)] text-sm"
+    >
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+        <CategoryLabel category={project.category} className="text-foreground" />
+        <span aria-hidden>·</span>
+        <span>
           {[project.vendor?.name, project.room?.name].filter(Boolean).join(' · ') ||
             'No vendor or room'}
         </span>
-        <span className="flex flex-wrap items-center gap-1.5">
-          <PaymentTag project={project} />
-          {[
-            ...things,
-            project.warranty ? `Warranty: ${project.warranty}` : null,
-            project.hasInvoice ? 'Invoice on file' : null,
-          ]
-            .filter(Boolean)
-            .map((tag) => (
-              <span key={tag} className="bg-muted rounded-xl px-2.5 py-1 text-xs">
-                {tag}
-              </span>
-            ))}
-        </span>
+      </p>
+      {tags.length > 0 ? (
+        <ul aria-label="Details" className="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <li key={tag} className="bg-muted rounded-xl px-2.5 py-1 text-xs">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link
+        to="/homes/$homeId/projects/$projectId"
+        params={{ homeId, projectId: project.id }}
+        aria-label={`Open job: ${project.title}`}
+        className="text-primary inline-flex items-center gap-1 self-start font-semibold hover:underline"
+      >
+        Open job
+        <ArrowRight aria-hidden className="size-4" />
       </Link>
-    </>
+    </div>
   );
 }

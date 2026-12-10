@@ -1,10 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { formatAge } from '@/features/home-components/lifespan';
+import { useId } from 'react';
 import { formatDate } from '@/lib/format';
-import type { HouseRoom, RoomKey, Thing } from './house';
+import { roomsByFloor, type HouseRoom, type RoomKey, type Thing } from './house';
 
-/** The rooms down the side (a row of chips on a phone), each with how many things it holds. */
+/**
+ * The rooms down the side grouped by floor (a row of chips on a phone, with the floor names
+ * between them), each with how many things it holds.
+ */
 export function RoomRail({
   homeId,
   rooms,
@@ -14,40 +18,66 @@ export function RoomRail({
   rooms: readonly HouseRoom[];
   current: RoomKey | undefined;
 }) {
+  const baseId = useId();
+  const groups = roomsByFloor(rooms);
+  const headed = groups.some((g) => g.floor !== null);
   return (
     <nav
       aria-label="Rooms"
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:bg-card lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:rounded-3xl lg:border lg:p-2"
+      className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 lg:bg-card lg:mx-0 lg:flex-col lg:gap-3 lg:overflow-visible lg:rounded-3xl lg:border lg:p-2"
     >
-      {rooms.map((room) => {
-        const active = room.key === current;
+      {groups.map((group, index) => {
+        const label = group.floor ?? 'Other';
+        const id = `${baseId}-floor-${index}`;
         return (
-          <Link
-            key={room.key}
-            to="/homes/$homeId/house"
-            params={{ homeId }}
-            search={{ room: room.key }}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'flex h-10 shrink-0 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold lg:h-11 lg:rounded-2xl lg:border-0',
-              active
-                ? 'bg-primary border-primary text-primary-foreground lg:bg-accent lg:text-accent-foreground'
-                : 'bg-card hover:bg-muted lg:bg-transparent',
-            )}
+          <div
+            key={label}
+            role="group"
+            aria-labelledby={headed ? id : undefined}
+            className="flex shrink-0 items-center gap-2 lg:flex-col lg:items-stretch lg:gap-0.5"
           >
-            <span className="lg:flex-1">{room.name}</span>
-            {room.needsAttention ? (
-              <span className="bg-owed size-2 rounded-full">
-                <span className="sr-only">, needs attention</span>
+            {headed ? (
+              <span
+                id={id}
+                className="text-muted-foreground shrink-0 text-xs font-semibold tracking-wide uppercase lg:px-3 lg:pt-1 lg:pb-1"
+              >
+                {label}
               </span>
             ) : null}
-            <span className={cn('text-xs', active ? '' : 'text-muted-foreground')}>
-              {room.things.length}
-            </span>
-          </Link>
+            {group.rooms.map((room) => (
+              <RoomLink key={room.key} homeId={homeId} room={room} active={room.key === current} />
+            ))}
+          </div>
         );
       })}
     </nav>
+  );
+}
+
+function RoomLink({ homeId, room, active }: { homeId: number; room: HouseRoom; active: boolean }) {
+  return (
+    <Link
+      to="/homes/$homeId/house"
+      params={{ homeId }}
+      search={{ room: room.key }}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex h-10 shrink-0 items-center gap-2.5 rounded-full border px-4 text-sm font-semibold lg:h-11 lg:rounded-2xl lg:border-0',
+        active
+          ? 'bg-primary border-primary text-primary-foreground lg:bg-accent lg:text-accent-foreground'
+          : 'bg-card hover:bg-muted lg:bg-transparent',
+      )}
+    >
+      <span className="lg:flex-1">{room.name}</span>
+      {room.needsAttention ? (
+        <span className="bg-owed size-2 rounded-full">
+          <span className="sr-only">, needs attention</span>
+        </span>
+      ) : null}
+      <span className={cn('text-xs', active ? '' : 'text-muted-foreground')}>
+        {room.things.length}
+      </span>
+    </Link>
   );
 }
 

@@ -31,6 +31,8 @@ export interface Thing {
 export interface HouseRoom {
   key: RoomKey;
   name: string;
+  /** The floor the room is on, as the user wrote it; null when not given (and for "No room"). */
+  floor: string | null;
   things: Thing[];
   /** Something in the room needs repair or is wearing out. */
   needsAttention: boolean;
@@ -64,19 +66,20 @@ export function houseRooms(
       maintenance.filter((task) => task.component?.id === component.id).sort(byDue)[0] ?? null;
     return { component, lifespan: life, next, flag: flagFor(component, life) };
   });
-  const room = (key: RoomKey, name: string): HouseRoom => {
+  const room = (key: RoomKey, name: string, floor: string | null): HouseRoom => {
     const inRoom = things
       .filter((t) => (key === 'none' ? t.component.room === null : t.component.room?.id === key))
       .sort((a, b) => a.component.name.localeCompare(b.component.name));
     return {
       key,
       name,
+      floor: floor?.trim() || null,
       things: inRoom,
       needsAttention: inRoom.some((t) => t.flag?.tone === 'urgent'),
     };
   };
-  const result = rooms.map((r) => room(r.id, r.name));
-  const unplaced = room('none', 'No room');
+  const result = rooms.map((r) => room(r.id, r.name, r.floor));
+  const unplaced = room('none', 'No room', null);
   return unplaced.things.length > 0 ? [...result, unplaced] : result;
 }
 
@@ -85,4 +88,54 @@ export function pickRoom(rooms: readonly HouseRoom[], asked: RoomKey | undefined
   return (
     rooms.find((r) => r.key === asked) ?? rooms.find((r) => r.things.length > 0) ?? rooms[0] ?? null
   );
+}
+
+export interface FloorGroup {
+  /** The floor's name, or null for rooms with no floor (and "No room"). */
+  floor: string | null;
+  rooms: HouseRoom[];
+}
+
+/** Where a floor usually sits, bottom to top, then outside. Unrecognized names go just below outside. */
+const FLOOR_RANKS: [RegExp, number][] = [
+  [/basement|cellar|lower/, 0],
+  [/main|ground|first|1st|entry|downstairs/, 1],
+  [/second|2nd|upstairs|upper/, 2],
+  [/third|3rd/, 3],
+  [/attic|loft/, 4],
+  [/garage|outside|outdoor|exterior|yard|grounds|garden/, 6],
+];
+
+function floorRank(floor: string): number {
+  const name = floor.toLowerCase();
+  const level = /(?:floor|level)\s*(\d+)/.exec(name);
+  if (level) return Number(level[1]);
+  return FLOOR_RANKS.find(([pattern]) => pattern.test(name))?.[1] ?? 5;
+}
+
+/**
+ * The rooms grouped by floor, bottom floor first (by the usual names: basement, main, upstairs,
+ * attic, outside; others by name). Floors that differ only in case or spacing are one floor.
+ * Rooms with no floor, then "No room", come last under a null floor. With no floors at all,
+ * there's one group.
+ */
+export function roomsByFloor(rooms: readonly HouseRoom[]): FloorGroup[] {
+  const floors = new Map<string, FloorGroup>();
+  const rest: HouseRoom[] = [];
+  for (const room of rooms) {
+    if (room.floor === null) {
+      rest.push(room);
+      continue;
+    }
+    const key = room.floor.toLowerCase().replace(/\s+/g, ' ');
+    const group = floors.get(key) ?? { floor: room.floor, rooms: [] };
+    group.rooms.push(room);
+    floors.set(key, group);
+  }
+  const sorted = [...floors.values()].sort(
+    (a, b) =>
+      floorRank(a.floor ?? '') - floorRank(b.floor ?? '') ||
+      (a.floor ?? '').localeCompare(b.floor ?? ''),
+  );
+  return rest.length > 0 ? [...sorted, { floor: null, rooms: rest }] : sorted;
 }

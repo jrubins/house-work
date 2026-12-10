@@ -72,7 +72,7 @@ export function HousePage() {
           Nothing tracked yet. Add the big ones first: water heater, furnace, roof, AC.
         </EmptyState>
       ) : room ? (
-        <div className="grid gap-5 lg:grid-cols-[14rem_1fr]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <RoomRail homeId={home.id} rooms={house} current={room.key} />
           </div>

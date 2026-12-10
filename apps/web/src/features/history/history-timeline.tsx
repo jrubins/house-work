@@ -56,7 +56,7 @@ export function HistoryTimeline({
           </h2>
           <ol className="flex flex-col">
             {y.projects.map((project) => (
-              <li key={project.id} className="relative py-1">
+              <li key={project.id} className="relative py-0.5">
                 <JobRow homeId={homeId} project={project} />
               </li>
             ))}
@@ -74,7 +74,7 @@ function Dot({ big }: { big: boolean }) {
       aria-hidden
       className={cn(
         'bg-primary ring-background absolute rounded-full ring-4',
-        big ? 'top-[18px] -left-[30px] size-3.5' : 'top-5 -left-[28px] size-2.5',
+        big ? 'top-[17px] -left-[30px] size-3.5' : 'top-[19px] -left-[28px] size-2.5',
       )}
     />
   );
@@ -106,8 +106,8 @@ export function JobRow({ homeId, project }: { homeId: number; project: ProjectSu
       <Dot big={big} />
       <div
         className={cn(
-          'rounded-2xl border border-transparent transition-colors',
-          open && 'bg-card border-border rounded-3xl shadow-sm',
+          'rounded-2xl border border-transparent',
+          open && 'bg-card border-border shadow-sm',
         )}
       >
         <button
@@ -116,16 +116,14 @@ export function JobRow({ homeId, project }: { homeId: number; project: ProjectSu
           aria-controls={detailsId}
           onClick={() => setOpen((o) => !o)}
           className={cn(
-            'grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-baseline sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 rounded-2xl px-2 py-2 text-left text-sm',
+            'grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-baseline sm:grid-cols-[4.5rem_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 rounded-2xl px-4 py-3 text-left text-sm',
             !open && 'hover:bg-card',
           )}
         >
           <span className="text-muted-foreground hidden text-xs sm:block">{date}</span>
           <span className="min-w-0">
             <span className="text-muted-foreground block text-xs sm:hidden">{date}</span>
-            <span className={cn(big ? 'font-bold' : 'font-semibold', open && 'text-base')}>
-              {project.title}
-            </span>
+            <span className={big ? 'font-bold' : 'font-semibold'}>{project.title}</span>
             {where && !open ? <span className="text-muted-foreground"> · {where}</span> : null}
           </span>
           <span className="flex flex-col items-end gap-0.5">
@@ -162,7 +160,7 @@ function JobDetails({
   return (
     <div
       id={id}
-      className="flex flex-col gap-2.5 pt-1 pr-2 pb-4 pl-2 sm:pl-[calc(0.5rem+4.5rem+0.75rem)] text-sm"
+      className="flex flex-col gap-2.5 pt-0.5 pr-4 pb-4 pl-4 sm:pl-[calc(1rem+4.5rem+0.75rem)] text-sm"
     >
       <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
         <CategoryLabel category={project.category} className="text-foreground" />

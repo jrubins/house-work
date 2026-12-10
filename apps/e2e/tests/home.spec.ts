@@ -62,7 +62,7 @@ test('House and History total the work and show what is wearing out', async ({
   await expect(page.getByRole('img', { name: /years of about 12 years/ })).toBeVisible();
 
   await page.goto(`/homes/${home.id}/history`);
-  await expect(page.getByRole('link', { name: /Furnace replaced/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Furnace replaced/ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Years' })).toContainText('$6,850');
   await page.getByText('Spending by year').click();
   await expect(page.getByRole('img', { name: 'Money spent per year' })).toBeVisible();
